@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Palkkasotilaat: Suolasaari</title>
+<style>
+:root{--bg:#161a12;--card:#20261b;--fg:#ebe7d0;--dim:#9a9a80;--ac:#d4aa2f;--bad:#e0605a;--ok:#7bbf5a;--ln:#3a4430}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:480px;margin:0 auto;padding:10px 10px 40px}
+h1{font-size:1.2rem;margin:4px 0 2px}
+h2{font-size:1rem;margin:0 0 6px;color:var(--ac)}
+.bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:10px;padding:10px;margin:8px 0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:5px 0}
+.dim{color:var(--dim);font-size:.88rem}
+button{font:inherit;color:var(--fg);background:#2c3524;border:1px solid var(--ln);border-radius:8px;padding:9px 10px;cursor:pointer}
+button:active{background:#3a4630}
+button[disabled]{opacity:.35}
+button.pri{background:var(--ac);color:#1a1604;font-weight:700;border-color:var(--ac)}
+button.dng{color:var(--bad);border-color:var(--bad)}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+canvas{width:100%;display:block;border-radius:8px;border:1px solid var(--ln);touch-action:manipulation;background:#2c3b22}
+#log{max-height:120px;overflow:auto;font-size:.88rem}
+#log p{margin:2px 0}
+.bad{color:var(--bad)}.ok{color:var(--ok)}.ac{color:var(--ac)}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+.ov.on{display:flex}
+.ov .in{background:var(--card);border:1px solid var(--ac);border-radius:12px;padding:16px;max-width:420px;width:100%}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ac);color:#1a1604;font-weight:700;padding:10px 16px;border-radius:10px;z-index:20;opacity:0;transition:opacity .25s;pointer-events:none}
+#toast.on{opacity:1}
+.hp{display:inline-block;height:6px;background:#400;width:60px;vertical-align:middle;border-radius:3px;overflow:hidden}
+.hp i{display:block;height:100%;background:var(--ok)}
+</style>
+</head>
+<body>
+<main>
+<div class="bar"><h1><span id="medal" style="cursor:pointer;user-select:none">🎖</span> Palkkasotilaat: Suolasaari</h1><button id="newg" class="dng">Uusi peli</button></div>
+
+<section id="strat">
+  <div class="card"><div class="row"><b>Raha: <span id="money" class="ac"></span> €</b><span class="dim" id="incd"></span></div>
+  <div class="dim">Vapauta saaren kaikki alueet. Rahaa tulee alueista, saaliista kaatuneilta vihollisilta (80 €, eliitti 250 €) ja voittopalkkiosta (500 €). Kaatunut sotilas ei palaa.</div></div>
+  <div class="card"><h2 id="sqh">Joukkueesi (max 8)</h2><div id="squad"></div></div>
+  <div class="card"><h2>Palkattavissa</h2><div id="hire"></div></div>
+  <div class="card"><h2>Saaren alueet</h2><div id="sect"></div></div>
+</section>
+
+<section id="tac" style="display:none">
+  <div class="bar"><b id="tinfo"></b><span class="dim" id="tturn"></span></div>
+  <canvas id="cv" width="440" height="616"></canvas>
+  <div class="card" id="sel"></div>
+  <div class="btns" id="acts"></div>
+  <div class="card"><div id="log"></div></div>
+  <div class="dim">Napauta omaa sotilasta valitaksesi, ruutua liikkuaksesi, näkyvää vihollista kohteeksi. Pensaassa seisova on vaikeampi osua. Seinät estävät näkyvyyden.</div>
+</section>
+</main>
+<div id="toast"></div>
+<div class="ov" id="ov"><div class="in"><h2 id="oh"></h2><div id="ot"></div><button class="pri" id="ob" style="width:100%;margin-top:12px">Jatka</button></div></div>
+
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+function r(n){return Math.floor(Math.random()*n)}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+var W=10,H=14,TS=44;
+var ROSTER=[
+ {id:'kettu',name:'Kettu',role:'Tarkka-ampuja',hp:50,mark:82,ap:11,cost:1800,gren:0,medic:false,q:'Yksi laukaus, yksi osuma.'},
+ {id:'rautio',name:'Rautio',role:'Raskas jalkaväki, kestää paljon',hp:85,mark:55,ap:10,cost:1400,gren:0,medic:false,q:'Kestän kyllä.'},
+ {id:'sisu',name:'Sisu',role:'Monitaituri',hp:60,mark:66,ap:12,cost:1500,gren:0,medic:false,q:'Hoidetaan homma.'},
+ {id:'tohtori',name:'Tohtori',role:'Lääkintämies, osaa hoitaa',hp:50,mark:50,ap:11,cost:1200,gren:0,medic:true,q:'Pysykää hengissä, haavat hoidan.'},
+ {id:'pamppu',name:'Pamppu',role:'Räjäyttäjä, 3 kranaattia',hp:55,mark:56,ap:11,cost:1300,gren:3,medic:false,q:'Hups, räjähti.'},
+ {id:'hiipija',name:'Hiipijä',role:'Tiedustelija, liikkuu paljon',hp:45,mark:66,ap:14,cost:1100,gren:0,medic:false,q:'En ollut tässä.'},
+ {id:'varis',name:'Varis',role:'Kiväärimies, hyvä tähtäys',hp:60,mark:70,ap:11,cost:1700,gren:0,medic:false,q:'Rauhassa, tähdätään kunnolla.'},
+ {id:'karhu',name:'Karhu',role:'Rynnäkkösotilas',hp:75,mark:60,ap:11,cost:1500,gren:0,medic:false,q:'Eteenpäin!'},
+ {id:'tikka',name:'Tikka',role:'Nuori tulokas, halpa',hp:45,mark:58,ap:12,cost:900,gren:0,medic:false,q:'Mä opin nopeasti.'},
+ {id:'myrsky',name:'Myrsky',role:'Räjähdemies, 4 kranaattia',hp:55,mark:52,ap:10,cost:1700,gren:4,medic:false,q:'Tulossa kuumaa.'}
+];
+var SECT=[
+ {id:'ranta',n:'Ranta',adj:['kyla','metsa'],inc:0,foes:0,elite:0},
+ {id:'kyla',n:'Kylä',adj:['ranta','satama'],inc:600,foes:3,elite:0},
+ {id:'metsa',n:'Metsä',adj:['ranta','tehdas'],inc:500,foes:4,elite:0},
+ {id:'satama',n:'Satama',adj:['kyla','linna'],inc:900,foes:5,elite:1},
+ {id:'tehdas',n:'Tehdas',adj:['metsa','linna'],inc:1200,foes:6,elite:1},
+ {id:'linna',n:'Linnake',adj:['satama','tehdas'],inc:0,foes:8,elite:2}
+];
+var S=null,T=null;
+function newState(){return {money:5000,squad:[],lib:{ranta:true},fallen:[]}}
+function save(){try{localStorage.setItem('ps-save',JSON.stringify(S))}catch(e){}}
+function load(){try{var j=localStorage.getItem('ps-save');if(j){var o=JSON.parse(j);if(o&&o.squad&&o.lib)return o}}catch(e){}return null}
+function rost(id){return ROSTER.filter(function(x){return x.id===id})[0]}
+function sect(id){return SECT.filter(function(x){return x.id===id})[0]}
+var fireI=-1;
+function cap(){return (S.god||S.cap>8)?9999:8}
+function income(){var s=0;SECT.forEach(function(x){if(S.lib[x.id])s+=x.inc});return s}
+
+/* ---------- strategia ---------- */
+function showStrat(){
+  $('strat').style.display='';$('tac').style.display='none';
+  $('money').textContent=S.money;$('sqh').textContent=cap()>100?'Joukkueesi (ei rajaa)':'Joukkueesi (max '+cap()+')';$('incd').textContent='Tulo/taistelu: '+income()+' €';
+  var h='';
+  if(!S.squad.length)h='<div class="dim">Ei sotilaita. Palkkaa jokin.</div>';
+  S.squad.forEach(function(m,i){var rc=rost(m.rid).cost;h+='<div class="row"><span><b>'+esc(m.name)+'</b> <span class="dim">'+esc(m.role)+' · '+m.hp+'/'+m.max+'</span></span><button data-fire="'+i+'" class="'+(fireI===i?'dng':'')+'">'+(fireI===i?'Varmista +'+rc+' €':'Erota')+'</button></div>'});
+  $('squad').innerHTML=h;
+  h='';
+  ROSTER.forEach(function(x){
+    var n=S.squad.filter(function(m){return m.rid===x.id}).length;
+    var full=S.squad.length>=cap(),poor=S.money<x.cost;
+    var why=full?'joukkue täynnä':(poor?'ei varaa':'');
+    h+='<div class="row"><span><b>'+esc(x.name)+'</b>'+(n?' <span class="ok">· joukossa ×'+n+'</span>':'')+' <span class="dim">'+esc(x.role)+' · tähtäys '+x.mark+'</span><br><span class="dim">"'+esc(x.q)+'"</span>'+(why?'<br><span class="bad" style="font-size:.85rem">'+why+'</span>':'')+'</span>'+
+      '<button data-hire="'+x.id+'" '+(why?'disabled':'')+'>'+x.cost+' €</button></div>';
+  });
+  $('hire').innerHTML=h;
+  h='';
+  SECT.forEach(function(x){
+    var lib=!!S.lib[x.id];
+    var can=!lib&&S.squad.length>0&&x.adj.some(function(a){return S.lib[a]});
+    h+='<div class="row"><span><b>'+x.n+'</b> <span class="dim">'+(lib?'vapautettu'+(x.inc?' · +'+x.inc+' €':''):x.foes+' vihollista')+'</span></span>'+
+      (lib?'<span class="ok">✓</span>':'<button data-go="'+x.id+'" '+(can?'':'disabled')+'>Hyökkää</button>')+'</div>';
+  });
+  $('sect').innerHTML=h;
+  var allLib=SECT.every(function(x){return S.lib[x.id]});
+  if(allLib)over('Saari vapautettu! 🎉','Kaikki Suolasaaren alueet ovat sinun. Hyvin johdettu.','Uusi peli',function(){S=newState();save();hideOv();showStrat()});
+  else if(!S.squad.length&&S.money<1100)over('Peli ohi','Ei sotilaita eikä rahaa palkata uusia.','Uusi peli',function(){S=newState();save();hideOv();showStrat()});
+}
+$('hire').addEventListener('click',function(e){
+  var b=e.target.closest('button[data-hire]');if(!b)return;
+  var x=rost(b.dataset.hire);if(!x||S.money<x.cost||S.squad.length>=cap())return;
+  S.money-=x.cost;var nSame=S.squad.filter(function(m){return m.rid===x.id}).length;
+  S.squad.push({rid:x.id,name:nSame?x.name+' '+(nSame+1):x.name,role:x.role,hp:x.hp,max:x.hp,mark:x.mark,ap:x.ap,gren:x.gren,medic:x.medic,q:x.q});
+  save();showStrat();
+});
+$('squad').addEventListener('click',function(e){
+  var b=e.target.closest('button[data-fire]');if(!b)return;
+  var i=parseInt(b.dataset.fire,10),m=S.squad[i];if(!m)return;
+  if(fireI!==i){fireI=i;showStrat();return}
+  S.money+=rost(m.rid).cost;S.squad.splice(i,1);fireI=-1;save();showStrat();
+});
+$('sect').addEventListener('click',function(e){
+  var b=e.target.closest('button[data-go]');if(!b)return;startBattle(b.dataset.go);
+});
+$('newg').onclick=function(){over('Uusi peli?','Nykyinen eteneminen poistetaan.','Aloita alusta',function(){S=newState();save();hideOv();showStrat()},true)};
+
+/* ---------- overlay ---------- */
+var obCb=null;
+function over(h,t,btn,cb,cancel){
+  $('oh').textContent=h;$('ot').innerHTML='<p>'+t+'</p>'+(cancel?'<button id="oc" style="width:100%;margin-top:8px">Peruuta</button>':'');
+  $('ob').textContent=btn;obCb=cb;$('ov').classList.add('on');
+  if(cancel)$('oc').onclick=hideOv;
+}
+function hideOv(){$('ov').classList.remove('on')}
+$('ob').onclick=function(){var f=obCb;if(f)f()};
+
+/* ---------- kartta ---------- */
+function genMap(){
+  for(var tries=0;tries<40;tries++){
+    var m=[],y,x;
+    for(y=0;y<H;y++){m.push([]);for(x=0;x<W;x++)m[y].push(0)}
+    var nb=3+r(2);
+    for(var b=0;b<nb;b++){
+      var bw=3+r(3),bh=3+r(2),bx=r(W-bw+1),by=2+r(9-bh);
+      for(y=by;y<by+bh;y++)for(x=bx;x<bx+bw;x++){
+        var edge=(y===by||y===by+bh-1||x===bx||x===bx+bw-1);m[y][x]=edge?1:0;
+      }
+      var dd=1+r(2);
+      for(var d=0;d<dd;d++){
+        if(r(2)){m[r(2)?by:by+bh-1][bx+1+r(bw-2)]=0}else{m[by+1+r(bh-2)][r(2)?bx:bx+bw-1]=0}
+      }
+      if(bw>=4&&bh>=4&&r(2))m[by+1+r(bh-2)][bx+1+r(bw-2)]=3;
+    }
+    for(var i=0;i<14;i++){x=r(W);y=2+r(10);if(m[y][x]===0)m[y][x]=2}
+    var reach=flood(m,5,H-1),far=reach.filter(function(p){return p[1]<=6});
+    if(far.length>=14)return {m:m,reach:reach};
+  }
+  var m2=[];for(var yy=0;yy<H;yy++){m2.push([]);for(var xx=0;xx<W;xx++)m2[yy].push(0)}
+  return {m:m2,reach:flood(m2,5,H-1)};
+}
+function flood(m,sx,sy){
+  var seen={},q=[[sx,sy]],out=[];seen[sx+','+sy]=1;
+  while(q.length){var p=q.shift();out.push(p);
+    for(var dx=-1;dx<=1;dx++)for(var dy=-1;dy<=1;dy++){
+      var nx=p[0]+dx,ny=p[1]+dy;if(nx<0||ny<0||nx>=W||ny>=H||seen[nx+','+ny])continue;
+      if(m[ny][nx]===1||m[ny][nx]===3)continue;seen[nx+','+ny]=1;q.push([nx,ny]);}}
+  return out;
+}
+function dist(a,b){return Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y))}
+function los(x0,y0,x1,y1){
+  var dx=Math.abs(x1-x0),dy=Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1,e=dx-dy,x=x0,y=y0;
+  while(!(x===x1&&y===y1)){
+    var e2=2*e;if(e2>-dy){e-=dy;x+=sx}if(e2<dx){e+=dx;y+=sy}
+    if(!(x===x1&&y===y1)&&T.m[y][x]===1)return false;
+  }
+  return true;
+}
+function entAt(x,y){for(var i=0;i<T.ents.length;i++){var e=T.ents[i];if(e.alive&&e.x===x&&e.y===y)return e}return null}
+function passable(x,y){return x>=0&&y>=0&&x<W&&y<H&&T.m[y][x]!==1&&T.m[y][x]!==3}
+function bfs(sx,sy,ignoreEnts){
+  var d=[],y,x;for(y=0;y<H;y++){d.push([]);for(x=0;x<W;x++)d[y].push(-1)}
+  d[sy][sx]=0;var q=[[sx,sy]];
+  while(q.length){var p=q.shift();
+    for(var dx=-1;dx<=1;dx++)for(var dy=-1;dy<=1;dy++){
+      if(!dx&&!dy)continue;var nx=p[0]+dx,ny=p[1]+dy;
+      if(!passable(nx,ny)||d[ny][nx]>=0)continue;
+      if(!ignoreEnts&&entAt(nx,ny))continue;
+      d[ny][nx]=d[p[1]][p[0]]+1;q.push([nx,ny]);}}
+  return d;
+}
+function visSet(){
+  var v={};
+  T.ents.forEach(function(m){
+    if(m.t!=='m'||!m.alive)return;
+    for(var y=Math.max(0,m.y-9);y<=Math.min(H-1,m.y+9);y++)for(var x=Math.max(0,m.x-9);x<=Math.min(W-1,m.x+9);x++){
+      if(v[x+','+y])continue;if(los(m.x,m.y,x,y))v[x+','+y]=1;}
+  });
+  return v;
+}
+
+/* ---------- taistelu ---------- */
+function startBattle(id){
+  var sc=sect(id),gm=genMap(),ents=[],i;
+  S.squad.forEach(function(p,k){
+    ents.push({t:'m',ref:p,name:p.name,sym:p.name.charAt(0),x:0,y:0,hp:p.hp,max:p.max,mark:p.mark,ap:p.ap*2,maxAp:p.ap*2,gren:p.gren,medic:p.medic,alive:true});
+  });
+  var cand=gm.reach.filter(function(p){return p[1]<=6});
+  for(i=cand.length-1;i>0;i--){var j=r(i+1),t=cand[i];cand[i]=cand[j];cand[j]=t}
+  for(i=0;i<sc.foes&&i<cand.length;i++){
+    var el=i<sc.elite;
+    ents.push({t:'e',name:el?'Eliittivartija':'Sotilas',sym:el?'E':'S',x:cand[i][0],y:cand[i][1],hp:el?55:35,max:el?55:35,mark:el?70:50,ap:10,maxAp:10,gren:0,medic:false,alive:true});
+  }
+  var taken={};ents.forEach(function(e){if(e.t==='e')taken[e.x+','+e.y]=1});
+  var spots=gm.reach.slice().sort(function(a,b){return b[1]-a[1]||Math.abs(a[0]-4.5)-Math.abs(b[0]-4.5)});
+  var si=0;
+  ents.forEach(function(e){
+    if(e.t!=='m')return;
+    while(si<spots.length&&taken[spots[si][0]+','+spots[si][1]])si++;
+    if(si<spots.length){e.x=spots[si][0];e.y=spots[si][1];si++}
+  });
+  T={m:gm.m,ents:ents,sel:ents[0],target:null,mode:'move',busy:false,alert:false,turn:1,sector:sc,logs:[],ended:false};
+  $('strat').style.display='none';$('tac').style.display='';
+  $('tinfo').textContent='Hyökkäys: '+sc.n;
+  tlog('Taistelu alkaa. Vihollisia: '+sc.foes+'.','ac');
+  ui();
+}
+function tlog(t,c){T.logs.unshift('<p class="'+(c||'')+'">'+t+'</p>');if(T.logs.length>30)T.logs.pop()}
+function chance(a,d,aimed){
+  var c=a.mark-dist(a,d)*3-(T.m[d.y][d.x]===2?22:0)+(aimed?15:0);
+  return Math.max(5,Math.min(95,Math.round(c)));
+}
+function alive(team){return T.ents.filter(function(e){return e.t===team&&e.alive})}
+function hit(a,d,dmg,why){
+  d.hp-=dmg;
+  if(d.hp<=0){d.hp=0;d.alive=false;tlog(esc(d.name)+' kaatui.',d.t==='m'?'bad':'ok');
+    if(a&&a.t==='m'&&a.ref&&Math.random()<0.35)tlog(esc(a.name)+': "'+esc(a.ref.q)+'"','ac');}
+  else tlog(esc(d.name)+' sai '+dmg+' vauriota ('+d.hp+' jäljellä).',d.t==='m'?'bad':'');
+}
+function shoot(a,d,aimed){
+  var cost=aimed?6:4;if(a.ap<cost)return false;
+  a.ap-=cost;T.alert=true;
+  var c=chance(a,d,aimed);
+  if(Math.random()*100<c){var dmg=10+r(16)+(a.mark>=75?4:0);tlog(esc(a.name)+' osui ('+c+' %).');hit(a,d,dmg)}
+  else tlog(esc(a.name)+' ampui ohi ('+c+' %).','dim');
+  return true;
+}
+function checkEnd(){
+  if(T.ended)return true;
+  if(!alive('e').length){endBattle(true);return true}
+  if(!alive('m').length){endBattle(false);return true}
+  return false;
+}
+function endBattle(win){
+  T.ended=true;
+  var dead=[];
+  T.ents.forEach(function(e){
+    if(e.t!=='m')return;
+    if(!e.alive){dead.push(e.name);S.fallen.push(e.ref.rid);S.squad=S.squad.filter(function(p){return p!==e.ref})}
+    else{e.ref.hp=Math.min(e.max,e.hp+Math.round(e.max*0.5))}
+  });
+  S.squad.forEach(function(p){var x=rost(p.rid);p.gren=x.gren});
+  var gain=income();
+  if(win){S.lib[T.sector.id]=true;gain=income()}
+  var loot=0;T.ents.forEach(function(e){if(e.t==='e'&&!e.alive)loot+=(e.sym==='E'?250:80)});
+  var bonus=win?500:0;
+  S.money+=gain+loot+bonus;save();
+  var txt=(win?'Alue '+esc(T.sector.n)+' vapautettu.':'Hyökkäys epäonnistui.')+'<br>Alueiden tulo: '+gain+' €<br>Saalis kaatuneilta vihollisilta: '+loot+' €'+(bonus?'<br>Voittopalkkio: '+bonus+' €':'')+(dead.length?'<br><span class="bad">Kaatuneet: '+dead.map(esc).join(', ')+'</span>':'');
+  over(win?'Voitto!':'Tappio',txt,'Takaisin kartalle',function(){hideOv();showStrat()});
+}
+function ui(){
+  if(!T)return;
+  $('tturn').textContent='Vuoro '+T.turn;
+  draw();
+  var s=T.sel,h='';
+  if(s&&s.alive){
+    h='<b>'+esc(s.name)+'</b> · HP '+s.hp+'/'+s.max+' · toimintapisteet <b class="ac">'+s.ap+'</b>'+(s.gren?' · kranaatteja '+s.gren:'');
+    if(T.target&&T.target.alive){h+='<br>Kohde: '+esc(T.target.name)+' (HP '+T.target.hp+')'}
+    else h+='<br><span class="dim">Valitse vihollinen kohteeksi.</span>';
+  }
+  $('sel').innerHTML=h;
+  var t=T.target&&T.target.alive&&visible(T.target)&&s&&s.alive&&dist(s,T.target)<=10&&los(s.x,s.y,T.target.x,T.target.y)?T.target:null;
+  var b='';
+  b+='<button id="aS" '+((t&&s.ap>=4&&!T.busy)?'':'disabled')+'>Ammu (4)'+(t?' '+chance(s,t,false)+' %':'')+'</button>';
+  b+='<button id="aA" '+((t&&s.ap>=6&&!T.busy)?'':'disabled')+'>Tähtää (6)'+(t?' '+chance(s,t,true)+' %':'')+'</button>';
+  if(s&&s.gren)b+='<button id="aG" '+((s.ap>=5&&!T.busy)?'':'disabled')+'>'+(T.mode==='gren'?'Valitse ruutu…':'Kranaatti (5)')+'</button>';
+  if(s&&s.medic)b+='<button id="aH" '+((s.ap>=4&&!T.busy)?'':'disabled')+'>'+(T.mode==='heal'?'Valitse kaveri…':'Hoida (4)')+'</button>';
+  b+='<button id="aN" '+(T.busy?'disabled':'')+'>Seuraava sotilas</button>';
+  b+='<button id="aE" class="pri" '+(T.busy?'disabled':'')+'>Päätä vuoro ▶</button>';
+  $('acts').innerHTML=b;
+  $('log').innerHTML=T.logs.join('');
+  var q;
+  if((q=$('aS')))q.onclick=function(){act(false)};
+  if((q=$('aA')))q.onclick=function(){act(true)};
+  if((q=$('aG')))q.onclick=function(){T.mode=T.mode==='gren'?'move':'gren';ui()};
+  if((q=$('aH')))q.onclick=function(){T.mode=T.mode==='heal'?'move':'heal';ui()};
+  if((q=$('aN')))q.onclick=nextMerc;
+  if((q=$('aE')))q.onclick=endTurn;
+}
+function visible(e){if(e.t==='m')return true;return !!T.vis[e.x+','+e.y]}
+function act(aimed){
+  var s=T.sel,t=T.target;if(!s||!t||T.busy)return;
+  if(!t.alive||!visible(t))return;
+  if(shoot(s,t,aimed)){if(checkEnd())return;}
+  ui();
+}
+function nextMerc(){
+  var ms=alive('m');if(!ms.length)return;
+  var i=ms.indexOf(T.sel),k;
+  for(k=1;k<=ms.length;k++){var c=ms[(i+k)%ms.length];if(c.ap>0){T.sel=c;T.mode='move';ui();return}}
+  T.sel=ms[(i+1)%ms.length];ui();
+}
+function canvasTap(ev){
+  if(!T||T.busy||T.ended)return;
+  var cv=$('cv'),rc=cv.getBoundingClientRect();
+  var x=Math.floor((ev.clientX-rc.left)/rc.width*W),y=Math.floor((ev.clientY-rc.top)/rc.height*H);
+  if(x<0||y<0||x>=W||y>=H)return;
+  var s=T.sel,e=entAt(x,y);
+  if(T.mode==='gren'&&s&&s.alive){
+    if(dist(s,{x:x,y:y})>6){tlog('Liian kaukana (max 6 ruutua).','dim');ui();return}
+    if(s.ap<5||!s.gren)return;
+    s.ap-=5;s.gren--;s.ref.gren=s.gren;T.alert=true;T.mode='move';
+    tlog(esc(s.name)+' heitti kranaatin.','ac');
+    T.ents.slice().forEach(function(u){
+      if(u.alive&&Math.abs(u.x-x)<=1&&Math.abs(u.y-y)<=1)hit(s,u,25+r(16));
+    });
+    if(checkEnd())return;ui();return;
+  }
+  if(T.mode==='heal'&&s&&s.alive){
+    if(e&&e.t==='m'&&dist(s,e)<=1&&s.ap>=4){
+      s.ap-=4;var before=e.hp;e.hp=Math.min(e.max,e.hp+25);e.ref.hp=e.hp;
+      tlog(esc(s.name)+' hoiti kaveria: +'+(e.hp-before)+' HP.','ok');T.mode='move';ui();return}
+    tlog('Valitse viereinen kaveri.','dim');ui();return;
+  }
+  if(e){
+    if(e.t==='m'){T.sel=e;T.mode='move';T.target=null}
+    else if(visible(e)){
+      if(T.target===e&&s&&s.alive&&s.ap>=4&&dist(s,e)<=10&&los(s.x,s.y,e.x,e.y)){act(false);return}
+      T.target=e;
+    }
+    ui();return;
+  }
+  if(!s||!s.alive)return;
+  var d=bfs(s.x,s.y,false);
+  if(d[y][x]>0&&d[y][x]<=s.ap){s.ap-=d[y][x];s.x=x;s.y=y}
+  else if(d[y][x]>s.ap)tlog('Ei tarpeeksi toimintapisteitä.','dim');
+  ui();
+}
+$('cv').addEventListener('click',canvasTap);
+
+/* ---------- vihollisen vuoro ---------- */
+function endTurn(){
+  if(T.busy||T.ended)return;
+  T.busy=true;T.mode='move';ui();
+  var foes=alive('e'),i=0;
+  function step(){
+    if(T.ended)return;
+    if(i>=foes.length){
+      T.ents.forEach(function(e){if(e.alive)e.ap=e.maxAp});
+      T.turn++;T.busy=false;
+      var ms=alive('m');if(ms.length&&(!T.sel||!T.sel.alive))T.sel=ms[0];
+      tlog('Sinun vuorosi.','ac');ui();return;
+    }
+    var e=foes[i++];if(e.alive)enemyAct(e);
+    if(checkEnd())return;
+    ui();setTimeout(step,380);
+  }
+  setTimeout(step,300);
+}
+function enemyAct(e){
+  var guard=0;
+  while(e.alive&&e.ap>0&&guard++<30){
+    var seen=alive('m').filter(function(m){return dist(e,m)<=10&&los(e.x,e.y,m.x,m.y)});
+    if(seen.length){
+      if(e.ap<4)break;
+      seen.sort(function(a,b){return a.hp-b.hp});
+      var c=chance(e,seen[0],false);
+      e.ap-=4;T.alert=true;
+      if(Math.random()*100<c){hit(e,seen[0],8+r(12))}
+      else tlog(esc(e.name)+' ampui ohi.','dim');
+      if(!alive('m').length)return;
+      continue;
+    }
+    var ms=alive('m');if(!ms.length)return;
+    var near=ms.slice().sort(function(a,b){return dist(e,a)-dist(e,b)})[0];
+    if(!T.alert&&dist(e,near)>12)break;
+    var dm=bfs(near.x,near.y,true),best=null,bd=dm[e.y][e.x];
+    for(var dx=-1;dx<=1;dx++)for(var dy=-1;dy<=1;dy++){
+      var nx=e.x+dx,ny=e.y+dy;
+      if(!passable(nx,ny)||entAt(nx,ny))continue;
+      if(dm[ny][nx]>=0&&dm[ny][nx]<bd){bd=dm[ny][nx];best=[nx,ny]}
+    }
+    if(!best)break;
+    e.x=best[0];e.y=best[1];e.ap--;
+  }
+}
+
+/* ---------- piirto ---------- */
+function draw(){
+  var cv=$('cv'),g=cv.getContext('2d');
+  T.vis=visSet();
+  var x,y;
+  g.clearRect(0,0,cv.width,cv.height);
+  for(y=0;y<H;y++)for(x=0;x<W;x++){
+    var t=T.m[y][x],px=x*TS,py=y*TS;
+    g.fillStyle=((x+y)%2)?'#324626':'#2f4224';g.fillRect(px,py,TS,TS);
+    if(t===1){g.fillStyle='#6b6b60';g.fillRect(px,py,TS,TS);g.fillStyle='#55554b';g.fillRect(px+3,py+3,TS-6,TS-6)}
+    else if(t===3){g.fillStyle='#7a5a2e';g.fillRect(px+6,py+6,TS-12,TS-12);g.strokeStyle='#4a3318';g.strokeRect(px+6,py+6,TS-12,TS-12)}
+    else if(t===2){g.fillStyle='#4f8a3a';g.beginPath();g.arc(px+TS/2,py+TY(),15,0,7);g.fill();g.fillStyle='#3f7430';g.beginPath();g.arc(px+TS/2+4,py+TY()+3,9,0,7);g.fill()}
+  }
+  var s=T.sel;
+  if(s&&s.alive&&!T.busy&&T.mode==='move'){
+    var d=bfs(s.x,s.y,false);
+    g.fillStyle='rgba(212,170,47,.22)';
+    for(y=0;y<H;y++)for(x=0;x<W;x++)if(d[y][x]>0&&d[y][x]<=s.ap)g.fillRect(x*TS+2,y*TS+2,TS-4,TS-4);
+  }
+  for(y=0;y<H;y++)for(x=0;x<W;x++)if(!T.vis[x+','+y]){g.fillStyle='rgba(0,0,0,.5)';g.fillRect(x*TS,y*TS,TS,TS)}
+  T.ents.forEach(function(e){
+    if(!e.alive)return;if(e.t==='e'&&!T.vis[e.x+','+e.y])return;
+    var cx=e.x*TS+TS/2,cy=e.y*TS+TS/2;
+    g.fillStyle=e.t==='m'?'#3f7fcf':(e.sym==='E'?'#a02020':'#cf4a3f');
+    g.beginPath();g.arc(cx,cy,16,0,7);g.fill();
+    g.lineWidth=2;g.strokeStyle=(e===T.sel)?'#ffe066':(e===T.target?'#ffffff':'#111');g.stroke();
+    g.fillStyle='#fff';g.font='bold 16px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(e.sym,cx,cy+1);
+    g.fillStyle='#400';g.fillRect(cx-16,cy+18,32,4);g.fillStyle='#7bd04a';g.fillRect(cx-16,cy+18,32*e.hp/e.max,4);
+  });
+  if(T.mode==='gren'&&s&&s.alive){g.strokeStyle='rgba(255,200,0,.6)';g.lineWidth=2;g.strokeRect((s.x-6)*TS,(s.y-6)*TS,13*TS,13*TS)}
+}
+function TY(){return TS/2}
+
+/* ---------- salainen mitali: 10 napautusta = raha, 20 = täydet voimat ---------- */
+var medalN=0,medalT=null,toastT=null;
+function toast(t){var e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(function(){e.classList.remove('on')},1800)}
+function refreshView(){if($('strat').style.display!=='none')showStrat();else if(T)ui()}
+$('medal').addEventListener('click',function(){
+  medalN++;clearTimeout(medalT);medalT=setTimeout(function(){medalN=0},4000);
+  if(medalN===10){
+    S.money=Math.max(S.money,10000000);S.god=true;save();toast('Jumalatila: 10 000 000 € ja rajaton joukkue');refreshView();
+  }else if(medalN===20){
+    medalN=0;
+    S.squad.forEach(function(p){p.hp=p.max});
+    if(T&&!T.ended)T.ents.forEach(function(e){if(e.t==='m'&&e.alive){e.hp=e.max;e.ap=e.maxAp;e.ref.hp=e.max}});
+    save();toast('Kaikki täysissä voimissa');refreshView();
+  }
+});
+
+/* ---------- aloitus ---------- */
+S=load()||newState();
+if(!S.fallen)S.fallen=[];
+showStrat();
+})();
+</script>
+</body>
+</html>

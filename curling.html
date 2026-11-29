@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Curling – sipsuta kivi perille!</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#dfe9f2;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#13233a;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;top:0;left:0;right:0;padding:10px 12px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+.box{background:rgba(255,255,255,.85);border-radius:12px;padding:6px 10px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+#pts{font-size:28px;font-weight:900;line-height:1}
+#pts small{display:block;font-size:11px;font-weight:600;opacity:.7;margin-top:2px}
+#stones{display:flex;gap:5px;margin-top:6px}
+.s{width:15px;height:15px;border-radius:50%;background:#d62839;border:2px solid #8a8f98}
+.s.u{background:transparent;border-color:#b9c0ca}
+#best{font-size:12px;font-weight:600;text-align:right}
+#best b{display:block;font-size:20px}
+#sweep{position:fixed;left:50%;transform:translateX(-50%);bottom:max(18px,env(safe-area-inset-bottom));width:min(80vw,320px);pointer-events:none;display:none;text-align:center}
+#sweep .t{font-weight:900;font-size:18px;color:#13233a;text-shadow:0 1px 0 #fff;margin-bottom:5px}
+#sweep .bar{height:16px;border-radius:9px;background:rgba(19,35,58,.15);overflow:hidden;border:2px solid rgba(255,255,255,.8)}
+#sweep .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3aa0ff,#ffd23f,#ff5a3c)}
+#hint{position:fixed;left:0;right:0;bottom:max(24px,env(safe-area-inset-bottom));text-align:center;font-weight:800;font-size:16px;pointer-events:none;text-shadow:0 1px 0 #fff}
+#msg{position:fixed;left:0;right:0;top:32%;text-align:center;pointer-events:none;opacity:0;transition:opacity .2s}
+#msg b{display:block;font-size:32px;font-weight:900;text-shadow:0 2px 0 #fff,0 0 12px #fff}
+#msg span{display:block;font-size:16px;font-weight:700;margin-top:3px;text-shadow:0 1px 0 #fff}
+#msg.show{opacity:1}
+#ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(19,35,58,.55);padding:14px}
+#ov.hide{display:none}
+.card{max-width:390px;width:100%;background:#fff;border-radius:18px;padding:20px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.card h1{margin:0 0 10px;font-size:32px;color:#d62839;letter-spacing:1px}
+.card p{text-align:left;font-size:15px;line-height:1.5;margin:0 0 10px}
+.big{font-size:46px;font-weight:900;color:#d62839;margin:4px 0}
+#save.hide{display:none!important}
+#top{list-style:none;margin:0;padding:0;text-align:left;font-size:15px}
+#top li{display:flex;justify-content:space-between;padding:5px 8px;border-radius:8px}
+#top li:nth-child(odd){background:#f0f4f8}
+#top li.me{background:#ffe08a}
+#top .e{opacity:.6;display:block;text-align:center}
+#go{font:inherit;font-size:20px;font-weight:800;padding:12px 30px;border:0;border-radius:14px;background:#d62839;color:#fff;cursor:pointer;margin-top:6px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud">
+  <div class="box"><div id="endl" style="font-weight:800;font-size:13px;margin-bottom:3px">Erä 1/8</div><div id="pts">0<small>pistettä</small></div><div id="stones"></div></div>
+  <div class="box" id="best">Ennätys<b id="bestv">0</b></div>
+</div>
+<div id="hint"></div>
+<div id="sweep"><div class="t" id="st">SIPSUTA! 🧹</div><div class="bar"><i id="sb"></i></div></div>
+<div id="msg"><b></b><span></span></div>
+<div id="ov"><div class="card">
+  <h1>🥌 CURLING</h1>
+  <div id="ovb"><p><b>1. Heitä:</b> vedä sormella alaspäin kuin ritsalla ja päästä irti. Sivulle vetämällä tähtäät.</p>
+  <p><b>2. Sipsuta:</b> kun kivi liukuu, hiero tai napauta ruutua nopeasti. Mitä enemmän sipsutat, sitä pidemmälle kivi liukuu. Ilman sipsutusta se jää lyhyeksi!<br>↘ Alas ja oikealle: kivi kääntyy oikealle. ↙ Alas ja vasemmalle: vasemmalle. ↑ Ylöspäin: jarrutus.</p>
+  <p><b>3. Pisteet:</b> maalin sisin ympyrä 3 p, keskimmäinen 2 p, uloin 1 p. Peli on 8 erää, joissa kussakin heität 4 kiveä. Kivet voivat törmätä toisiinsa.</p></div>
+  <div id="save" class="hide" style="display:flex;gap:8px;margin:10px 0"><input id="nm" maxlength="16" placeholder="Nimesi" autocomplete="off" style="flex:1;min-width:0;font-size:17px;padding:10px;border-radius:10px;border:2px solid #d62839;-webkit-user-select:text;user-select:text"><button id="sv" style="font:inherit;font-weight:800;padding:10px 14px;border:0;border-radius:10px;background:#13233a;color:#fff">Tallenna</button></div>
+  <button id="go">Aloita</button>
+  <h3 style="margin:14px 0 6px;font-size:15px">🏆 Parhaat 10</h3><ol id="top"></ol>
+  <div style="font-size:12px;opacity:.6;margin-top:6px">Lista tallentuu tähän laitteeseen.</div>
+</div></div>
+<script>
+(()=>{
+const cv=document.getElementById('c'),ctx=cv.getContext('2d'),$=id=>document.getElementById(id);
+const R=0.145,SW=4.75,HOG2=21.95,TEE=HOG2+6.4,BACK=TEE+1.83,RINGS=[1.83,1.22,0.61,0.15];
+const A_NS=0.34,A_SW=0.12,TS=2.3,N=4,ENDS=8;
+let W,H,dpr,pxm,camY=-2;
+function resize(){W=innerWidth;H=innerHeight;dpr=Math.min(devicePixelRatio||1,2);cv.width=W*dpr;cv.height=H*dpr;pxm=W/(SW+0.9)}
+addEventListener('resize',resize);resize();
+const sx=x=>W/2+x*pxm, sy=y=>H-(y-camY)*pxm-H*0.18;
+
+let endNo=0,total=0,endPts=[],steer=0,brake=0,stones=[],cur=null,state='menu',thrown=0,sweep=0,aim=null,nextAt=0,best=0;
+
+function points(){let p=0;for(const s of stones){const d=Math.hypot(s.x,s.y-TEE)-R;if(d<=RINGS[2])p+=3;else if(d<=RINGS[1])p+=2;else if(d<=RINGS[0])p+=1}return p}
+function hud(){
+  $('pts').firstChild.nodeValue=total+points();
+  $('endl').textContent='Erä '+Math.min(endNo+1,ENDS)+'/'+ENDS;
+  const st=$('stones');st.innerHTML='';
+  for(let i=0;i<N;i++){const d=document.createElement('div');d.className='s'+(i<thrown?' u':'');st.appendChild(d)}
+}
+let mt=0;function msg(a,b){const m=$('msg');m.querySelector('b').textContent=a;m.querySelector('span').textContent=b||'';m.classList.add('show');clearTimeout(mt);mt=setTimeout(()=>m.classList.remove('show'),1500)}
+
+function start(){stones=[];thrown=0;endNo=0;total=0;endPts=[];$('save').classList.add('hide');$('ov').classList.add('hide');newStone()}
+function newStone(){
+  if(thrown>=N){
+    const p=points();total+=p;endPts.push(p);endNo++;
+    msg('Erä '+endNo+' valmis: +'+p+' p',endNo<ENDS?'Seuraava erä alkaa':'Peli päättyi');
+    stones=[];thrown=0;
+    if(endNo>=ENDS){state='done';setTimeout(end,1600);return}
+    state='wait';nextAt=performance.now()+1600;cur=null;hud();return;
+  }
+  cur={x:0,y:0,vx:0,vy:0,rot:0};state='aim';aim=null;camY=-1.5;
+  $('hint').textContent='Vedä alaspäin ja päästä irti 👇';$('hint').style.display='block';hud();
+}
+const KEY='curling_top10';
+const loadTop=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return []}};
+const saveTop=a=>{try{localStorage.setItem(KEY,JSON.stringify(a))}catch(e){}};
+function renderTop(hl){
+  const top=loadTop(),ol=$('top');ol.innerHTML='';
+  if(!top.length){const li=document.createElement('li');li.className='e';li.textContent='Ei vielä tuloksia – ole ensimmäinen!';ol.appendChild(li)}
+  top.forEach((r,i)=>{const li=document.createElement('li');if(i===hl)li.className='me';
+    const a=document.createElement('span');a.textContent=(i+1)+'. '+r.n;const b=document.createElement('b');b.textContent=r.s+' p';li.append(a,b);ol.appendChild(li)});
+  best=top.length?top[0].s:0;$('bestv').textContent=best;
+}
+function end(){
+  state='over';hud();
+  const top=loadTop(),ok=total>0&&(top.length<10||total>top[top.length-1].s);
+  $('ovb').innerHTML='';
+  const big=document.createElement('div');big.className='big';big.textContent=total+' p';
+  const p=document.createElement('p');p.style.textAlign='center';p.textContent='Erät: '+endPts.join(' · ');
+  $('ovb').append(big,p);
+  if(ok){const t=document.createElement('p');t.style.textAlign='center';t.textContent='Pääsit parhaiden joukkoon! Kirjoita nimesi.';$('ovb').appendChild(t);$('nm').value='';$('save').classList.remove('hide')}
+  $('go').textContent='Pelaa uudestaan';renderTop(-1);$('ov').classList.remove('hide');
+}
+$('sv').onclick=()=>{
+  const n=($('nm').value||'').trim().slice(0,16)||'Nimetön';
+  const top=loadTop();top.push({n,s:total});top.sort((a,b)=>b.s-a.s);const t=top.slice(0,10);saveTop(t);
+  $('save').classList.add('hide');renderTop(t.findIndex(r=>r.n===n&&r.s===total));
+};
+$('nm').addEventListener('keydown',e=>{if(e.key==='Enter')$('sv').click()});
+$('go').onclick=start;
+
+/* --- ohjaus --- */
+let lastMove=null;
+cv.addEventListener('pointerdown',e=>{
+  e.preventDefault();
+  if(state==='aim'){aim={x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY};try{cv.setPointerCapture(e.pointerId)}catch(_){} }
+  else if(state==='slide'){sweep=Math.min(1,sweep+0.16);lastMove=[e.clientX,e.clientY]}
+});
+cv.addEventListener('pointermove',e=>{
+  if(state==='aim'&&aim){aim.x=e.clientX;aim.y=e.clientY}
+  else if(state==='slide'&&e.buttons){if(lastMove){
+      const dx=e.clientX-lastMove[0],dy=e.clientY-lastMove[1];
+      if(dy>0)sweep=Math.min(1,sweep+dy/550);else brake=Math.min(1,brake-dy/450);
+      steer=Math.max(-1,Math.min(1,steer+dx/350));
+    }lastMove=[e.clientX,e.clientY]}
+});
+cv.addEventListener('pointerup',e=>{
+  lastMove=null;
+  if(state==='aim'&&aim){
+    const dx=aim.x-aim.x0,dy=aim.y-aim.y0,pull=Math.min(1,Math.max(0,dy)/(H*0.3));
+    aim=null;if(pull<0.12)return;
+    const v=2.5+1.1*pull,ang=Math.max(-0.08,Math.min(0.08,-dx/W*0.25));
+    cur.vx=Math.sin(ang)*v;cur.vy=Math.cos(ang)*v;cur.spin=(Math.random()<.5?-1:1);steer=0;brake=0;
+    stones.push(cur);thrown++;state='slide';sweep=0;
+    $('hint').style.display='none';$('sweep').style.display='block';hud();
+  }
+});
+addEventListener('keydown',e=>{if(e.code==='Space'&&state==='slide'){e.preventDefault();sweep=Math.min(1,sweep+0.16)}});
+
+/* --- fysiikka --- */
+function step(dt){
+  for(const s of stones){
+    const v=Math.hypot(s.vx,s.vy);if(v<1e-4){s.vx=s.vy=0;continue}
+    const isCur=s===cur&&state==='slide';
+    const a=isCur?A_NS-(A_NS-A_SW)*sweep+brake*0.4:A_NS;
+    const nv=Math.max(0,v-a*dt);
+    s.vx*=nv/v;s.vy*=nv/v;
+    if(isCur&&nv>0.05){s.vx+=s.spin*0.006*dt/(nv+0.4)+steer*0.03*Math.min(1,nv)*dt}
+    s.x+=s.vx*dt;s.y+=s.vy*dt;s.rot+=nv*dt*0.8*(s.spin||1);
+  }
+  for(let i=0;i<stones.length;i++)for(let j=i+1;j<stones.length;j++){
+    const a=stones[i],b=stones[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
+    if(d<2*R&&d>0){const nx=dx/d,ny=dy/d,o=(2*R-d)/2;a.x-=nx*o;a.y-=ny*o;b.x+=nx*o;b.y+=ny*o;
+      const rv=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;if(rv<0){const k=-rv*0.95;a.vx-=k*nx;a.vy-=k*ny;b.vx+=k*nx;b.vy+=k*ny;a.hit=b.hit=performance.now()}}
+  }
+  for(let i=stones.length-1;i>=0;i--){const s=stones[i];
+    if(Math.abs(s.x)>SW/2-R||s.y>BACK+R){stones.splice(i,1);msg(s===cur?'Yli!':'Kivi ulos!',s.y>BACK?'Takarajan yli':'Laitaan')}}
+}
+let last=performance.now();
+function frame(t){
+  const dt=Math.min(0.04,(t-last)/1000)*TS;last=t;
+  if(state==='slide'){
+    for(let k=0;k<4;k++)step(dt/4);
+    sweep=Math.max(0,sweep-dt*0.4);brake=Math.max(0,brake-dt*0.8);steer*=Math.max(0,1-dt*0.5);$('sb').style.width=(sweep*100)+'%';
+    $('st').textContent=brake>0.15?'JARRU ✋':steer>0.2?'SIPSUTA → OIKEALLE':steer<-0.2?'VASEMMALLE ← SIPSUTA':'SIPSUTA! 🧹';
+    const moving=stones.some(s=>Math.hypot(s.vx,s.vy)>0.002);
+    if(!moving){
+      $('sweep').style.display='none';state='wait';nextAt=t+1300;
+      if(stones.includes(cur)&&cur.y<HOG2){stones.splice(stones.indexOf(cur),1);msg('Liian lyhyt!','Kivi ei ylittänyt punaista viivaa – sipsuta enemmän')}
+      else if(stones.includes(cur)){const d=Math.hypot(cur.x,cur.y-TEE)-R;
+        if(d<=RINGS[2])msg('Maalissa! +3','Sisin ympyrä');else if(d<=RINGS[1])msg('Hyvä! +2');else if(d<=RINGS[0])msg('Maalissa +1');else msg('Ohi maalin','')}
+      hud();
+    }
+  }
+  if(state==='wait'&&t>=nextAt)newStone();
+  // kamera
+  let ty=-1.5;if(state==='wait'&&!cur)ty=camY;else if(cur&&state!=='aim')ty=Math.min(cur.y-3,TEE+2.6-(H*0.82)/pxm);
+  if(state==='over'||state==='menu')ty=TEE+2.6-(H*0.82)/pxm;
+  camY+=(ty-camY)*Math.min(1,dt*1.4);
+  draw(t);requestAnimationFrame(frame);
+}
+
+/* --- piirto --- */
+function draw(t){
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.fillStyle='#a9b8c8';ctx.fillRect(0,0,W,H);
+  const g=ctx.createLinearGradient(0,0,W,0);g.addColorStop(0,'#e7f0f8');g.addColorStop(.5,'#ffffff');g.addColorStop(1,'#e7f0f8');
+  ctx.fillStyle=g;ctx.fillRect(sx(-SW/2),0,SW*pxm,H);
+  ctx.fillStyle='#5b6b80';ctx.fillRect(sx(-SW/2)-6,0,6,H);ctx.fillRect(sx(SW/2),0,6,H);
+  // maali
+  const cols=['#1d64c8','#ffffff','#d62839','#ffffff'];
+  RINGS.forEach((r,i)=>{ctx.fillStyle=cols[i];ctx.beginPath();ctx.arc(sx(0),sy(TEE),r*pxm,0,6.3);ctx.fill()});
+  ctx.strokeStyle='rgba(30,40,60,.5)';ctx.lineWidth=1.5;
+  const hl=y=>{ctx.beginPath();ctx.moveTo(sx(-SW/2),sy(y));ctx.lineTo(sx(SW/2),sy(y));ctx.stroke()};
+  hl(TEE);hl(BACK);ctx.beginPath();ctx.moveTo(sx(0),sy(-3));ctx.lineTo(sx(0),sy(BACK+3));ctx.stroke();
+  ctx.strokeStyle='#d62839';ctx.lineWidth=4;hl(0);hl(HOG2);
+  ctx.fillStyle='rgba(214,40,57,.8)';ctx.font='700 12px system-ui';ctx.textAlign='left';
+  ctx.fillText('VÄHINTÄÄN TÄNNE',sx(-SW/2)+6,sy(HOG2)-6);
+  // etäisyysmerkit
+  ctx.fillStyle='rgba(30,40,60,.35)';ctx.font='600 11px system-ui';ctx.textAlign='right';
+  for(let m=5;m<TEE;m+=5)ctx.fillText(Math.round(TEE-m)+' m maaliin',sx(SW/2)-6,sy(m)+4);
+  // tähtäys
+  if(state==='aim'&&aim){
+    const dx=aim.x-aim.x0,dy=aim.y-aim.y0,pull=Math.min(1,Math.max(0,dy)/(H*0.3)),ang=Math.max(-0.08,Math.min(0.08,-dx/W*0.25));
+    const L=(3+pull*14);ctx.strokeStyle='rgba(214,40,57,'+(0.3+pull*0.6)+')';ctx.lineWidth=5;ctx.setLineDash([10,8]);
+    ctx.beginPath();ctx.moveTo(sx(0),sy(0));ctx.lineTo(sx(Math.sin(ang)*L),sy(Math.cos(ang)*L));ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle='#13233a';ctx.font='800 15px system-ui';ctx.textAlign='center';ctx.fillText('Voima '+Math.round(pull*100)+' %',sx(0),sy(0)+50);
+  }
+  // kivet
+  for(const s of stones)drawStone(s);
+  if(state==='aim'&&cur)drawStone(cur);
+  // harjat
+  if(cur&&state==='slide'&&sweep>0.05){
+    const o=Math.sin(t/(60-sweep*35))*0.25*sweep;
+    for(const side of[-1,1]){
+      const bx=cur.x+side*0.22+o*side+steer*0.25,by=cur.y+0.45+Math.abs(o);
+      ctx.strokeStyle='#5b3a1a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(sx(cur.x+side*0.7),sy(cur.y-0.3));ctx.lineTo(sx(bx),sy(by));ctx.stroke();
+      ctx.fillStyle='#f2c230';ctx.save();ctx.translate(sx(bx),sy(by));ctx.fillRect(-0.12*pxm,-0.04*pxm,0.24*pxm,0.08*pxm);ctx.restore();
+    }
+    ctx.fillStyle='rgba(255,255,255,'+(0.5*sweep)+')';ctx.beginPath();ctx.arc(sx(cur.x),sy(cur.y+0.6),0.35*pxm,0,6.3);ctx.fill();
+  }
+  // minikartta
+  const mh=Math.min(160,H*0.25),mw=mh*SW/(BACK+2),mx=W-mw-12,my=H-mh-90,k=mh/(BACK+2);
+  ctx.fillStyle='rgba(255,255,255,.9)';ctx.fillRect(mx,my,mw,mh);ctx.strokeStyle='#5b6b80';ctx.lineWidth=1;ctx.strokeRect(mx,my,mw,mh);
+  const mX=x=>mx+mw/2+x*k,mY=y=>my+mh-(y+1)*k;
+  RINGS.slice(0,3).forEach((r,i)=>{ctx.fillStyle=cols[i];ctx.beginPath();ctx.arc(mX(0),mY(TEE),r*k,0,6.3);ctx.fill()});
+  ctx.fillStyle='#d62839';ctx.fillRect(mx,mY(HOG2),mw,1.5);ctx.fillRect(mx,mY(0),mw,1.5);
+  for(const s of stones){ctx.fillStyle=s===cur?'#ffb000':'#d62839';ctx.beginPath();ctx.arc(mX(s.x),mY(s.y),2.6,0,6.3);ctx.fill()}
+}
+function drawStone(s){
+  const x=sx(s.x),y=sy(s.y),r=R*pxm;
+  ctx.fillStyle='rgba(0,0,0,.18)';ctx.beginPath();ctx.arc(x+2,y+3,r,0,6.3);ctx.fill();
+  const g=ctx.createRadialGradient(x-r*.3,y-r*.3,r*.1,x,y,r);g.addColorStop(0,'#c9ced6');g.addColorStop(1,'#6b7380');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,6.3);ctx.fill();
+  ctx.fillStyle='#d62839';ctx.beginPath();ctx.arc(x,y,r*0.62,0,6.3);ctx.fill();
+  ctx.save();ctx.translate(x,y);ctx.rotate(s.rot||0);ctx.fillStyle='#8f1020';ctx.fillRect(-r*0.15,-r*0.55,r*0.3,r*0.9);ctx.restore();
+  if(s===cur&&state!=='aim'){ctx.strokeStyle='#ffb000';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(x,y,r+4,0,6.3);ctx.stroke()}
+}
+renderTop(-1);hud();requestAnimationFrame(frame);
+window.__c={get state(){return state},get cur(){return cur},get stones(){return stones},get total(){return total},get endNo(){return endNo},get sweep(){return sweep},set sweep(v){sweep=v},set steer(v){steer=v},set brake(v){brake=v},points};
+})();
+</script>
+</body>
+</html>

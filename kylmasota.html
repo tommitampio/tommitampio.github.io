@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kylmä sota 1980</title>
+<style>
+:root{--bg:#050a05;--fg:#7cff7c;--dim:#3c8f3c;--warn:#ffcc33;--bad:#ff5555;--card:#0b150b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 ui-monospace,Menlo,Consolas,monospace}
+main{max-width:620px;margin:0 auto;padding:12px 12px 48px}
+h1{font-size:1.3rem;margin:4px 0 0;letter-spacing:1px}
+.sub{color:var(--dim);font-size:.85rem;margin-bottom:6px}
+.box{border:1px solid var(--dim);background:var(--card);padding:10px;margin:10px 0;border-radius:6px}
+.row{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bar{height:14px;border:1px solid var(--dim);margin-top:4px;border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--fg);transition:width .3s}
+button{font:inherit;color:var(--fg);background:#0e200e;border:1px solid var(--dim);border-radius:6px;padding:12px 8px;cursor:pointer;text-align:center}
+button:active{background:#173317}
+button[disabled]{opacity:.35}
+button.red{color:var(--bad);border-color:var(--bad)}
+button.go{background:var(--fg);color:#031003;font-weight:700}
+.dim{color:var(--dim)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+#log{max-height:190px;overflow:auto;font-size:.9rem}
+#log p{margin:2px 0}
+.over{position:fixed;inset:0;background:rgba(0,0,0,.92);display:none;align-items:center;justify-content:center;padding:18px;z-index:9}
+.over.on{display:flex}
+.over .in{max-width:520px;width:100%;border:1px solid var(--fg);padding:16px;background:var(--card);border-radius:8px}
+.over h2{margin:0 0 8px}
+small{color:var(--dim)}
+</style>
+</head>
+<body>
+<main>
+<h1>☢ KYLMÄ SOTA 1980</h1>
+<div class="sub">Pidä rauha vuoteen 1990. Rakenna voimaa, mutta älä provosoi.</div>
+
+<div class="box">
+  <div class="row"><b id="date"></b><span>Raha: <b id="money"></b></span></div>
+  <div class="row dim"><span>Tulo/vuoro: <span id="income"></span></span><span id="best"></span></div>
+</div>
+
+<div class="grid">
+  <div class="box"><b>AURORA (sinä)</b><div id="me"></div></div>
+  <div class="box"><b>BOREA <span class="dim">(arvio)</span></b><div id="en"></div></div>
+</div>
+
+<div class="box">
+  <div class="row"><span>Jännite</span><span id="threat"></span></div>
+  <div class="bar"><i id="tbar"></i></div>
+</div>
+
+<div class="grid">
+  <button id="bM"></button><button id="bB"></button>
+  <button id="bS"></button><button id="bA"></button>
+  <button id="spy"></button><button id="dip"></button>
+  <button id="eco"></button><button id="end" class="go">Päätä vuoro ▶</button>
+</div>
+<button id="strike" class="red" style="width:100%;margin-top:8px">☢ Iske ensin</button>
+
+<div class="box"><b class="dim">Tapahtumat</b><div id="log"></div></div>
+<p class="dim" style="font-size:.82rem">Ohje: Ohjus on halpa mutta haavoittuva. Sukellusvene on kallis, mutta se säilyy ensi-iskussa, joten se pelottaa vastustajaa eniten. Ohjuspuolustus pysäyttää tulevia ohjuksia. Sodassa ei ole voittajia, vain eloonjääneitä.</p>
+</main>
+
+<div class="over" id="over"><div class="in"><h2 id="oh"></h2><div id="ot"></div><button class="go" id="again" style="width:100%;margin-top:12px">Pelaa uudelleen</button></div></div>
+
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var C={M:20,B:25,S:35,A:30},SPY=10,DIP=15,ECO=40;
+var NAME={M:"Ohjus",B:"Pommikone",S:"Sukellusvene",A:"Ohjuspuolustus"};
+var END_YEAR=1990,G,best=0;
+try{best=parseInt(localStorage.getItem('ks-best')||'0',10)||0}catch(e){}
+function r(n){return Math.floor(Math.random()*n)}
+function log(t,c){G.log.unshift('<p class="'+(c||'')+'">'+t+'</p>');if(G.log.length>40)G.log.pop()}
+function newGame(){
+  G={year:1980,half:0,money:80,econ:60,me:{M:2,B:2,S:0,A:0},en:{M:2,B:2,S:0,A:0},eMoney:80,eEcon:60,tension:15,over:false,est:null,spied:false};
+  makeEst();
+  log('Vuosi 1980. Aurora ja Borea tuijottavat toisiaan. Pidä rauha.','dim');
+  $('over').classList.remove('on');draw();
+}
+function noisy(v){return Math.max(0,Math.round(v*(0.7+Math.random()*0.6)))}
+function makeEst(){G.est={M:noisy(G.en.M),B:noisy(G.en.B),S:noisy(G.en.S),A:noisy(G.en.A)};G.spied=false}
+function season(){return G.half===0?'kevät':'syksy'}
+function threatP(){
+  var me=G.me,en=G.en;
+  var p=0.004*(G.year-1979)+G.tension/100*0.06;
+  var adv=(en.M+en.B)-(me.M+me.B)-me.S*3;
+  if(adv>=3&&G.tension>35)p+=0.06;
+  return Math.min(0.35,p);
+}
+function draw(){
+  $('date').textContent=G.year+' '+season();
+  $('money').textContent=G.money;
+  $('income').textContent=G.econ;
+  $('best').textContent=best?'Paras: '+best:'';
+  function f(o,est){return ['M','B','S','A'].map(function(k){return NAME[k]+': <b>'+(est?'~':'')+o[k]+'</b>'}).join('<br>')}
+  $('me').innerHTML=f(G.me,false);
+  $('en').innerHTML=f(G.spied?G.en:G.est,!G.spied)+(G.spied?'<br><small>(vakoilu)</small>':'');
+  $('tbar').style.width=G.tension+'%';
+  $('tbar').style.background=G.tension>66?'var(--bad)':G.tension>33?'var(--warn)':'var(--fg)';
+  var p=threatP(),lab=p<0.06?'<span>matala</span>':p<0.15?'<span class="warn">kohonnut</span>':'<span class="bad">vakava</span>';
+  $('threat').innerHTML='Sodan uhka: '+lab;
+  [['M'],['B'],['S'],['A']].forEach(function(x){var k=x[0],b=$('b'+k);b.textContent='+ '+NAME[k]+' ('+C[k]+')';b.disabled=G.over||G.money<C[k]});
+  $('spy').textContent='🔍 Vakoile ('+SPY+')';$('spy').disabled=G.over||G.money<SPY||G.spied;
+  $('dip').textContent='🕊 Neuvottele ('+DIP+')';$('dip').disabled=G.over||G.money<DIP;
+  $('eco').textContent='🏭 Talous +8 ('+ECO+')';$('eco').disabled=G.over||G.money<ECO;
+  $('end').disabled=G.over;$('strike').disabled=G.over;
+  $('log').innerHTML=G.log.join('');
+}
+function buy(k){if(G.money<C[k])return;G.money-=C[k];G.me[k]++;log('Rakennettu: '+NAME[k].toLowerCase()+'.');draw()}
+['M','B','S','A'].forEach(function(k){$('b'+k).onclick=function(){buy(k)}});
+$('spy').onclick=function(){G.money-=SPY;G.spied=true;log('Vakoojat toivat tarkat luvut Borean voimista.','warn');draw()};
+$('dip').onclick=function(){
+  G.money-=DIP;
+  if(Math.random()<0.75){G.tension=Math.max(0,G.tension-12);log('Neuvottelut rauhoittivat tilannetta.')}
+  else{G.tension=Math.min(100,G.tension+5);log('Viesti ymmärrettiin väärin. Jännite nousi.','warn')}
+  draw();
+};
+$('eco').onclick=function(){G.money-=ECO;G.econ+=8;log('Talous kasvaa: tulo +8 joka vuoro.');draw()};
+
+var EVENTS=[
+ ['Rajaselkkaus: sotilaat ampuivat varoituslaukauksia.',12],
+ ['Vakoojaskandaali paljastui lehdistölle.',10],
+ ['Borean johtaja piti uhkaavan puheen.',8],
+ ['Kauppasopimus lähensi maita.',-8],
+ ['Yhteinen tiedemiesten kokous sujui hyvin.',-6],
+ ['Pelotteen tasapaino rauhoitti molempia osapuolia.',-5]
+];
+function enemyTurn(){
+  var money=G.eMoney,en=G.en,me=G.me,guard=0;
+  while(money>=20&&guard++<10){
+    var offense=me.M+me.B+me.S*2,def=en.A*2+en.M;
+    var w={M:3,B:2,S:1+(G.year-1980)/3,A:offense>def?3:1},sum=w.M+w.B+w.S+w.A,x=Math.random()*sum,k;
+    if((x-=w.M)<0)k='M';else if((x-=w.B)<0)k='B';else if((x-=w.S)<0)k='S';else k='A';
+    if(money>=C[k]){money-=C[k];en[k]++}else if(money<C.M)break;
+  }
+  G.eMoney=money+G.eEcon;
+  if(Math.random()<0.2)G.eEcon+=4;
+}
+function nextTurn(){
+  if(G.over)return;
+  enemyTurn();
+  var me=G.me,en=G.en,t=2+r(4);
+  var o1=me.M+me.B,o2=en.M+en.B;
+  if(o1>o2*1.3||o2>o1*1.3)t+=3;
+  G.tension=Math.max(0,Math.min(100,G.tension+t-3));
+  if(Math.random()<0.3){var e=EVENTS[r(EVENTS.length)];G.tension=Math.max(0,Math.min(100,G.tension+e[1]));log(e[0],e[1]>0?'warn':'')}
+  G.money+=G.econ;
+  var p=threatP();
+  if(Math.random()<p){log('Borea laukaisi ohjuksia!','bad');war('en');return}
+  G.half++;
+  if(G.half>1){G.half=0;G.year++;log('Uusi vuosi: '+G.year+'. Rauha jatkuu.','dim')}
+  if(G.year>=END_YEAR){peaceEnd();return}
+  makeEst();draw();
+}
+$('end').onclick=nextTurn;
+$('strike').onclick=function(){
+  $('oh').textContent='Iske ensin?';
+  $('ot').innerHTML='Ensi-isku aloittaa ydinsodan. Borea vastaa jäljelle jääneillä aseillaan. Kumpikaan ei voita. Haluatko varmasti?<div class="grid" style="margin-top:12px"><button id="no">Ei, pidän rauhan</button><button id="yes" class="red">Kyllä, iske</button></div>';
+  $('again').style.display='none';$('over').classList.add('on');
+  $('no').onclick=function(){$('over').classList.remove('on');$('again').style.display=''};
+  $('yes').onclick=function(){$('again').style.display='';$('over').classList.remove('on');log('Aurora laukaisi ohjukset!','bad');war('me')};
+};
+
+function war(who){
+  G.over=true;
+  var A=who==='me'?G.me:G.en,D=who==='me'?G.en:G.me;
+  var total=A.M+A.B*0.65+A.S*2;
+  var counter=0.4*total;
+  var kill=Math.min(0.85,counter/(D.M+D.B+1)*0.5);
+  var dM=D.M*(1-kill),dB=D.B*(1-kill*0.8),dS=D.S*0.92;
+  var w1=0.6*total,st1=Math.min(w1,D.A*2),arr1=w1-st1;
+  var popD=100*Math.exp(-arr1/20);
+  var wR=(dM+dB*0.65+dS*2)*(0.5+0.5*popD/100);
+  var st2=Math.min(wR,A.A*2),arr2=wR-st2;
+  var popA=100*Math.exp(-arr2/20);
+  var popMe=Math.round(who==='me'?popA:popD),popEn=Math.round(who==='me'?popD:popA);
+  var years=(G.year-1980)+(G.half*0.5);
+  var score=Math.round(popMe+years*20);
+  if(score>best){best=score;try{localStorage.setItem('ks-best',String(best))}catch(e){}}
+  var h=who==='me'?'Sinä aloitit sodan':'Borea aloitti sodan';
+  $('oh').textContent=h;
+  $('ot').innerHTML='<p>Ensi-isku tuhosi puolustajan aseista noin '+Math.round(kill*100)+' %.</p>'
+   +'<p>Ohjuspuolustus pysäytti '+Math.round(st1+st2)+' taistelukärkeä.</p>'
+   +'<p>Eloon jäi: <b>Aurora '+popMe+' %</b>, <b>Borea '+popEn+' %</b> väestöstä.</p>'
+   +'<p class="warn">Tässä sodassa ei ole voittajaa.</p>'
+   +'<p>Pisteet: <b>'+score+'</b> (eloonjääneet + rauhan vuodet)'+(score===best?' · uusi ennätys!':'')+'</p>';
+  $('over').classList.add('on');draw();
+}
+function peaceEnd(){
+  G.over=true;
+  var pop=100,score=Math.round(1000+G.me.S*10+G.econ);
+  if(score>best){best=score;try{localStorage.setItem('ks-best',String(best))}catch(e){}}
+  $('oh').textContent='Rauha säilyi! 🕊';
+  $('ot').innerHTML='<p>Vuosi on '+END_YEAR+', eikä yhtään ohjusta ole laukaistu. Pelote toimi.</p><p>Pisteet: <b>'+score+'</b></p>';
+  $('over').classList.add('on');draw();
+}
+$('again').onclick=newGame;
+newGame();
+})();
+</script>
+</body>
+</html>

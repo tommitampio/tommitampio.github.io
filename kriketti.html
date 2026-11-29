@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Kriketti – lyö kauas!</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#1d1440;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;touch-action:manipulation}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;top:0;left:0;right:0;padding:10px 14px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;text-shadow:0 2px 6px rgba(0,0,0,.45)}
+#score{font-size:36px;font-weight:900;line-height:1}
+#score small{display:block;font-size:12px;font-weight:600;opacity:.85;margin-top:3px}
+#balls{display:flex;gap:7px;margin-top:9px}
+.b{width:19px;height:19px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ff7a7a,#b3001b);border:2px solid rgba(255,255,255,.35)}
+.b.now{box-shadow:0 0 0 3px rgba(255,230,120,.9)}
+.b.used{background:transparent;border:2px solid rgba(255,255,255,.4)}
+#best{text-align:right;font-size:13px;font-weight:600;opacity:.9}
+#best b{display:block;font-size:20px}
+#meter{position:fixed;left:0;right:0;top:92px;text-align:center;font-size:48px;font-weight:900;text-shadow:0 3px 10px rgba(0,0,0,.5);pointer-events:none;display:none}
+#msg{position:fixed;left:0;right:0;top:30%;text-align:center;pointer-events:none;opacity:0;transition:opacity .2s;text-shadow:0 3px 10px rgba(0,0,0,.6);padding:0 10px}
+#msg b{display:block;font-size:34px;font-weight:900}
+#msg span{display:block;font-size:17px;font-weight:600;margin-top:4px}
+#msg.show{opacity:1}
+#hint{position:fixed;left:0;right:0;bottom:max(22px,env(safe-area-inset-bottom));text-align:center;font-size:17px;font-weight:700;opacity:0;transition:opacity .3s;pointer-events:none;text-shadow:0 2px 6px rgba(0,0,0,.6)}
+#hint.show{opacity:.9}
+#ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(15,8,30,.72);padding:14px;overflow:auto}
+#ov.hide{display:none}
+.card{width:100%;max-width:400px;background:#170f2b;border:2px solid #ff9a5c;border-radius:18px;padding:18px 18px 14px;box-shadow:0 0 30px rgba(255,140,80,.35);text-align:center}
+.card h1{margin:0 0 8px;font-size:32px;letter-spacing:2px;color:#ffc078;line-height:1.05}
+.card h1 span{display:block;font-size:17px;letter-spacing:0;color:#fff;font-weight:600;margin-top:4px}
+.card p{font-size:15px;line-height:1.5;margin:0 0 12px;text-align:left}
+.big{font-size:44px;font-weight:900;margin:4px 0 2px;color:#ffc078}
+button{font:inherit;cursor:pointer;touch-action:manipulation}
+#go{font-size:20px;font-weight:800;padding:12px 30px;border:0;border-radius:14px;background:#ff9a5c;color:#1b0e05;margin:6px 0 4px}
+#save{display:flex;gap:8px;margin:10px 0}
+#save.hide{display:none}
+#nm{flex:1;min-width:0;font-size:17px;padding:10px;border-radius:10px;border:2px solid #ff9a5c;background:#fff;color:#111;-webkit-user-select:text;user-select:text}
+#sv{font-size:16px;font-weight:800;padding:10px 14px;border:0;border-radius:10px;background:#ffc078;color:#1b0e05}
+.card h3{margin:12px 0 6px;font-size:15px;opacity:.85}
+#top{list-style:none;margin:0;padding:0;text-align:left;font-size:15px}
+#top li{display:flex;justify-content:space-between;padding:5px 8px;border-radius:8px}
+#top li:nth-child(odd){background:rgba(255,255,255,.05)}
+#top li.me{background:rgba(255,192,120,.3)}
+#top .e{opacity:.6;text-align:center;display:block}
+.note{font-size:12px;opacity:.6;margin-top:8px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud">
+  <div><div id="score">0<small>pistettä</small></div><div id="balls"></div></div>
+  <div id="best"><div id="god" style="display:none;color:#ffd23f;font-weight:900;font-size:15px;margin-bottom:4px">⚡ JUMAL-MODI</div>Ennätys<b id="bestv">0</b></div>
+</div>
+<div id="meter">0 m</div>
+<div id="msg"><b></b><span></span></div>
+<div id="hint">Napauta ruutua lyödäksesi!</div>
+<div id="ov"><div class="card">
+  <h1 id="ovT">KRIKETTI<span>Lyö kauas!</span></h1>
+  <div id="ovBody"><p>Tietokone heittää <b>6 palloa</b> – yhden overin, kuten kriketissä.<br>
+  Napauta ruutua, kun pallo tulee luoksesi. Hyvä ajoitus = pitkä lyönti.<br>
+  <b>Jokainen metri on piste.</b> Yli 65 metrin lento on SIX!</p></div>
+  <div id="save" class="hide"><input id="nm" maxlength="16" placeholder="Nimimerkkisi" autocomplete="off"><button id="sv">Tallenna</button></div>
+  <button id="go">Aloita</button>
+  <h3>🏆 Parhaat 10</h3>
+  <ol id="top"></ol>
+  <div class="note">Lista tallentuu tähän laitteeseen.</div>
+</div></div>
+
+<script>
+(()=>{
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const $=id=>document.getElementById(id);
+const D2R=Math.PI/180,SIL='#0c0912',PXM=4.2,BALLS=6,WIN=0.15,SWING=0.26,CO=SWING*(250-70)/290;
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+
+let W,H,dpr,sc,vw,vh,gy,hzY,bx,bwX,stX,hx,crowd=[],fielders=[];
+function resize(){
+  W=innerWidth;H=innerHeight;dpr=Math.min(devicePixelRatio||1,2);
+  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
+  sc=Math.min(W/360,H/600);vw=W/sc;vh=H/sc;
+  gy=vh*0.7;hzY=gy-48;bx=Math.max(92,vw*0.27);bwX=Math.min(vw-45,bx+230);stX=bx-26;hx=bx+38;
+  crowd=[];for(let x=-10;x<vw+400;x+=7)crowd.push([x,4+Math.random()*9]);
+  fielders=[[vw*0.1],[vw*0.52],[vw*0.9]];
+}
+addEventListener('resize',resize);resize();
+
+/* ---------- PISTELISTA ---------- */
+const KEY='kriketti_top10';
+const loadTop=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return []}};
+const saveTop=a=>{try{localStorage.setItem(KEY,JSON.stringify(a))}catch(e){}};
+function renderTop(hl){
+  const top=loadTop(),ol=$('top');ol.innerHTML='';
+  if(!top.length){const li=document.createElement('li');li.className='e';li.textContent='Ei vielä tuloksia – ole ensimmäinen!';ol.appendChild(li)}
+  top.forEach((r,i)=>{const li=document.createElement('li');if(i===hl)li.className='me';
+    const a=document.createElement('span');a.textContent=(i+1)+'. '+r.n+(r.g?' ⚡':'');const b=document.createElement('b');b.textContent=r.s+' p';
+    li.append(a,b);ol.appendChild(li)});
+  $('bestv').textContent=top.length?top[0].s:0;
+}
+
+/* ---------- PIIRTO-APUJA ---------- */
+function seg(p,w){ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length;i++)ctx.lineTo(p[i][0],p[i][1]);ctx.stroke()}
+function circ(x,y,r){ctx.beginPath();ctx.arc(x,y,r,0,6.2832);ctx.fill()}
+const P=(o,a,l)=>[o[0]+Math.cos(a)*l,o[1]+Math.sin(a)*l];
+function sil(){ctx.strokeStyle=SIL;ctx.fillStyle=SIL;ctx.lineCap='round';ctx.lineJoin='round'}
+
+function drawBatsman(x,y,s,a){
+  ctx.save();ctx.translate(x,y);ctx.scale(s,s);sil();
+  const hip=[0,-52],sh=[4,-88];
+  seg([hip,[-7,-27],[-11,-4]],10);seg([[-11,-4],[-2,-3]],5);
+  seg([hip,[10,-28],[15,-4]],10);seg([[15,-4],[24,-3]],5);
+  seg([[-7,-30],[-11,-7]],13);seg([[10,-30],[15,-7]],13);
+  seg([hip,sh],17);
+  circ(9,-101,10.5);seg([[12,-109],[23,-105]],3);seg([[18,-101],[20,-92]],2.5);
+  const u=(250-a)/290,hands=P(sh,(75-60*u)*D2R,24);
+  seg([sh,hands],7);
+  const ar=a*D2R,he=P(hands,ar,10),tip=P(hands,ar,54);
+  seg([hands,he],3.5);seg([he,tip],8.5);
+  ctx.restore();
+}
+function drawBowler(x,y,s,run,arm){
+  ctx.save();ctx.translate(x,y);ctx.scale(-s,s);sil();
+  const hip=[0,-52],sh=[4,-88];
+  let a1,a2;
+  if(run!==null){a1=(90+40*Math.sin(run))*D2R;a2=(90-40*Math.sin(run))*D2R}else{a1=62*D2R;a2=122*D2R}
+  const k1=P(hip,a1,26),k2=P(hip,a2,26);
+  seg([hip,k1,P(k1,a1+0.35,26)],10);seg([hip,k2,P(k2,a2+0.35,26)],10);
+  seg([hip,sh],16);circ(8,-100,9.5);
+  seg([sh,P(sh,arm*D2R,36)],7);
+  const other=run!==null?(200+30*Math.sin(run)):-25;
+  seg([sh,P(sh,other*D2R,32)],7);
+  ctx.restore();
+  const lh=P(sh,arm*D2R,36);return [x-lh[0]*s,y+lh[1]*s];
+}
+function drawStand(x,y,s,left,hat){
+  ctx.save();ctx.translate(x,y);ctx.scale(left?-s:s,s);sil();
+  const hip=[0,-52],sh=[2,-88];
+  seg([hip,[-4,-27],[-6,-3]],10);seg([hip,[5,-27],[7,-3]],10);
+  seg([hip,sh],17);circ(4,-100,9.5);
+  seg([sh,[-4,-60]],7);seg([sh,[10,-60]],7);
+  if(hat){ctx.fillRect(-9,-110,26,3);ctx.fillRect(-3,-117,14,8)}
+  ctx.restore();
+}
+function drawKeeper(x,y,s){
+  ctx.save();ctx.translate(x,y);ctx.scale(s,s);sil();
+  const hip=[0,-30];
+  seg([hip,[12,-22],[8,-3]],10);seg([hip,[-6,-20],[-11,-3]],10);
+  seg([hip,[12,-58]],16);circ(18,-69,9.5);
+  seg([[12,-55],[30,-40]],7);circ(32,-39,6);
+  ctx.restore();
+}
+function drawStumps(x,y,s,fall){
+  ctx.save();ctx.translate(x,y);ctx.scale(s,s);
+  ctx.strokeStyle='#f3e2c0';ctx.lineCap='round';
+  for(let i=-1;i<=1;i++){ctx.save();ctx.translate(i*4,0);if(fall)ctx.rotate(-(0.4+i*0.25)*fall);seg([[0,0],[0,-44]],2.6);ctx.restore()}
+  if(!fall){seg([[-5,-45],[5,-45]],2)}
+  else{ctx.fillStyle='#f3e2c0';ctx.fillRect(-20-fall*14,-30+fall*28,8,2);ctx.fillRect(10+fall*10,-38+fall*36,8,2)}
+  ctx.restore();
+}
+function drawSky(ox){
+  const g=ctx.createLinearGradient(0,0,0,gy);
+  g.addColorStop(0,'#1d1440');g.addColorStop(0.45,'#6b2d6b');g.addColorStop(0.8,'#ff7a59');g.addColorStop(1,'#ffc078');
+  ctx.fillStyle=g;ctx.fillRect(0,0,vw,gy+1);
+  const sx=vw*0.64-ox,sy=hzY-16,sg=ctx.createRadialGradient(sx,sy,4,sx,sy,80);
+  sg.addColorStop(0,'rgba(255,245,215,1)');sg.addColorStop(0.3,'rgba(255,205,130,.9)');sg.addColorStop(1,'rgba(255,160,90,0)');
+  ctx.fillStyle=sg;ctx.beginPath();ctx.arc(sx,sy,80,0,6.3);ctx.fill();
+}
+function drawStadium(ox){
+  ctx.fillStyle='#2a1530';ctx.fillRect(0,hzY-24,vw,26);
+  for(const [x,h] of crowd){const xx=((x-ox)%(vw+400)+vw+400)%(vw+400)-10;circ(xx,hzY-24,h*0.5+2)}
+  ctx.fillStyle='#2a1530';
+  for(const fx of [0.14,0.86]){const x=((vw*fx-ox)%(vw*1.6)+vw*1.6)%(vw*1.6);
+    ctx.fillRect(x-2,hzY-120,4,100);ctx.fillRect(x-14,hzY-132,28,14);
+    ctx.fillStyle='rgba(255,240,200,.85)';for(let i=0;i<4;i++)circ(x-9+i*6,hzY-125,2);ctx.fillStyle='#2a1530'}
+}
+function drawField(){
+  const g=ctx.createLinearGradient(0,hzY,0,vh);g.addColorStop(0,'#3d5a2c');g.addColorStop(0.5,'#22391c');g.addColorStop(1,'#101c0d');
+  ctx.fillStyle=g;ctx.fillRect(0,hzY,vw,vh-hzY);
+}
+
+/* ---------- PELIN TILA ---------- */
+let god=false,godTaps=[],state='menu',view='bat',now=0,score=0,ballNo=0,results=[];
+let T0=0,D=null,relT=0,batA=100,swung=false,swingT=0,hitDt=0,pendingHit=false,hitAt=0;
+let ball=null,bowled=0,F=null,camX=0,flash=0,resultUntil=0,speedTxt='',bowlPos=[0,0];
+
+function updateHud(){
+  $('score').firstChild.nodeValue=score;
+  const bb=$('balls');bb.innerHTML='';
+  for(let i=0;i<BALLS;i++){const d=document.createElement('div');d.className='b'+(i<results.length?' used':(i===ballNo&&state!=='menu'&&state!=='over'?' now':''));bb.appendChild(d)}
+}
+let msgTimer=0;
+function showMsg(big,small,col,dur){
+  const m=$('msg');m.querySelector('b').textContent=big;m.querySelector('span').textContent=small||'';m.querySelector('b').style.color=col||'#fff';
+  m.classList.add('show');clearTimeout(msgTimer);msgTimer=setTimeout(()=>m.classList.remove('show'),(dur||1.6)*1000);
+}
+function startGame(){
+  score=0;ballNo=0;results=[];$('ov').classList.add('hide');$('save').classList.add('hide');
+  nextBall();
+}
+function nextBall(){
+  if(results.length>=BALLS)return gameOver();
+  view='bat';$('meter').style.display='none';
+  const vx=170+Math.random()*130;
+  D={vx,k:0.85+Math.random()*0.15,xb:hx+70+Math.random()*110,h1:30+Math.random()*28,kmh:Math.round(80+(vx-170)/130*60)};
+  state='runup';T0=now;batA=100;swung=false;pendingHit=false;ball=null;bowled=0;F=null;camX=0;speedTxt='';
+  $('hint').classList.toggle('show',results.length<2);
+  updateHud();
+}
+function release(hand){
+  D.x0=hand[0];D.H0=gy-hand[1];
+  D.t1=(D.x0-D.xb)/D.vx;D.tArr=D.t1+(D.xb-hx)/(D.vx*D.k);
+  relT=now;state='ball';speedTxt=D.kmh+' km/h';
+}
+function ballAt(t){
+  if(t<D.t1){const x=D.x0-D.vx*t,u=(x-D.xb)/(D.x0-D.xb);return [x,D.H0*(1-(1-u)*(1-u))]}
+  const x=D.xb-D.vx*D.k*(t-D.t1),s=(D.xb-x)/(D.xb-hx);return [x,Math.max(0,D.h1*(1-(1-s)*(1-s)))];
+}
+function tap(){
+  if(state!=='ball'||swung)return;
+  const t=now-relT;if(t>D.tArr+0.3)return;
+  swung=true;swingT=now;
+  if(god&&Math.random()<0.9&&now<relT+D.tArr-0.02){
+    hitDt=(Math.random()-0.5)*0.04;hitAt=relT+D.tArr-hitDt;swingT=hitAt-CO;pendingHit=true;return;
+  }
+  hitDt=(relT+D.tArr)-(now+CO);
+  if(Math.abs(hitDt)<=WIN){pendingHit=true;hitAt=now+CO}
+}
+function doHit(){
+  const q=Math.max(0,1-Math.abs(hitDt)/WIN);
+  const th=clamp(38-(hitDt/WIN)*32,4,72);
+  const pace=(D.vx-170)/130;
+  const v=(11+21*Math.pow(q,1.3))*(0.92+0.16*pace)*(god?1.3:1);
+  F={vx:v*Math.cos(th*D2R),vy:v*Math.sin(th*D2R),t:0,x:0,y:1,landed:false,landX:0,roll:0,rt:0,trail:[],q,th,done:false};
+  state='flight';view='fly';flash=1;camX=0;$('hint').classList.remove('show');
+  $('meter').style.display='block';
+}
+function finishHit(){
+  const pts=Math.round(F.x),six=F.landX>=65,four=!six&&F.x>=65;
+  score+=pts;results.push(pts);
+  const lab=F.q>0.85?'Täydellinen osuma!':F.q>0.55?'Hyvä osuma':hitDt>0?'Vähän aikaisin':'Vähän myöhään';
+  showMsg(pts+' m'+(six?' · SIX!':four?' · FOUR!':''),lab+'  +'+pts+' p',six?'#ffd23f':four?'#9dffb0':'#fff',2.1);
+  state='result';resultUntil=now+2.3;updateHud();
+}
+function finishMiss(){
+  results.push(0);
+  let big='Ohi!',small='0 p';
+  if(swung&&hitDt>WIN)big='Liian aikaisin!';
+  else if(swung&&hitDt<-WIN)big='Liian myöhään!';
+  if(bowled)small='Pallo osui hiiliin · 0 p';
+  showMsg(bowled&&!swung?'Keilattu!':big,small,'#ff8a8a',1.6);
+  state='result';resultUntil=now+1.8;updateHud();
+}
+function gameOver(){
+  state='over';updateHud();$('meter').style.display='none';
+  const top=loadTop(),ok=score>0&&(top.length<10||score>top[top.length-1].s);
+  $('ovT').innerHTML='PELI PÄÄTTYI<span>Over on heitetty</span>';
+  $('ovBody').innerHTML='';
+  const big=document.createElement('div');big.className='big';big.textContent=score+' p';
+  const p=document.createElement('p');p.style.textAlign='center';p.textContent='Lyönnit: '+results.map(r=>r+' m').join(' · ');
+  $('ovBody').append(big,p);
+  if(ok){$('save').classList.remove('hide');$('nm').value='';const t=document.createElement('p');t.style.textAlign='center';t.textContent='Pääsit parhaiden joukkoon! Kirjoita nimimerkkisi.';$('ovBody').appendChild(t)}
+  $('go').textContent='Pelaa uudestaan';
+  renderTop(-1);$('ov').classList.remove('hide');
+}
+$('sv').addEventListener('click',()=>{
+  const n=($('nm').value||'').trim().slice(0,16)||'Nimetön';
+  const top=loadTop();top.push({n,s:score,g:god});top.sort((a,b)=>b.s-a.s);const t=top.slice(0,10);saveTop(t);
+  $('save').classList.add('hide');renderTop(t.findIndex(r=>r.n===n&&r.s===score));
+});
+$('nm').addEventListener('keydown',e=>{if(e.key==='Enter')$('sv').click()});
+$('go').addEventListener('click',startGame);
+cv.addEventListener('pointerdown',e=>{e.preventDefault();
+  const x=e.clientX/sc,y=e.clientY/sc;
+  if(view==='bat'&&x>bx-40&&x<bx+65&&y>gy-130&&y<gy+10){
+    godTaps=godTaps.filter(t=>now-t<4);godTaps.push(now);
+    if(godTaps.length>=10){godTaps=[];god=!god;$('god').style.display=god?'block':'none';
+      showMsg(god?'⚡ JUMAL-MODI':'Jumal-modi pois',god?'Osut melkein aina ja lyönnit lentävät pidemmälle!':'Takaisin tavalliseksi','#ffd23f',2)}
+  }
+  tap()});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.code==='Space'||e.code==='Enter'){e.preventDefault();if(state==='menu'||state==='over')startGame();else tap()}});
+
+/* ---------- PÄIVITYS ---------- */
+function update(dt){
+  if(state==='runup'){
+    const t=now-T0;
+    if(t>0.6)batA=100+150*clamp((t-0.6)/0.6,0,1);
+  }
+  if(state==='ball'){
+    if(swung){const p=(now-swingT)/SWING;batA=250-290*clamp(p,0,1)}
+    if(pendingHit&&now>=hitAt){pendingHit=false;return doHit()}
+    const t=now-relT,b=ballAt(t);ball=b;
+    if(!bowled&&b[0]<=stX&&b[0]>stX-6&&b[1]<44)bowled=now;
+    if(b[0]<bx-72)return finishMiss();
+  }
+  if(state==='flight'){
+    const st=dt*1.5;
+    if(!F.landed){
+      F.t+=st;F.x=F.vx*F.t;F.y=1+F.vy*F.t-4.9*F.t*F.t;
+      if(F.y<=0){F.y=0;F.landed=true;F.landX=F.x;F.roll=F.vx*(0.25+0.5*Math.max(0,(15-F.th)/15));}
+    }else{
+      F.rt+=dt/1.1;const r=Math.min(1,F.rt);F.x=F.landX+F.roll*(1-(1-r)*(1-r));
+      if(F.rt>=1&&!F.done){F.done=true;finishHit()}
+    }
+    F.trail.push([F.x,F.y]);if(F.trail.length>14)F.trail.shift();
+    $('meter').textContent=Math.floor(F.x)+' m';
+  }
+  if(view==='fly'&&F){const tg=Math.max(0,F.x*PXM-vw*0.45);camX+=(tg-camX)*Math.min(1,dt*6)}
+  if(state==='result'&&now>=resultUntil){nextBall()}
+  flash=Math.max(0,flash-dt*5);
+}
+
+function draw(){
+  ctx.setTransform(dpr*sc,0,0,dpr*sc,0,0);
+  if(view==='bat'){
+    drawSky(0);drawStadium(0);drawField();
+    for(const [fx] of fielders)drawStand(fx,hzY+16,0.32,fx>vw/2,false);
+    ctx.fillStyle='rgba(214,180,120,.35)';ctx.fillRect(bx-45,gy-3,(bwX+45)-(bx-45),7);
+    drawStumps(stX,gy,1,bowled?Math.min(1,(now-bowled)*3):0);
+    drawStumps(bwX+16,gy,1,0);
+    drawStand(bwX+40,gy,1,true,true);
+    drawKeeper(bx-76,gy,1);
+    // syöttäjä
+    let run=null,arm=135,bx2=bwX;
+    if(state==='runup'){
+      const t=now-T0;
+      if(t<1.1){run=t*16;bx2=bwX+70*(1-t/1.1);arm=135+25*Math.sin(t*16)}
+      else{const p=clamp((t-1.1)/0.45,0,1);arm=135+270*p;
+        const hand=drawBowler(bwX,gy,1,null,arm);
+        if(p>=0.537&&state==='runup'){release(hand)}
+        arm=null}
+    }else if(state!=='menu'&&state!=='over'){arm=405}
+    if(arm!==null)drawBowler(bx2,gy,1,run,arm);
+    drawBatsman(bx,gy,1,batA);
+    if(speedTxt){ctx.font='700 13px system-ui';ctx.textAlign='center';ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillText(speedTxt,bwX,gy-130)}
+    if(ball&&state!=='flight'){
+      ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(ball[0],gy+1,5,1.6,0,0,6.3);ctx.fill();
+      ctx.fillStyle='rgba(255,90,80,.35)';circ(ball[0],gy-ball[1],7);
+      ctx.fillStyle='#ff3b30';circ(ball[0],gy-ball[1],4.3);
+    }
+  }else{
+    drawSky(camX*0.05);drawStadium(camX*0.3);drawField();
+    const X=m=>bx+m*PXM-camX;
+    // katsomo rajan takana
+    ctx.fillStyle='#1a0f22';const sx=X(80);if(sx<vw){ctx.fillRect(sx,gy-46,vw+200,46);ctx.fillStyle='#2a1530';for(let x=sx+4;x<vw;x+=8)circ(x,gy-46,3.5)}
+    ctx.textAlign='center';ctx.font='600 10px system-ui';
+    for(let m=10;m<=170;m+=10){const x=X(m);if(x<-30||x>vw+30)continue;ctx.fillStyle='rgba(255,255,255,.55)';ctx.fillRect(x-0.75,gy-8,1.5,8);ctx.fillText(m+' m',x,gy+14)}
+    const rx=X(65);if(rx>-40&&rx<vw+40){ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(rx-30,gy+2);ctx.quadraticCurveTo(rx,gy-6,rx+30,gy+2);ctx.stroke();
+      ctx.fillStyle='#ffd23f';ctx.font='800 12px system-ui';ctx.fillText('RAJA 65 m',rx,gy-14)}
+    drawBatsman(X(0),gy,PXM/61*2.2,-40);drawStumps(X(0)-26*PXM/61*2.2,gy,PXM/61*2.2,0);
+    if(F){
+      for(let i=0;i<F.trail.length;i++){const p=F.trail[i];ctx.fillStyle='rgba(255,220,180,'+(i/F.trail.length*0.5)+')';circ(X(p[0]),gy-p[1]*PXM,2.5)}
+      ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(X(F.x),gy+1,5,1.6,0,0,6.3);ctx.fill();
+      ctx.fillStyle='rgba(255,90,80,.4)';circ(X(F.x),gy-F.y*PXM,8);
+      ctx.fillStyle='#ff3b30';circ(X(F.x),gy-F.y*PXM,4.5);
+    }
+  }
+  if(flash>0){ctx.fillStyle='rgba(255,255,255,'+flash*0.7+')';ctx.fillRect(0,0,vw,vh)}
+}
+
+let last=performance.now();
+function frame(t){
+  const dt=Math.min(0.05,(t-last)/1000);last=t;now=t/1000;
+  update(dt);draw();requestAnimationFrame(frame);
+}
+renderTop(-1);updateHud();
+requestAnimationFrame(frame);
+window.__k={get state(){return state},get D(){return D},get relT(){return relT},get now(){return now},tap,get score(){return score},get results(){return results}};
+})();
+</script>
+</body>
+</html>
