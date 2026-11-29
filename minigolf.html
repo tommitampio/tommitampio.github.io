@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minigolf</title>
+<style>
+:root{--bg:#10200f;--card:#1a2e19;--fg:#f1f5e9;--dim:#9db497;--ac:#ffd54a;--ln:#2f4a2d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:440px;margin:0 auto;padding:8px 8px 32px}
+h1{font-size:1.15rem;margin:2px 0 6px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:4px 2px}
+.bar b{font-size:1.05rem}
+.dim{color:var(--dim);font-size:.88rem}
+canvas{width:100%;max-width:440px;aspect-ratio:360/560;display:block;border-radius:12px;touch-action:none;background:#1f3a22;border:1px solid var(--ln)}
+button{font:inherit;color:var(--fg);background:#264a24;border:1px solid var(--ln);border-radius:8px;padding:9px 12px;cursor:pointer}
+button:active{background:#33602f}
+button.pri{background:var(--ac);color:#2b2300;font-weight:700;border-color:var(--ac)}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.holes button{padding:6px 10px;min-width:36px}
+.holes button.on{background:var(--ac);color:#2b2300;font-weight:700}
+.holes button.done{border-color:#7bd06a}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.78);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+.ov.on{display:flex}
+.ov .in{background:var(--card);border:1px solid var(--ac);border-radius:12px;padding:16px;max-width:380px;width:100%}
+.ov h2{margin:0 0 6px;color:var(--ac)}
+table{width:100%;border-collapse:collapse;margin:8px 0}
+td,th{padding:3px 6px;text-align:center;border-bottom:1px solid var(--ln);font-size:.92rem}
+#toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:var(--ac);color:#2b2300;font-weight:700;padding:8px 14px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:8}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+<main>
+<h1>⛳ Minigolf</h1>
+<div class="bar"><b id="hn"></b><span id="st"></span></div>
+<canvas id="cv"></canvas>
+<div class="dim" style="margin:6px 2px">Vedä sormea taaksepäin pallosta: mitä pidempi veto, sitä kovempi lyönti. Päästä irti lyödäksesi.</div>
+<div class="row"><button id="rst">↺ Aloita rata alusta</button></div>
+<div class="row holes" id="hs"></div>
+</main>
+<div id="toast"></div>
+<div class="ov" id="ov"><div class="in"><h2 id="oh"></h2><div id="ot"></div><button class="pri" id="ob" style="width:100%;margin-top:10px">Jatka</button></div></div>
+
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var W=360,H=560,BR=6,HR=10;
+var cv=$('cv'),ctx=cv.getContext('2d');
+(function(){var d=Math.min(2,window.devicePixelRatio||1);cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0)})();
+function R(x,y,w,h){return [[x,y],[x+w,y],[x+w,y+h],[x,y+h]]}
+function rectSegs(x,y,w,h,th){return [[x,y,x+w,y,th],[x+w,y,x+w,y+h,th],[x+w,y+h,x,y+h,th],[x,y+h,x,y,th]]}
+var HOLES=[
+ {n:'Suora rata',par:2,poly:R(110,40,140,480),tee:[180,480],hole:[180,80]},
+ {n:'Kulma',par:3,poly:[[40,40],[320,40],[320,150],[140,150],[140,520],[40,520]],tee:[90,480],hole:[285,95]},
+ {n:'Pensaat',par:3,poly:R(60,40,240,480),tee:[180,490],hole:[180,80],bumpers:[[120,350,16],[240,350,16],[180,265,16],[110,170,16],[250,170,16]]},
+ {n:'Hiekkaloukku',par:3,poly:R(70,40,220,480),tee:[180,490],hole:[180,70],sand:[[70,230,220,100]],walls:[[130,130,100,14]]},
+ {n:'Vesiesteet',par:3,poly:R(60,40,240,480),tee:[180,490],hole:[180,80],water:[[60,220,95,130],[205,220,95,130]]},
+ {n:'Tuulimylly',par:3,poly:R(100,40,160,480),tee:[180,490],hole:[180,80],mills:[{x:180,y:270,len:62,speed:1.7}]},
+ {n:'Liukuvat seinät',par:4,poly:R(60,40,240,480),tee:[180,490],hole:[180,80],sliders:[{y:340,w:140,h:16,mid:180,amp:70,speed:1.3,phase:0},{y:200,w:140,h:16,mid:180,amp:70,speed:1.3,phase:Math.PI}]},
+ {n:'S-mutka',par:4,poly:[[40,40],[240,40],[240,190],[320,190],[320,340],[120,340],[120,520],[40,520]],tee:[80,490],hole:[285,262],bumpers:[[190,265,14]]},
+ {n:'Finaali',par:5,poly:R(60,40,240,480),tee:[180,495],hole:[180,70],bumpers:[[110,410,14],[250,410,14]],sand:[[60,330,240,40]],mills:[{x:180,y:210,len:58,speed:2}]}
+];
+HOLES.forEach(function(h){
+  var s=[],p=h.poly,i;
+  for(i=0;i<p.length;i++){var a=p[i],b=p[(i+1)%p.length];s.push([a[0],a[1],b[0],b[1],2])}
+  (h.walls||[]).forEach(function(w){rectSegs(w[0],w[1],w[2],w[3],2).forEach(function(q){s.push(q)})});
+  h.segs=s;
+});
+var best=0;try{best=parseInt(localStorage.getItem('mg-best')||'0',10)||0}catch(e){}
+var G={i:0,strokes:[],cur:0,ball:{x:0,y:0,vx:0,vy:0},rest:{x:0,y:0},moving:false,sunk:false,sunkT:0,time:0,aim:null,pending:false,done:[]};
+var curHole=function(){return HOLES[G.i]};
+function toast(t){var e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(function(){e.classList.remove('on')},1500)}
+
+function loadHole(i){
+  G.i=i;var h=HOLES[i];
+  G.ball={x:h.tee[0],y:h.tee[1],vx:0,vy:0};G.rest={x:h.tee[0],y:h.tee[1]};
+  G.cur=0;G.moving=false;G.sunk=false;G.aim=null;G.pending=false;
+  hud();
+}
+function hud(){
+  var h=curHole();
+  $('hn').textContent='Rata '+(G.i+1)+'/'+HOLES.length+': '+h.n;
+  $('st').innerHTML='Par '+h.par+' · Lyönnit <b>'+G.cur+'</b>';
+  var b='';
+  for(var k=0;k<HOLES.length;k++)b+='<button data-h="'+k+'" class="'+(k===G.i?'on':(G.done[k]?'done':''))+'">'+(k+1)+'</button>';
+  $('hs').innerHTML=b;
+}
+$('hs').addEventListener('click',function(e){var b=e.target.closest('button[data-h]');if(!b||G.pending)return;loadHole(parseInt(b.dataset.h,10))});
+$('rst').onclick=function(){if(!G.pending)loadHole(G.i)};
+
+/* ---------- fysiikka ---------- */
+function dynSegs(h){
+  var s=[],t=G.time;
+  (h.sliders||[]).forEach(function(d){
+    var cx=d.mid+d.amp*Math.sin(t*d.speed+d.phase);
+    rectSegs(cx-d.w/2,d.y,d.w,d.h,2).forEach(function(q){s.push(q)});
+  });
+  (h.mills||[]).forEach(function(m){
+    var a=t*m.speed,c=Math.cos(a)*m.len,sn=Math.sin(a)*m.len;
+    s.push([m.x-c,m.y-sn,m.x+c,m.y+sn,8]);
+    s.push([m.x+sn,m.y-c,m.x-sn,m.y+c,8]);
+  });
+  return s;
+}
+function collideSeg(b,s,e){
+  var ax=s[0],ay=s[1],bx=s[2],by=s[3],th=s[4];
+  var dx=bx-ax,dy=by-ay,l2=dx*dx+dy*dy,t=l2?((b.x-ax)*dx+(b.y-ay)*dy)/l2:0;
+  t=Math.max(0,Math.min(1,t));
+  var px=ax+dx*t,py=ay+dy*t,nx=b.x-px,ny=b.y-py,d=Math.sqrt(nx*nx+ny*ny),m=BR+th/2;
+  if(d>=m||d===0)return;
+  nx/=d;ny/=d;
+  var vn=b.vx*nx+b.vy*ny;
+  if(vn<0){b.vx-=(1+e)*vn*nx;b.vy-=(1+e)*vn*ny}
+  b.x=px+nx*m;b.y=py+ny*m;
+}
+function inRects(b,list){
+  if(!list)return false;
+  for(var i=0;i<list.length;i++){var r=list[i];if(b.x>r[0]&&b.x<r[0]+r[2]&&b.y>r[1]&&b.y<r[1]+r[3])return true}
+  return false;
+}
+function step(dt){
+  var h=curHole(),b=G.ball;
+  G.time+=dt;
+  if(G.sunk)return;
+  b.x+=b.vx*dt;b.y+=b.vy*dt;
+  var segs=h.segs.concat(dynSegs(h)),i,k;
+  for(k=0;k<2;k++)for(i=0;i<segs.length;i++)collideSeg(b,segs[i],0.8);
+  (h.bumpers||[]).forEach(function(c){
+    var nx=b.x-c[0],ny=b.y-c[1],d=Math.sqrt(nx*nx+ny*ny),m=BR+c[2];
+    if(d<m&&d>0){
+      nx/=d;ny/=d;var vn=b.vx*nx+b.vy*ny;
+      if(vn<0){b.vx-=2.1*vn*nx;b.vy-=2.1*vn*ny}
+      var sp=Math.sqrt(b.vx*b.vx+b.vy*b.vy);
+      if(sp<160&&sp>0){b.vx*=160/sp;b.vy*=160/sp}
+      b.x=c[0]+nx*m;b.y=c[1]+ny*m;
+    }
+  });
+  var sand=inRects(b,h.sand),kf=sand?6:1.4,dec=sand?60:18;
+  var f=Math.exp(-kf*dt);b.vx*=f;b.vy*=f;
+  var sp2=Math.sqrt(b.vx*b.vx+b.vy*b.vy);
+  if(sp2>0){var ns=Math.max(0,sp2-dec*dt);b.vx*=ns/sp2;b.vy*=ns/sp2;sp2=ns}
+  if(sp2>900){b.vx*=900/sp2;b.vy*=900/sp2;sp2=900}
+  if(inRects(b,h.water)){
+    G.cur++;toast('Plums! Palloon +1 lyönti');
+    b.x=G.rest.x;b.y=G.rest.y;b.vx=b.vy=0;G.moving=false;hud();return;
+  }
+  var hx=h.hole[0]-b.x,hy=h.hole[1]-b.y,hd=Math.sqrt(hx*hx+hy*hy);
+  if(hd<22&&sp2<260&&hd>0){b.vx+=hx/hd*420*dt;b.vy+=hy/hd*420*dt}
+  if(hd<HR&&sp2<430){sink();return}
+  if(G.moving&&sp2<7){b.vx=b.vy=0;G.moving=false;G.rest={x:b.x,y:b.y}}
+}
+function sink(){
+  G.sunk=true;G.sunkT=0;G.ball.vx=G.ball.vy=0;G.moving=false;
+  G.done[G.i]=true;G.strokes[G.i]=G.cur;
+  setTimeout(result,650);
+}
+function result(){
+  var h=curHole(),n=G.cur,d=n-h.par,t;
+  if(n===1)t='Reikä yhdellä! 🎉';else if(d<=-2)t='Erinomainen!';else if(d===-1)t='Birdie!';else if(d===0)t='Par';else if(d===1)t='Bogey';else t='Reikään asti pääsit';
+  G.pending=true;
+  var last=G.i>=HOLES.length-1;
+  show(t,'Rata '+h.n+': '+n+' lyöntiä (par '+h.par+').',last?'Tulokset':'Seuraava rata',function(){hideOv();G.pending=false;if(last)final();else loadHole(G.i+1)});
+}
+function final(){
+  var tot=0,par=0,rows='';
+  HOLES.forEach(function(h,i){var s=G.strokes[i]||0;tot+=s;par+=h.par;var d=s-h.par;rows+='<tr><td>'+(i+1)+'</td><td>'+h.n+'</td><td>'+h.par+'</td><td>'+s+'</td><td>'+(d>0?'+'+d:d)+'</td></tr>'});
+  var isBest=!best||tot<best;if(isBest){best=tot;try{localStorage.setItem('mg-best',String(tot))}catch(e){}}
+  G.pending=true;
+  show('Tulokset','<table><tr><th>#</th><th>Rata</th><th>Par</th><th>Lyönnit</th><th>±</th></tr>'+rows+'<tr><th></th><th>Yhteensä</th><th>'+par+'</th><th>'+tot+'</th><th>'+(tot-par>0?'+':'')+(tot-par)+'</th></tr></table>'+(isBest?'<b>Uusi ennätys!</b>':'Paras tulos: '+best),'Pelaa uudelleen',function(){hideOv();G.strokes=[];G.done=[];G.pending=false;loadHole(0)});
+}
+function show(h,t,btn,cb){$('oh').textContent=h;$('ot').innerHTML=t;$('ob').textContent=btn;$('ob').onclick=cb;$('ov').classList.add('on')}
+function hideOv(){$('ov').classList.remove('on')}
+
+/* ---------- ohjaus ---------- */
+function pt(e){var r=cv.getBoundingClientRect();return {x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
+cv.addEventListener('pointerdown',function(e){
+  if(G.moving||G.sunk||G.pending)return;
+  var p=pt(e);G.aim={sx:p.x,sy:p.y,cx:p.x,cy:p.y};
+  try{cv.setPointerCapture(e.pointerId)}catch(_){}
+  e.preventDefault();
+});
+cv.addEventListener('pointermove',function(e){if(!G.aim)return;var p=pt(e);G.aim.cx=p.x;G.aim.cy=p.y;e.preventDefault()});
+function release(){
+  var a=G.aim;G.aim=null;if(!a||G.moving||G.sunk||G.pending)return;
+  var dx=a.sx-a.cx,dy=a.sy-a.cy,len=Math.sqrt(dx*dx+dy*dy);
+  if(len<12)return;
+  var pw=Math.min(len,120)/120,sp=820*pw;
+  G.ball.vx=dx/len*sp;G.ball.vy=dy/len*sp;
+  G.rest={x:G.ball.x,y:G.ball.y};G.moving=true;G.cur++;
+  if(G.cur>=12){toast('Liikaa lyöntejä')}
+  hud();
+}
+cv.addEventListener('pointerup',release);
+cv.addEventListener('pointercancel',function(){G.aim=null});
+
+/* ---------- piirto ---------- */
+function draw(){
+  var h=curHole(),i;
+  ctx.fillStyle='#1b3320';ctx.fillRect(0,0,W,H);
+  ctx.beginPath();h.poly.forEach(function(p,k){k?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])});ctx.closePath();
+  ctx.fillStyle='#4fae4b';ctx.fill();
+  ctx.save();ctx.clip();
+  ctx.fillStyle='rgba(255,255,255,.04)';for(i=0;i<H;i+=24)ctx.fillRect(0,i,W,12);
+  (h.sand||[]).forEach(function(r){ctx.fillStyle='#e7d08f';ctx.fillRect(r[0],r[1],r[2],r[3]);ctx.fillStyle='rgba(160,120,50,.25)';for(var x=r[0]+6;x<r[0]+r[2];x+=14)for(var y=r[1]+6;y<r[1]+r[3];y+=14)ctx.fillRect(x,y,2,2)});
+  (h.water||[]).forEach(function(r){ctx.fillStyle='#3a7fc7';ctx.fillRect(r[0],r[1],r[2],r[3]);ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=1.5;for(var y=r[1]+10;y<r[1]+r[3];y+=16){ctx.beginPath();ctx.moveTo(r[0]+4,y);ctx.quadraticCurveTo(r[0]+r[2]/2,y-5,r[0]+r[2]-4,y);ctx.stroke()}});
+  ctx.restore();
+  ctx.beginPath();h.poly.forEach(function(p,k){k?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])});ctx.closePath();
+  ctx.lineWidth=6;ctx.strokeStyle='#8a6a3d';ctx.lineJoin='round';ctx.stroke();
+  (h.walls||[]).forEach(function(w){ctx.fillStyle='#8a6a3d';ctx.fillRect(w[0],w[1],w[2],w[3])});
+  (h.bumpers||[]).forEach(function(c){
+    ctx.beginPath();ctx.arc(c[0],c[1],c[2],0,7);ctx.fillStyle='#d9433b';ctx.fill();
+    ctx.lineWidth=3;ctx.strokeStyle='#fff';ctx.stroke();
+    ctx.beginPath();ctx.arc(c[0],c[1],c[2]*0.4,0,7);ctx.fillStyle='#ffd0cc';ctx.fill();
+  });
+  (h.sliders||[]).forEach(function(d){
+    var cx=d.mid+d.amp*Math.sin(G.time*d.speed+d.phase);
+    ctx.fillStyle='#8a6a3d';ctx.fillRect(cx-d.w/2,d.y,d.w,d.h);
+    ctx.fillStyle='#d9433b';ctx.fillRect(cx-d.w/2,d.y,10,d.h);ctx.fillRect(cx+d.w/2-10,d.y,10,d.h);
+  });
+  (h.mills||[]).forEach(function(m){
+    var a=G.time*m.speed,c=Math.cos(a)*m.len,s=Math.sin(a)*m.len;
+    ctx.lineCap='round';ctx.lineWidth=8;ctx.strokeStyle='#f1f1f1';
+    ctx.beginPath();ctx.moveTo(m.x-c,m.y-s);ctx.lineTo(m.x+c,m.y+s);ctx.moveTo(m.x+s,m.y-c);ctx.lineTo(m.x-s,m.y+c);ctx.stroke();
+    ctx.strokeStyle='#d9433b';ctx.lineWidth=8;
+    [[c,s],[-c,-s],[s,-c],[-s,c]].forEach(function(q){ctx.beginPath();ctx.moveTo(m.x+q[0]*0.8,m.y+q[1]*0.8);ctx.lineTo(m.x+q[0],m.y+q[1]);ctx.stroke()});
+    ctx.beginPath();ctx.arc(m.x,m.y,9,0,7);ctx.fillStyle='#6b4a28';ctx.fill();
+  });
+  /* tii ja reikä */
+  ctx.fillStyle='rgba(0,0,0,.18)';ctx.beginPath();ctx.arc(h.tee[0],h.tee[1],9,0,7);ctx.fill();
+  ctx.fillStyle='#0b0b0b';ctx.beginPath();ctx.arc(h.hole[0],h.hole[1],HR,0,7);ctx.fill();
+  ctx.strokeStyle='#eee';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(h.hole[0],h.hole[1]);ctx.lineTo(h.hole[0],h.hole[1]-34);ctx.stroke();
+  ctx.fillStyle='#ffd54a';ctx.beginPath();ctx.moveTo(h.hole[0],h.hole[1]-34);ctx.lineTo(h.hole[0]+18,h.hole[1]-28);ctx.lineTo(h.hole[0],h.hole[1]-22);ctx.fill();
+  /* tähtäys */
+  var b=G.ball;
+  if(G.aim&&!G.moving&&!G.sunk){
+    var a=G.aim,dx=a.sx-a.cx,dy=a.sy-a.cy,len=Math.sqrt(dx*dx+dy*dy);
+    if(len>6){
+      var pw=Math.min(len,120)/120,ux=dx/len,uy=dy/len;
+      ctx.setLineDash([6,6]);ctx.lineWidth=3;ctx.strokeStyle='rgba(255,255,255,.85)';
+      ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x+ux*pw*150,b.y+uy*pw*150);ctx.stroke();ctx.setLineDash([]);
+      ctx.fillStyle=pw>0.75?'#ff6b5a':pw>0.4?'#ffd54a':'#8be36a';
+      ctx.beginPath();ctx.arc(b.x+ux*pw*150,b.y+uy*pw*150,5,0,7);ctx.fill();
+      ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(10,H-24,100,10);ctx.fillStyle=pw>0.75?'#ff6b5a':pw>0.4?'#ffd54a':'#8be36a';ctx.fillRect(10,H-24,100*pw,10);
+    }
+  }
+  /* pallo */
+  var r=BR,bx=b.x,by=b.y;
+  if(G.sunk){G.sunkT+=1/60;var k=Math.min(1,G.sunkT/0.4);bx=b.x+(h.hole[0]-b.x)*k;by=b.y+(h.hole[1]-b.y)*k;r=BR*(1-k*0.9)}
+  ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(bx+2,by+3,r,r*0.7,0,0,7);ctx.fill();
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(bx,by,r,0,7);ctx.fill();
+  ctx.strokeStyle='#bbb';ctx.lineWidth=1;ctx.stroke();
+}
+var last=0,acc=0;
+function loop(ts){
+  var dt=Math.min(0.05,(ts-last)/1000||0);last=ts;acc+=dt;
+  var DT=1/240,n=0;
+  while(acc>=DT&&n++<40){step(DT);acc-=DT}
+  draw();requestAnimationFrame(loop);
+}
+window.__mg={G:G,HOLES:HOLES};
+loadHole(0);requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

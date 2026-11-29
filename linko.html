@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Linko – ammu kuula hyppyrin kautta</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#9bd3f5;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#13233a;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;padding:10px 12px;pointer-events:none}
+.box{background:rgba(255,255,255,.88);border-radius:12px;padding:6px 10px;box-shadow:0 2px 8px rgba(0,0,0,.15);font-weight:800}
+.box small{display:block;font-size:11px;font-weight:600;opacity:.65}
+#dist{font-size:26px;line-height:1}
+#hint{position:fixed;left:0;right:0;bottom:max(22px,env(safe-area-inset-bottom));text-align:center;font-weight:800;font-size:17px;pointer-events:none;text-shadow:0 1px 0 #fff;padding:0 16px}
+#msg{position:fixed;left:0;right:0;top:30%;text-align:center;pointer-events:none;opacity:0;transition:opacity .2s}
+#msg b{display:block;font-size:42px;font-weight:900;text-shadow:0 2px 0 #fff,0 0 12px rgba(255,255,255,.8)}
+#msg span{font-size:17px;font-weight:700;text-shadow:0 1px 0 #fff}
+#over{position:fixed;inset:0;background:rgba(19,35,58,.55);display:none;align-items:center;justify-content:center;padding:20px}
+#over .card{background:#fff;border-radius:18px;padding:20px 22px;width:min(100%,340px);text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+#over h2{margin:0 0 6px;font-size:26px}
+#over .big{font-size:40px;font-weight:900;margin:4px 0}
+#over ol{text-align:left;margin:10px auto;padding-left:26px;font-size:17px;font-weight:600}
+#over button{width:100%;font-size:19px;font-weight:800;padding:14px;border-radius:14px;border:0;background:#2b59c3;color:#fff;margin-top:8px;cursor:pointer;touch-action:manipulation}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud">
+  <div class="box"><small>HEITTO</small><span id="shotn">1 / 5</span></div>
+  <div class="box" style="text-align:center"><small>MATKA</small><span id="dist">0,0 m</span></div>
+  <div class="box" style="text-align:right"><small>ENNÄTYS</small><span id="best">0,0 m</span></div>
+</div>
+<div id="hint">Vedä sormea vasemmalle ja alas. Päästä irti!</div>
+<div id="msg"><b id="mb"></b><span id="ms"></span></div>
+<div id="over"><div class="card">
+  <h2>Kierros ohi!</h2>
+  <div class="big" id="ob"></div>
+  <div style="font-weight:700;opacity:.7">paras heitto</div>
+  <ol id="ol"></ol>
+  <button id="again">Uusi kierros</button>
+</div></div>
+<script>
+(()=>{
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const $=id=>document.getElementById(id);
+let W=0,H=0;
+function resize(){const d=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0)}
+addEventListener('resize',resize);resize();
+
+const PPM=14, G=12, R=0.45, VMAX=30, MAXPULL=110, SHOTS=5;
+const RAMP={x0:16,x1:25,h:3.6};
+const TH=Math.atan2(RAMP.h,RAMP.x1-RAMP.x0), RL=Math.hypot(RAMP.x1-RAMP.x0,RAMP.h);
+const SLING={x:0,y:2.4};
+const fmt=v=>v.toFixed(1).replace('.',',')+' m';
+
+let best=0;try{best=+localStorage.getItem('linko_best')||0}catch(e){}
+let state='aim',shot=0,results=[],ball,camX=0,pull=null,start=null,trail=[],jumped=false,stopT=0;
+const camHome=()=>-(W*0.22)/PPM;
+camX=camHome();
+const gy=()=>H*0.8;
+const sx=x=>(x-camX)*PPM, sy=y=>gy()-y*PPM;
+
+function newBall(){ball={x:SLING.x,y:SLING.y,vx:0,vy:0,onRamp:false,s:0,d:0,stopped:false};trail=[];jumped=false;stopT=0}
+newBall();
+function updHud(){$('shotn').textContent=Math.min(shot+1,SHOTS)+' / '+SHOTS;$('best').textContent=fmt(best);$('dist').textContent=fmt(Math.max(0,ball.x-SLING.x))}
+updHud();
+
+/* ---------- syöte ---------- */
+function vec(){ // heittovektori vedosta
+  if(!start||!pull)return null;
+  let dx=start.x-pull.x,dy=pull.y-start.y;if(dy<0)dy=0;
+  const len=Math.hypot(dx,dy);if(len<1)return {dx:0,dy:0,len:0,ux:0,uy:0,p:0};
+  const c=Math.min(len,MAXPULL),k=c/len;
+  return {dx:dx*k,dy:dy*k,len:c,ux:dx/len,uy:dy/len,p:c/MAXPULL};
+}
+cv.addEventListener('pointerdown',e=>{
+  if(state!=='aim')return;
+  e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}
+  state='drag';start={x:e.clientX,y:e.clientY};pull={x:e.clientX,y:e.clientY};
+  $('hint').style.opacity=0;
+});
+cv.addEventListener('pointermove',e=>{if(state==='drag'){pull={x:e.clientX,y:e.clientY}}});
+function release(e){
+  if(state!=='drag')return;
+  if(e&&e.clientX!=null)pull={x:e.clientX,y:e.clientY};
+  const v=vec();
+  if(!v||v.len<20||v.ux<=0.05){state='aim';start=pull=null;$('hint').textContent='Vedä vasemmalle ja alas, sitten päästä irti';$('hint').style.opacity=1;return}
+  const sp=v.p*VMAX;
+  ball.vx=sp*v.ux;ball.vy=sp*v.uy;
+  start=pull=null;state='fly';
+}
+cv.addEventListener('pointerup',release);
+cv.addEventListener('pointercancel',release);
+
+/* ---------- fysiikka ---------- */
+function step(dt){
+  if(ball.stopped)return;
+  if(ball.onRamp){
+    ball.s-=(G*Math.sin(TH)+1.5)*dt;
+    if(ball.s<=0.3){ball.stopped=true;return}
+    ball.d+=ball.s*dt;const f=Math.min(1,ball.d/RL);
+    ball.x=RAMP.x0+(RAMP.x1-RAMP.x0)*f;ball.y=RAMP.h*f+R;
+    if(f>=1){ball.onRamp=false;ball.vx=ball.s*Math.cos(TH);ball.vy=ball.s*Math.sin(TH);jumped=true}
+    return;
+  }
+  ball.vy-=G*dt;ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;
+  if(!jumped&&ball.x>=RAMP.x0&&ball.x<=RAMP.x1){
+    const f=(ball.x-RAMP.x0)/(RAMP.x1-RAMP.x0),ry=RAMP.h*f;
+    if(ball.y<=ry+R){
+      const s=Math.max(0,ball.vx*Math.cos(TH)+ball.vy*Math.sin(TH))*0.95;
+      ball.onRamp=true;ball.s=s;ball.d=f*RL;
+      if(s<1)ball.stopped=true;
+      return;
+    }
+  }
+  if(ball.y<=R){
+    ball.y=R;
+    if(ball.vy<-2){ball.vy=-ball.vy*0.35;ball.vx*=0.7}
+    else{ball.vy=0;const fr=9*dt;ball.vx=ball.vx>fr?ball.vx-fr:0;if(ball.vx===0)ball.stopped=true}
+  }
+}
+function finishShot(){
+  const d=Math.max(0,ball.x-SLING.x);
+  results.push(d);state='between';
+  let nb=false;if(d>best){best=d;nb=true;try{localStorage.setItem('linko_best',String(best))}catch(e){}}
+  $('mb').textContent=fmt(d);$('ms').textContent=(nb?'🏆 Uusi ennätys! ':'')+(jumped?'Hyppyri auttoi!':'');
+  $('msg').style.opacity=1;updHud();
+  setTimeout(()=>{
+    $('msg').style.opacity=0;shot++;
+    if(shot>=SHOTS)gameOver();else{newBall();state='aim';updHud();}
+  },1700);
+}
+function gameOver(){
+  state='over';
+  const mx=Math.max(...results);
+  $('ob').textContent=fmt(mx);
+  $('ol').innerHTML=results.map(r=>'<li>'+fmt(r)+(r===mx?' ⭐':'')+'</li>').join('');
+  $('over').style.display='flex';
+}
+$('again').onclick=()=>{$('over').style.display='none';shot=0;results=[];newBall();state='aim';$('hint').textContent='Vedä sormea vasemmalle ja alas. Päästä irti!';$('hint').style.opacity=1;updHud()};
+
+/* ---------- piirto ---------- */
+function draw(){
+  const g=gy();
+  const sky=ctx.createLinearGradient(0,0,0,g);sky.addColorStop(0,'#6fb7ee');sky.addColorStop(1,'#d8efff');
+  ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+  // kaukaiset mäet
+  ctx.fillStyle='#a9cfe0';ctx.beginPath();ctx.moveTo(0,g);
+  for(let x=0;x<=W;x+=20){const wx=x+camX*PPM*0.3;ctx.lineTo(x,g-40-Math.sin(wx*0.012)*26-Math.sin(wx*0.031)*10)}
+  ctx.lineTo(W,g);ctx.fill();
+  ctx.fillStyle='#8fc07a';ctx.beginPath();ctx.moveTo(0,g);
+  for(let x=0;x<=W;x+=20){const wx=x+camX*PPM*0.6;ctx.lineTo(x,g-14-Math.sin(wx*0.02)*12)}
+  ctx.lineTo(W,g);ctx.fill();
+  // maa
+  ctx.fillStyle='#5fae4a';ctx.fillRect(0,g,W,H-g);
+  ctx.fillStyle='#4a9438';ctx.fillRect(0,g,W,5);
+  // metrimerkit
+  const x0=Math.floor(camX/10)*10,x1=camX+W/PPM;
+  ctx.font='bold 13px system-ui';ctx.textAlign='center';
+  for(let m=x0;m<=x1;m+=10){if(m<10)continue;const x=sx(m);
+    ctx.fillStyle='#fff';ctx.fillRect(x-1.5,g,3,16);ctx.fillStyle='#13233a';ctx.fillText(m+' m',x,g+32)}
+  // ennätyslippu
+  if(best>0){const x=sx(SLING.x+best);ctx.fillStyle='#8a5a2b';ctx.fillRect(x-1.5,g-46,3,46);ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.moveTo(x+1.5,g-46);ctx.lineTo(x+30,g-38);ctx.lineTo(x+1.5,g-30);ctx.fill();
+    ctx.fillStyle='#13233a';ctx.font='bold 11px system-ui';ctx.textAlign='left';ctx.fillText('ENNÄTYS',x+4,g-52)}
+  // hyppyri
+  ctx.fillStyle='#b9824a';ctx.beginPath();ctx.moveTo(sx(RAMP.x0),g);ctx.lineTo(sx(RAMP.x1),sy(RAMP.h));ctx.lineTo(sx(RAMP.x1),g);ctx.fill();
+  ctx.strokeStyle='#8a5a2b';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(sx(RAMP.x0),g);ctx.lineTo(sx(RAMP.x1),sy(RAMP.h));ctx.stroke();
+  ctx.fillStyle='#fff';ctx.font='bold 13px system-ui';ctx.textAlign='center';
+  ctx.save();ctx.translate(sx((RAMP.x0+RAMP.x1)/2),sy(RAMP.h/2)+14);ctx.rotate(-TH);ctx.fillText('HYPPYRI',0,0);ctx.restore();
+  // linko
+  const sxs=sx(SLING.x),sys=sy(SLING.y);
+  ctx.strokeStyle='#6b4423';ctx.lineWidth=7;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(sxs,g);ctx.lineTo(sxs,sys+16);ctx.moveTo(sxs,sys+16);ctx.lineTo(sxs-12,sys-8);ctx.moveTo(sxs,sys+16);ctx.lineTo(sxs+12,sys-8);ctx.stroke();
+  // vedetty kuula + kuminauha + ennakkoviiva
+  let bx=sx(ball.x),by=sy(ball.y);
+  const v=state==='drag'?vec():null;
+  if(v&&v.len>0){
+    bx=sxs-v.dx*0.4;by=sys+v.dy*0.4;
+    ctx.strokeStyle='#3a2a1a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(sxs-12,sys-8);ctx.lineTo(bx,by);ctx.lineTo(sxs+12,sys-8);ctx.stroke();
+    if(v.ux>0.05){
+      const sp=v.p*VMAX,vx=sp*v.ux,vy=sp*v.uy;
+      ctx.fillStyle='rgba(255,255,255,.9)';
+      for(let i=1;i<=9;i++){const t=i*0.09,px=SLING.x+vx*t,py=SLING.y+vy*t-0.5*G*t*t;ctx.beginPath();ctx.arc(sx(px),sy(py),3.2,0,7);ctx.fill()}
+    }
+    // voimapalkki
+    ctx.fillStyle='rgba(19,35,58,.2)';ctx.fillRect(W/2-80,H-26,160,10);
+    ctx.fillStyle=v.p>0.8?'#ff5a3c':v.p>0.45?'#ffd23f':'#3aa0ff';ctx.fillRect(W/2-80,H-26,160*v.p,10);
+  }
+  // häntä
+  if(state==='fly'){trail.push([ball.x,ball.y]);if(trail.length>40)trail.shift()}
+  ctx.fillStyle='rgba(255,255,255,.7)';
+  trail.forEach((p,i)=>{ctx.beginPath();ctx.arc(sx(p[0]),sy(p[1]),1.5+i*0.06,0,7);ctx.fill()});
+  // kuula
+  ctx.fillStyle='#e03a3a';ctx.strokeStyle='#8a1f1f';ctx.lineWidth=2;
+  ctx.beginPath();ctx.arc(bx,by,R*PPM,0,7);ctx.fill();ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,.55)';ctx.beginPath();ctx.arc(bx-2,by-2,2,0,7);ctx.fill();
+  // linkoharkko etuosa
+  if(v&&v.len>0){ctx.strokeStyle='#3a2a1a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(sxs+12,sys-8);ctx.stroke()}
+}
+
+/* ---------- silmukka ---------- */
+let last=performance.now();
+function loop(now){
+  let dt=Math.min(0.033,(now-last)/1000);last=now;
+  if(state==='fly'){
+    for(let i=0;i<4;i++){step(dt/4)}
+    stopT+=dt;
+    if(ball.stopped||stopT>25){finishShot()}
+    else $('dist').textContent=fmt(Math.max(0,ball.x-SLING.x));
+  }
+  const target=(state==='fly'||state==='between')?Math.max(camHome(),ball.x-W*0.4/PPM):camHome();
+  camX+=(target-camX)*Math.min(1,dt*(state==='fly'?6:3));
+  draw();requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+window.__g={get results(){return results},get state(){return state},get ball(){return ball},get best(){return best}};
+})();
+</script>
+</body>
+</html>

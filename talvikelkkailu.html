@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Talvikelkkailu</title>
+<style>
+html,body{margin:0;height:100%;background:#0b1530;overflow:hidden;touch-action:none;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#wrap{position:fixed;inset:0;display:flex;justify-content:center;background:#0b1530}
+#game{position:relative;overflow:hidden}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#hud{position:absolute;top:10px;right:10px;display:flex;gap:8px;z-index:5}
+#hud button{width:44px;height:44px;border-radius:12px;border:0;background:rgba(255,255,255,.85);color:#12305a;font-weight:700;font-size:15px;cursor:pointer}
+.panel{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(11,21,48,.45);z-index:3;padding:16px;box-sizing:border-box}
+.panel[hidden]{display:none}
+.card{background:#f4f9ff;border-radius:22px;padding:22px 20px;max-width:380px;width:100%;box-sizing:border-box;text-align:center;color:#12305a;box-shadow:0 10px 40px rgba(0,0,0,.35);max-height:100%;overflow:auto}
+.card h1{margin:0 0 6px;font-size:34px;line-height:1.1}
+.card p{margin:6px 0;font-size:15px;line-height:1.35}
+.legend{font-size:13px;color:#456;background:#e3eefb;border-radius:10px;padding:8px;margin:10px 0 14px}
+.big{display:block;width:100%;min-height:54px;border:0;border-radius:14px;background:#e0302f;color:#fff;font-size:20px;font-weight:700;cursor:pointer;margin-top:8px}
+.big:disabled{background:#9aa;cursor:default}
+.card h3{margin:14px 0 4px;font-size:16px}
+ol.top{margin:0;padding:0;list-style:none;max-height:26vh;overflow:auto;text-align:left;font-size:14px;font-variant-numeric:tabular-nums;background:#e9f2fc;border-radius:10px}
+ol.top li{display:flex;justify-content:space-between;padding:4px 12px}
+ol.top li.me{background:#ffe89a;font-weight:700}
+ol.top li.empty{justify-content:center;color:#678}
+.row{display:flex;gap:8px;margin-top:10px}
+.row input{flex:1;min-width:0;font-size:22px;text-align:center;text-transform:uppercase;letter-spacing:6px;border:2px solid #9bb7d8;border-radius:12px;padding:8px;color:#12305a;background:#fff;-webkit-user-select:text;user-select:text}
+.row .big{margin-top:0;width:auto;padding:0 18px;font-size:17px}
+.score{font-size:42px;font-weight:800;margin:4px 0}
+</style>
+</head>
+<body>
+<div id="wrap">
+<div id="game">
+  <canvas id="c"></canvas>
+  <div id="hud"><button id="bLang" aria-label="Language">FI</button><button id="bMute" aria-label="Sound">🔊</button></div>
+
+  <div class="panel" id="menu">
+    <div class="card">
+      <h1 id="tTitle">Talvikelkkailu</h1>
+      <p id="tSub"></p>
+      <p id="tHow"></p>
+      <div class="legend" id="tLegend"></div>
+      <button class="big" id="bStart"></button>
+      <h3 id="hTop1"></h3>
+      <ol class="top" id="topM"></ol>
+    </div>
+  </div>
+
+  <div class="panel" id="over" hidden>
+    <div class="card">
+      <h1 id="tOver"></h1>
+      <div class="score" id="vScore">0</div>
+      <p id="vDetail"></p>
+      <div class="row" id="saveRow"><input id="nick" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="big" id="bSave"></button></div>
+      <h3 id="hTop2"></h3>
+      <ol class="top" id="topO"></ol>
+      <button class="big" id="bAgain"></button>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+(() => {
+"use strict";
+const $ = id => document.getElementById(id);
+const cv = $('c'), ctx = cv.getContext('2d'), game = $('game');
+let W = 360, H = 640, dpr = 1;
+
+/* ---------- Kielet ---------- */
+const L = {
+  fi:{title:'Talvikelkkailu',sub:'Laskettele alas rinnettä, väistä esteet ja kerää tähtiä!',how:'Kosketa näytön vasenta tai oikeaa puolta ohjataksesi (tai nuolinäppäimet).',legend:'★ pisteet · ♥ lisäelämä · ⚡ vauhti · ramppi = hyppy',start:'Aloita lasku',over:'Kaatuit!',score:'Pisteet',save:'Tallenna',again:'Uusi lasku',top:'Top 20',level:'Taso',nick:'ABC',detail:(m,s)=>m+' m + '+s+' ★',empty:'Ei vielä tuloksia'},
+  sv:{title:'Pulkaåkning',sub:'Åk nerför backen, undvik hinder och samla stjärnor!',how:'Tryck på skärmens vänstra eller högra sida för att styra (eller piltangenter).',legend:'★ poäng · ♥ extraliv · ⚡ fart · ramp = hopp',start:'Börja åka',over:'Du kraschade!',score:'Poäng',save:'Spara',again:'Åk igen',top:'Topp 20',level:'Nivå',nick:'ABC',detail:(m,s)=>m+' m + '+s+' ★',empty:'Inga resultat ännu'},
+  en:{title:'Winter Sledding',sub:'Race down the slope, dodge obstacles and collect stars!',how:'Touch the left or right side of the screen to steer (or use the arrow keys).',legend:'★ points · ♥ extra life · ⚡ speed · ramp = jump',start:'Start sledding',over:'You crashed!',score:'Score',save:'Save',again:'Sled again',top:'Top 20',level:'Level',nick:'ABC',detail:(m,s)=>m+' m + '+s+' ★',empty:'No results yet'}
+};
+let lang = 'fi';
+try { const l = localStorage.getItem('tk_lang'); if (L[l]) lang = l; } catch(e) {}
+const T = k => L[lang][k];
+
+/* ---------- Top 20 ---------- */
+let top = [];
+try { top = JSON.parse(localStorage.getItem('tk_top') || '[]'); if (!Array.isArray(top)) top = []; } catch(e) { top = []; }
+let lastNick = '';
+try { lastNick = localStorage.getItem('tk_nick') || ''; } catch(e) {}
+let myEntry = null;
+function renderTop(el) {
+  el.innerHTML = '';
+  if (!top.length) { const li = document.createElement('li'); li.className = 'empty'; li.textContent = T('empty'); el.appendChild(li); return; }
+  top.forEach((e, i) => {
+    const li = document.createElement('li');
+    if (e === myEntry) li.className = 'me';
+    const a = document.createElement('span'); a.textContent = (i + 1) + '. ' + e.n;
+    const b = document.createElement('span'); b.textContent = e.s;
+    li.appendChild(a); li.appendChild(b); el.appendChild(li);
+  });
+}
+
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.title = T('title');
+  $('tTitle').textContent = T('title'); $('tSub').textContent = T('sub'); $('tHow').textContent = T('how');
+  $('tLegend').textContent = T('legend'); $('bStart').textContent = T('start');
+  $('tOver').textContent = T('over'); $('bSave').textContent = T('save'); $('bAgain').textContent = T('again');
+  $('hTop1').textContent = T('top'); $('hTop2').textContent = T('top');
+  $('nick').placeholder = T('nick'); $('bLang').textContent = lang.toUpperCase();
+  if (finalScore !== null) $('vDetail').textContent = T('detail')(finalM, finalStars);
+  renderTop($('topM')); renderTop($('topO'));
+}
+
+/* ---------- Ääni ---------- */
+let AC = null, mute = false;
+function snd(f, d, type, v, f2) {
+  if (mute || !AC) return;
+  try {
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = type || 'sine'; o.frequency.value = f;
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, AC.currentTime + d);
+    g.gain.value = v || .05; o.connect(g); g.connect(AC.destination);
+    g.gain.exponentialRampToValueAtTime(.0001, AC.currentTime + d);
+    o.start(); o.stop(AC.currentTime + d);
+  } catch(e) {}
+}
+
+/* ---------- Tila ---------- */
+const PY = () => H * 0.28;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+let S = null, mode = 'menu', paused = false;
+let keys = {l:false, r:false}, ptr = null;
+let finalScore = null, finalM = 0, finalStars = 0;
+const lvl = () => Math.floor(S.d / 18 / 400);
+
+function newGame(idle) {
+  S = {d:0, px:W/2, vx:0, lives:3, stars:0, inv:0, air:0, spin:0, crash:0, boost:0,
+       objs:[], decor:[], trail:[], t:0, nextRow:450, nextDecor:0, banner:0, lastLvl:0,
+       idle:!!idle, dead:false, flakes:[], bumps:[], speed:0};
+  for (let i = 0; i < 70; i++) S.flakes.push({x:rnd(0,W), y:rnd(0,H), r:rnd(1,2.8), s:rnd(.4,1)});
+  for (let i = 0; i < 45; i++) S.bumps.push({x:rnd(0,W), y:rnd(0,H+120), w:rnd(10,26)});
+  fillRows();
+}
+
+function spawnRow(y) {
+  const N = 7, lw = W / N;
+  const lanes = [...Array(N).keys()].sort(() => Math.random() - .5);
+  const lv = lvl();
+  let n = 1 + (Math.random() < .5) + (lv >= 1 && Math.random() < .5) + (lv >= 3 && Math.random() < .4);
+  n = Math.min(n, 4);
+  for (let i = 0; i < n; i++) {
+    const r = Math.random();
+    const t = r < .58 ? 'tree' : r < .8 ? 'rock' : 'snowman';
+    S.objs.push({t, x:(lanes[i] + .5) * lw + rnd(-lw*.2, lw*.2), y:y + rnd(-20, 20), r:t === 'snowman' ? 13 : 15, s:rnd(.9, 1.15)});
+  }
+  const free = lanes.slice(n), q = Math.random();
+  if (free.length) {
+    const x = (free[0] + .5) * lw;
+    if (q < .30) { for (let k = 0; k < 3; k++) S.objs.push({t:'star', x, y:y + k*38, r:15}); }
+    else if (q < .42) S.objs.push({t:'ramp', x, y, r:22});
+    else if (q < .47) S.objs.push({t:'heart', x, y, r:15});
+    else if (q < .53) S.objs.push({t:'boost', x, y, r:17});
+  }
+}
+function fillRows() {
+  const lim = S.d + H - PY() + 80;
+  while (S.nextRow < lim) {
+    spawnRow(S.nextRow);
+    const m = S.d / 18, gap = Math.max(140, 270 - m * .06);
+    S.nextRow += rnd(gap, gap * 1.5);
+  }
+  while (S.nextDecor < lim) {
+    S.decor.push({t:'tree', x:Math.random() < .5 ? rnd(-4, 10) : rnd(W - 10, W + 4), y:S.nextDecor, s:rnd(.75, 1.15)});
+    S.nextDecor += rnd(40, 90);
+  }
+}
+
+/* ---------- Päivitys ---------- */
+function update(dt) {
+  S.t += dt;
+  const m = S.d / 18;
+  let sp;
+  if (S.idle) {
+    sp = 150; S.px = W/2 + Math.sin(S.t * .9) * W * .3; S.vx = Math.cos(S.t * .9) * 120;
+  } else {
+    sp = Math.min(560, 230 + m * .12);
+    if (S.boost > 0) { sp *= 1.4; S.boost -= dt; }
+    if (S.crash > 0) { sp *= .45; S.crash -= dt; S.spin += dt * 12; if (S.crash <= 0) { S.spin = 0; if (S.dead) { gameOver(); return; } } }
+    if (S.inv > 0) S.inv -= dt;
+    if (S.air > 0) S.air -= dt;
+    let dir = 0;
+    if (keys.l) dir -= 1;
+    if (keys.r) dir += 1;
+    if (ptr !== null) dir = ptr;
+    if (S.crash > 0) dir = 0;
+    const target = dir * (200 + sp * .25);
+    S.vx += (target - S.vx) * Math.min(1, dt * 7);
+    S.px += S.vx * dt;
+    if (S.px < 26) { S.px = 26; S.vx = 0; }
+    if (S.px > W - 26) { S.px = W - 26; S.vx = 0; }
+  }
+  S.speed = sp;
+  S.d += sp * dt;
+
+  // lumihiutaleet
+  for (const f of S.flakes) {
+    f.y -= (sp * .35 * f.s - 25 * f.s) * dt;
+    f.x += Math.sin(S.t * 1.3 + f.r * 7) * 14 * dt - S.vx * .02 * f.s * dt * 10;
+    if (f.y < -5) { f.y = H + 5; f.x = rnd(0, W); }
+    if (f.y > H + 5) f.y = -5;
+    if (f.x < -5) f.x = W + 5; if (f.x > W + 5) f.x = -5;
+  }
+
+  if (!S.idle) {
+    // jälki
+    S.trail.push({x:S.px, y:S.d, air:S.air > 0});
+    while (S.trail.length && S.trail[0].y < S.d - PY() - 40) S.trail.shift();
+
+    // törmäykset
+    for (const o of S.objs) {
+      if (o.dead) continue;
+      const dy = o.y - S.d, dx = o.x - S.px;
+      if (Math.abs(dy) > 30) continue;
+      if (o.t === 'tree' || o.t === 'rock' || o.t === 'snowman') {
+        if (S.air <= 0 && S.inv <= 0 && S.crash <= 0 && Math.abs(dy) < 16 && Math.abs(dx) < o.r + 10) {
+          S.lives--; S.crash = .9; S.inv = 2.2; S.boost = 0; S.spin = 0;
+          snd(150, .35, 'sawtooth', .08, 60);
+          if (S.lives <= 0) S.dead = true;
+        }
+      } else if (o.t === 'ramp') {
+        if (S.air <= 0 && S.crash <= 0 && Math.abs(dy) < 14 && Math.abs(dx) < 26) { S.air = .95; snd(300, .3, 'triangle', .06, 700); }
+      } else if (Math.abs(dy) < 22 && Math.abs(dx) < 26 && S.crash <= 0) {
+        o.dead = true;
+        if (o.t === 'star') { S.stars++; snd(880, .15, 'sine', .06, 1320); }
+        else if (o.t === 'heart') { S.lives = Math.min(5, S.lives + 1); snd(520, .3, 'triangle', .07, 1040); }
+        else if (o.t === 'boost') { S.boost = 1.6; snd(400, .4, 'square', .04, 900); }
+      }
+    }
+    const lv = lvl();
+    if (lv > S.lastLvl) { S.lastLvl = lv; S.banner = 2; snd(660, .4, 'triangle', .06, 990); }
+    if (S.banner > 0) S.banner -= dt;
+  }
+  fillRows();
+  const cut = S.d - PY() - 90;
+  S.objs = S.objs.filter(o => !o.dead && o.y > cut);
+  S.decor = S.decor.filter(o => o.y > cut);
+}
+
+/* ---------- Piirto ---------- */
+function drawTree(x, y, s) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.fillStyle = 'rgba(90,110,150,.25)'; ctx.beginPath(); ctx.ellipse(5, 2, 17, 5, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#6b4a2b'; ctx.fillRect(-3, -10, 6, 12);
+  for (let i = 0; i < 3; i++) {
+    const w = 22 - i * 5, yy = -8 - i * 15;
+    ctx.fillStyle = '#1f6b3c'; ctx.beginPath(); ctx.moveTo(-w, yy); ctx.lineTo(0, yy - 24); ctx.lineTo(w, yy); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(-w * .55, yy - 10); ctx.lineTo(0, yy - 24); ctx.lineTo(w * .55, yy - 10);
+    ctx.quadraticCurveTo(0, yy - 5, -w * .55, yy - 10); ctx.fill();
+  }
+  ctx.restore();
+}
+function drawRock(x, y, s) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.fillStyle = 'rgba(90,110,150,.25)'; ctx.beginPath(); ctx.ellipse(4, 2, 17, 5, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#7d8798'; ctx.beginPath(); ctx.ellipse(0, -8, 16, 11, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#a3adbc'; ctx.beginPath(); ctx.ellipse(-4, -11, 9, 6, -.3, 0, 7); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(0, -16, 11, 4, 0, 0, 7); ctx.fill();
+  ctx.restore();
+}
+function drawSnowman(x, y, s) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.fillStyle = 'rgba(90,110,150,.25)'; ctx.beginPath(); ctx.ellipse(4, 2, 14, 4, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.strokeStyle = '#b4c6de'; ctx.lineWidth = 1.5;
+  for (const [cy, r] of [[-11, 11], [-28, 8], [-40, 6]]) { ctx.beginPath(); ctx.arc(0, cy, r, 0, 7); ctx.fill(); ctx.stroke(); }
+  ctx.fillStyle = '#222'; ctx.fillRect(-6, -52, 12, 6); ctx.fillRect(-8, -47, 16, 2);
+  ctx.fillStyle = '#f08a24'; ctx.beginPath(); ctx.moveTo(0, -40); ctx.lineTo(8, -39); ctx.lineTo(0, -37); ctx.fill();
+  ctx.fillStyle = '#222'; ctx.fillRect(-3, -43, 2, 2); ctx.fillRect(2, -43, 2, 2);
+  ctx.restore();
+}
+function starPath(x, y, R, r) {
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + i * Math.PI / 5, rad = i % 2 ? r : R;
+    ctx.lineTo(x + Math.cos(a) * rad, y + Math.sin(a) * rad);
+  }
+  ctx.closePath();
+}
+function drawStar(x, y, t) {
+  ctx.save(); ctx.translate(x, y - 12 + Math.sin(t * 4 + x) * 2);
+  ctx.shadowColor = '#ffd23f'; ctx.shadowBlur = 12;
+  ctx.fillStyle = '#ffd23f'; starPath(0, 0, 12, 5.2); ctx.fill();
+  ctx.shadowBlur = 0; ctx.strokeStyle = '#d99a00'; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.restore();
+}
+function heartPath(x, y, s) {
+  ctx.beginPath(); ctx.moveTo(x, y + s * .9);
+  ctx.bezierCurveTo(x - s * 1.5, y - s * .1, x - s * .8, y - s * 1.1, x, y - s * .35);
+  ctx.bezierCurveTo(x + s * .8, y - s * 1.1, x + s * 1.5, y - s * .1, x, y + s * .9); ctx.closePath();
+}
+function drawHeart(x, y, t) {
+  ctx.save(); ctx.translate(0, -12 + Math.sin(t * 4 + x) * 2);
+  ctx.shadowColor = '#ff4b6e'; ctx.shadowBlur = 10; ctx.fillStyle = '#ee2b52'; heartPath(x, y, 11); ctx.fill(); ctx.restore();
+}
+function drawBoost(x, y) {
+  ctx.save(); ctx.translate(x, y - 10);
+  ctx.shadowColor = '#35c8ff'; ctx.shadowBlur = 10; ctx.fillStyle = '#25b5f0'; ctx.beginPath(); ctx.arc(0, 0, 14, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(3, -10); ctx.lineTo(-6, 2); ctx.lineTo(-1, 2); ctx.lineTo(-3, 10); ctx.lineTo(6, -2); ctx.lineTo(1, -2); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+function drawRamp(x, y) {
+  ctx.save(); ctx.translate(x, y);
+  ctx.fillStyle = 'rgba(90,110,150,.25)'; ctx.beginPath(); ctx.ellipse(3, 8, 28, 6, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#8a5a2a'; ctx.beginPath(); ctx.moveTo(-24, 8); ctx.lineTo(24, 8); ctx.lineTo(17, -14); ctx.lineTo(-17, -14); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#c28a4a'; ctx.beginPath(); ctx.moveTo(-17, -14); ctx.lineTo(17, -14); ctx.lineTo(14, -6); ctx.lineTo(-14, -6); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-18, 5); ctx.lineTo(-13, -10); ctx.moveTo(18, 5); ctx.lineTo(13, -10); ctx.stroke();
+  ctx.restore();
+}
+function drawSled(x, y) {
+  const airT = S.air > 0 ? Math.sin(Math.PI * (1 - S.air / .95)) : 0;
+  if (S.inv > 0 && S.crash <= 0 && Math.floor(S.t * 14) % 2) return;
+  // varjo
+  ctx.fillStyle = 'rgba(70,90,130,.3)'; ctx.beginPath(); ctx.ellipse(x + 4 + airT * 10, y + 14 + airT * 22, 14, 7, 0, 0, 7); ctx.fill();
+  ctx.save(); ctx.translate(x, y - airT * 22); const sc = 1 + airT * .35; ctx.scale(sc, sc);
+  ctx.rotate(clamp(S.vx / 900, -.4, .4) + S.spin);
+  // reet
+  ctx.strokeStyle = '#3a3f4b'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-9, -17); ctx.lineTo(-9, 15); ctx.moveTo(9, -17); ctx.lineTo(9, 15); ctx.stroke();
+  // kelkka
+  ctx.fillStyle = '#d92b2b'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-11, -14, 22, 28, 6) : ctx.rect(-11, -14, 22, 28); ctx.fill();
+  ctx.fillStyle = '#a81d1d'; ctx.fillRect(-11, -14, 22, 4);
+  // ohjausnaru
+  ctx.strokeStyle = '#e9d9a8'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-8, -12); ctx.lineTo(0, -22); ctx.lineTo(8, -12); ctx.stroke();
+  // ajaja
+  ctx.fillStyle = '#2f6fdc'; ctx.beginPath(); ctx.ellipse(0, 1, 8, 10, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#f2c9a0'; ctx.beginPath(); ctx.arc(0, -10, 6, 0, 7); ctx.fill();
+  ctx.fillStyle = '#d92b2b'; ctx.beginPath(); ctx.arc(0, -12, 6.2, Math.PI, 0); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.fillRect(-6.2, -13, 12.4, 2.5); ctx.beginPath(); ctx.arc(0, -19, 2.6, 0, 7); ctx.fill();
+  ctx.restore();
+}
+
+function draw() {
+  const m = S.d / 18, py = PY();
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#eef6ff'); g.addColorStop(1, '#cfe3f7');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(150,180,215,.35)';
+  const hh = H + 120;
+  for (const b of S.bumps) {
+    const y = (((b.y - S.d) % hh) + hh) % hh - 60;
+    ctx.beginPath(); ctx.ellipse(b.x, y, b.w, b.w * .28, 0, 0, 7); ctx.fill();
+  }
+  // jälki
+  if (!S.idle) {
+    ctx.strokeStyle = 'rgba(110,140,185,.55)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+    for (const off of [-8, 8]) {
+      ctx.beginPath(); let pen = false;
+      for (const p of S.trail) {
+        if (p.air) { pen = false; continue; }
+        const sy = py + (p.y - S.d);
+        if (!pen) { ctx.moveTo(p.x + off, sy); pen = true; } else ctx.lineTo(p.x + off, sy);
+      }
+      ctx.stroke();
+    }
+  }
+  // esteet + ajaja syvyysjärjestyksessä
+  const arr = S.objs.concat(S.decor).filter(o => { const sy = py + (o.y - S.d); return sy > -80 && sy < H + 60; });
+  arr.sort((a, b) => a.y - b.y);
+  let playerDrawn = false;
+  const drawPlayer = () => { playerDrawn = true; drawSled(S.px, py); };
+  for (const o of arr) {
+    const sy = py + (o.y - S.d);
+    if (!playerDrawn && o.t !== 'ramp' && o.y >= S.d) drawPlayer();
+    switch (o.t) {
+      case 'tree': drawTree(o.x, sy, o.s || 1); break;
+      case 'rock': drawRock(o.x, sy, o.s || 1); break;
+      case 'snowman': drawSnowman(o.x, sy, o.s || 1); break;
+      case 'star': drawStar(o.x, sy, S.t); break;
+      case 'heart': drawHeart(o.x, sy, S.t); break;
+      case 'boost': drawBoost(o.x, sy); break;
+      case 'ramp': drawRamp(o.x, sy); break;
+    }
+  }
+  if (!playerDrawn) drawPlayer();
+
+  // lumihiutaleet
+  ctx.fillStyle = 'rgba(255,255,255,.9)';
+  for (const f of S.flakes) { ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 7); ctx.fill(); }
+
+  // ilta pimenee
+  const a = clamp((m - 500) / 1800, 0, .5);
+  if (a > 0) {
+    ctx.fillStyle = 'rgba(8,16,60,' + a + ')'; ctx.fillRect(0, 0, W, H);
+    if (a > .2) {
+      const ag = ctx.createLinearGradient(0, 0, 0, H * .35);
+      const k = (a - .2) / .3;
+      ag.addColorStop(0, 'rgba(80,255,170,' + .35 * k + ')'); ag.addColorStop(.5, 'rgba(150,90,255,' + .18 * k + ')'); ag.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = ag; ctx.fillRect(0, 0, W, H * .35);
+    }
+  }
+  if (S.idle) return;
+
+  // HUD
+  ctx.fillStyle = 'rgba(255,255,255,.82)';
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(10, 10, 150, 74, 14) : ctx.rect(10, 10, 150, 74); ctx.fill();
+  ctx.fillStyle = '#12305a'; ctx.font = '800 26px system-ui,sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.fillText(Math.floor(m) + ' m', 20, 40);
+  for (let i = 0; i < 5; i++) { ctx.fillStyle = i < S.lives ? '#ee2b52' : 'rgba(18,48,90,.2)'; heartPath(26 + i * 17, 62, 6); ctx.fill(); }
+  ctx.fillStyle = '#ffd23f'; starPath(118, 60, 8, 3.4); ctx.fill(); ctx.strokeStyle = '#d99a00'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.fillStyle = '#12305a'; ctx.font = '700 15px system-ui,sans-serif'; ctx.fillText(S.stars, 130, 65);
+
+  if (S.banner > 0) {
+    ctx.globalAlpha = clamp(S.banner, 0, 1); ctx.textAlign = 'center';
+    ctx.font = '800 38px system-ui,sans-serif'; ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(255,255,255,.9)';
+    const txt = T('level') + ' ' + (S.lastLvl + 1);
+    ctx.strokeText(txt, W / 2, H * .45); ctx.fillStyle = '#12305a'; ctx.fillText(txt, W / 2, H * .45);
+    ctx.globalAlpha = 1;
+  }
+  if (S.boost > 0) {
+    ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 2;
+    for (let i = 0; i < 8; i++) { const x = (i * 53 + S.t * 900) % W; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.globalAlpha = .08; ctx.stroke(); }
+    ctx.globalAlpha = 1;
+  }
+}
+
+/* ---------- Pelin kulku ---------- */
+function startGame() {
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) {} }
+  if (AC && AC.state === 'suspended') { try { AC.resume(); } catch(e) {} }
+  newGame(false); mode = 'play'; ptr = null; paused = false;
+  $('menu').hidden = true; $('over').hidden = true;
+  snd(520, .2, 'triangle', .06, 780);
+}
+function gameOver() {
+  mode = 'over';
+  finalM = Math.floor(S.d / 18); finalStars = S.stars; finalScore = finalM + finalStars * 10;
+  $('vScore').textContent = finalScore; $('vDetail').textContent = T('detail')(finalM, finalStars);
+  $('nick').value = lastNick; $('nick').disabled = false; $('bSave').disabled = false; $('saveRow').style.display = 'flex';
+  myEntry = null; renderTop($('topO'));
+  $('over').hidden = false;
+  S.idle = true; S.vx = 0;
+}
+function saveScore() {
+  const n = $('nick').value.toUpperCase().replace(/[^A-ZÅÄÖ0-9]/g, '').slice(0, 3);
+  if (n.length < 3) { $('nick').focus(); return; }
+  lastNick = n; try { localStorage.setItem('tk_nick', n); } catch(e) {}
+  myEntry = {n, s:finalScore};
+  top.push(myEntry); top.sort((a, b) => b.s - a.s); top = top.slice(0, 20);
+  if (!top.includes(myEntry)) myEntry = null;
+  try { localStorage.setItem('tk_top', JSON.stringify(top)); } catch(e) {}
+  renderTop($('topO')); renderTop($('topM'));
+  $('bSave').disabled = true; $('nick').disabled = true; $('saveRow').style.display = 'none';
+}
+
+/* ---------- Syötteet ---------- */
+function setPtr(e) { const r = cv.getBoundingClientRect(); ptr = (e.clientX - r.left) < r.width / 2 ? -1 : 1; }
+cv.addEventListener('pointerdown', e => { e.preventDefault(); setPtr(e); });
+cv.addEventListener('pointermove', e => { if (ptr !== null) setPtr(e); });
+addEventListener('pointerup', () => { ptr = null; });
+addEventListener('pointercancel', () => { ptr = null; });
+addEventListener('keydown', e => {
+  if (e.target && e.target.tagName === 'INPUT') { if (e.key === 'Enter') saveScore(); return; }
+  if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.l = true;
+  if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.r = true;
+  if ((e.key === 'Enter' || e.key === ' ') && mode !== 'play') { e.preventDefault(); startGame(); }
+});
+addEventListener('keyup', e => {
+  if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.l = false;
+  if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.r = false;
+});
+$('bStart').onclick = startGame;
+$('bAgain').onclick = startGame;
+$('bSave').onclick = saveScore;
+$('bLang').onclick = () => { const o = ['fi', 'sv', 'en']; lang = o[(o.indexOf(lang) + 1) % 3]; try { localStorage.setItem('tk_lang', lang); } catch(e) {} applyLang(); };
+$('bMute').onclick = () => { mute = !mute; $('bMute').textContent = mute ? '🔇' : '🔊'; };
+document.addEventListener('visibilitychange', () => { paused = document.hidden; last = performance.now(); });
+
+function resize() {
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  W = Math.min(innerWidth, 560); H = innerHeight;
+  game.style.width = W + 'px'; game.style.height = H + 'px';
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (S) S.px = clamp(S.px, 26, W - 26);
+}
+addEventListener('resize', resize);
+
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (!paused && S) { update(dt); if (S) draw(); }
+  requestAnimationFrame(loop);
+}
+resize(); applyLang(); newGame(true);
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

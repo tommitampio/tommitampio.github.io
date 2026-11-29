@@ -32,6 +32,9 @@ h1{font-size:26px;margin:6px 0 4px}
 .study{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .study div{background:#fff;border-radius:12px;overflow:hidden;text-align:center;border:2px solid #ddd5c4}
 .study img{width:100%;aspect-ratio:1/1;object-fit:cover;display:block}
+.study div{position:relative;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.study div.cov img,.study div.cov b{visibility:hidden}
+.study div.cov::after{content:'?';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:700;color:#fff;background:repeating-linear-gradient(45deg,#2b59c3,#2b59c3 8px,#2450b0 8px,#2450b0 16px)}
 .study b{display:block;padding:6px 2px;font-size:clamp(15px,4.6vw,19px);color:#1b3f94}
 .qface{width:min(60vw,240px);aspect-ratio:1/1;object-fit:cover;border-radius:16px;display:block;margin:6px auto 14px;border:3px solid #ddd5c4}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -115,10 +118,15 @@ function pairs(){
 /* ---------- NIMITESTI ---------- */
 function study(){
   const set=pick(qsize);
-  $.innerHTML=`<h1>Opettele nimet</h1><p class="sub">Katso rauhassa. Paina sitten Valmis, niin nimet piilotetaan.</p>
+  $.innerHTML=`<h1>Opettele nimet</h1><p class="sub">Katso rauhassa. Kun muistat kasvot ja nimen, napauta henkilöä, niin hän peittyy. Jos unohdat, napauta uudelleen, niin hän tulee esiin. Paina lopuksi Valmis.</p>
+  <p class="sub" id="cc" style="font-weight:700">Peitetty 0 / ${set.length}</p>
   <div class="study">${set.map(f=>`<div><img src="${f.src}" alt=""><b>${f.name}</b></div>`).join('')}</div>
   <button class="btn" id="r" style="margin-top:16px">Olen valmis</button><button class="btn alt" id="m">Valikko</button>`;
   $.querySelector('#r').onclick=()=>quiz(set);$.querySelector('#m').onclick=menu;
+  const cells=[...$.querySelectorAll('.study div')];
+  cells.forEach(c=>c.onclick=()=>{c.classList.toggle('cov');
+    const n=cells.filter(x=>x.classList.contains('cov')).length;
+    $.querySelector('#cc').textContent='Peitetty '+n+' / '+cells.length+(n==cells.length?' – kaikki muistissa!':'');});
 }
 function quiz(set){
   const order=shuf(set);let i=0,score=0;const wrong=[];

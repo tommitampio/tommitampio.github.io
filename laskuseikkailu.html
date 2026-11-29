@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Laskuseikkailu</title>
+<style>
+:root{--blue:#3b82f6;--orange:#fb923c;--red:#ef4444;--green:#22c55e;--ink:#1e2a4a;--purple:#7c5cff;--u:8px}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:linear-gradient(#bfe3ff,#e8f6ff 45%,#fff3d6);font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;color:var(--ink);-webkit-tap-highlight-color:transparent;overflow-x:hidden}
+button{font-family:inherit;cursor:pointer;border:0;color:inherit}
+#app{max-width:480px;margin:0 auto;min-height:100%;padding:12px 12px 24px;position:relative}
+.screen[hidden]{display:none}
+h1,h2,h3{margin:0}
+.btn{background:var(--purple);color:#fff;font-weight:800;font-size:19px;padding:14px 20px;border-radius:16px;box-shadow:0 5px 0 #5a3fd1;width:100%;margin-top:10px}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #5a3fd1}
+.btn.green{background:var(--green);box-shadow:0 5px 0 #15803d}.btn.green:active{box-shadow:0 2px 0 #15803d}
+.btn.gray{background:#fff;color:var(--ink);box-shadow:0 5px 0 #c9d6e6}.btn.gray:active{box-shadow:0 2px 0 #c9d6e6}
+.card{background:#fff;border-radius:22px;padding:16px;box-shadow:0 6px 20px rgba(40,70,120,.15)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:8px 0}
+.chip{background:#fff;border-radius:999px;padding:6px 12px;font-weight:800;font-size:15px;box-shadow:0 2px 8px rgba(40,70,120,.12)}
+/* nimiruutu */
+#sName{text-align:center;padding-top:20px}
+#sName h1{font-size:30px;margin:8px 0}
+#nameIn{width:100%;font-size:26px;text-align:center;padding:12px;border-radius:16px;border:3px solid #b8c8ff;color:var(--ink);font-family:inherit;margin-top:10px}
+.sugg{display:flex;gap:8px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+.sugg button{background:#fff;border-radius:999px;padding:8px 16px;font-weight:700;font-size:16px;box-shadow:0 2px 8px rgba(40,70,120,.15)}
+/* lemmikki */
+.pet{width:100%;height:100%;display:block;overflow:visible}
+.petbox{width:130px;height:130px;margin:0 auto}
+.egg{animation:wob 2.2s ease-in-out infinite;transform-origin:50% 90%}
+@keyframes wob{0%,60%,100%{transform:rotate(0)}70%{transform:rotate(-6deg)}80%{transform:rotate(6deg)}90%{transform:rotate(-3deg)}}
+.idle{animation:float 2.6s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-5px)}}
+.bounce{animation:bounce .6s}
+@keyframes bounce{0%{transform:translateY(0)}30%{transform:translateY(-22px) scale(1.06)}60%{transform:translateY(0) scale(.96)}100%{transform:none}}
+.shake{animation:shake .45s}
+@keyframes shake{20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+.bar{height:16px;background:#e4ebf7;border-radius:999px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#ffd23f,#ff9f1c);border-radius:999px;transition:width .6s}
+/* kartta */
+.petcard{text-align:center}
+.petcard .nm{font-size:22px;font-weight:800;margin-top:2px}
+.petcard .st{font-size:14px;color:#566;margin:2px 0 8px}
+.small{background:none;font-size:13px;color:#5a6bb0;text-decoration:underline;margin-top:6px;padding:4px}
+.path{margin-top:14px;display:flex;flex-direction:column;gap:12px}
+.node{display:flex;align-items:center;gap:12px;background:#fff;border-radius:20px;padding:12px 14px;box-shadow:0 4px 0 #c9d6e6;text-align:left;width:100%}
+.node.r{margin-left:18px;width:calc(100% - 18px)}
+.node.l{margin-right:18px;width:calc(100% - 18px)}
+.sec{font-weight:800;font-size:14px;color:#5a6bb0;margin:8px 4px 0;text-transform:uppercase;letter-spacing:.6px}
+.arr{display:grid;gap:3px;justify-content:center}
+.dot{border-radius:50%;display:block}
+.dot.cb{background:var(--blue)}.dot.co{background:var(--orange)}
+.node:active{transform:translateY(2px)}
+.node .ic{font-size:34px;width:52px;height:52px;border-radius:16px;background:#eef3ff;display:flex;align-items:center;justify-content:center;flex:none}
+.node .tx{flex:1;min-width:0}
+.node .tx b{display:block;font-size:17px}
+.node .tx span{font-size:13px;color:#667}
+.node .stars{font-size:20px;letter-spacing:1px;color:#ffb703;white-space:nowrap}
+.node .stars .off{color:#d5dcea}
+.node.lock{opacity:.55;background:#eef1f6;box-shadow:0 4px 0 #d3dae6}
+.node.next{outline:3px solid var(--purple);animation:pulse 1.6s infinite}
+@keyframes pulse{50%{outline-color:#c4b5ff}}
+/* peli */
+.top{display:flex;align-items:center;gap:8px}
+.top .back{background:#fff;border-radius:12px;width:42px;height:42px;font-size:20px;box-shadow:0 2px 8px rgba(40,70,120,.15)}
+.dots{flex:1;display:flex;gap:5px;justify-content:center}
+.dots i{width:14px;height:14px;border-radius:50%;background:#d5dcea;display:block}
+.dots i.ok{background:var(--green)}.dots i.hint{background:#ffb703}.dots i.miss{background:var(--red)}
+.dots i.cur{background:#fff;border:3px solid var(--purple)}
+.flame{font-weight:800;background:#fff;border-radius:999px;padding:6px 10px;min-width:60px;text-align:center;box-shadow:0 2px 8px rgba(40,70,120,.12)}
+.mini{display:flex;align-items:center;gap:10px;margin:4px 0}
+.mini .petbox{width:50px;height:50px;margin:0;flex:none}
+.mini .bar{flex:1}
+#prob{display:flex;align-items:center;justify-content:center;gap:10px;font-size:40px;font-weight:800;margin:8px 0}
+#prob .a,#prob .b{padding:0 4px}
+#prob .a{color:var(--blue)}
+#prob .b.add,#prob .b.mul{color:var(--orange)}#prob .b.sub{color:var(--red)}
+.ansbox{min-width:86px;text-align:center;border-radius:14px;background:#fff;border:4px solid var(--purple);padding:0 8px;color:var(--purple)}
+.ansbox.ok{border-color:var(--green);color:var(--green);background:#eaffef}
+.ansbox.bad{border-color:var(--red);color:var(--red)}
+#visual{background:#fff;border-radius:18px;padding:10px;display:flex;flex-wrap:wrap;gap:10px 14px;justify-content:center;align-items:center;min-height:84px}
+#visual.sm{--u:6px}
+.frames{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.frame{display:grid;grid-template-columns:repeat(5,30px);gap:3px;background:#dce8ff;padding:4px;border-radius:8px}
+.cell{width:30px;height:30px;border-radius:50%;background:#fff;display:block;position:relative}
+.cell.cb{background:var(--blue)}.cell.co{background:var(--orange)}.cell.cr{background:var(--red);opacity:.85}
+.cell.cr::after{content:"✕";color:#fff;font-weight:900;position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:18px}
+.cap{width:100%;text-align:center;font-size:13px;color:#566}
+.gwrap{display:flex;flex-direction:column;align-items:center;gap:4px}
+.glabel{font-weight:800;font-size:16px}
+.grp{display:flex;gap:8px;align-items:flex-end}
+.hs{display:flex;flex-wrap:wrap;gap:3px;width:calc(var(--u)*13.2)}
+.ts{display:flex;flex-direction:column;gap:2px}
+.os{display:flex;flex-wrap:wrap;gap:2px;width:calc(var(--u)*5.5)}
+.flat{width:calc(var(--u)*4.2);height:calc(var(--u)*4.2);border-radius:3px;background-image:linear-gradient(rgba(255,255,255,.55) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.55) 1px,transparent 1px);background-size:10% 10%;display:block}
+.rod{width:calc(var(--u)*5.2);height:calc(var(--u)*.95);border-radius:2px;background-image:linear-gradient(90deg,rgba(255,255,255,.7) 1px,transparent 1px);background-size:10% 100%;display:block}
+.cube{width:var(--u);height:var(--u);border-radius:2px;display:block}
+.blue .flat,.blue .rod,.blue .cube{background-color:var(--blue)}
+.orange .flat,.orange .rod,.orange .cube{background-color:var(--orange)}
+.red .flat,.red .rod,.red .cube{background-color:var(--red)}
+.sign{font-size:34px;font-weight:800}
+#hintBtn{background:#fff7d6;color:#8a5a00;font-weight:800;font-size:15px;padding:8px 14px;border-radius:14px;box-shadow:0 3px 0 #f0d98a;margin-top:6px;width:100%}
+#hintBtn:disabled{opacity:.5}
+#hint{background:#fffbe9;border:2px dashed #f0d98a;border-radius:16px;padding:10px 12px;margin-top:8px;font-size:15px;line-height:1.4}
+#hint[hidden]{display:none}
+#hint ol{margin:6px 0 0;padding-left:20px}
+#hint li{margin:3px 0}
+.col{display:grid;gap:2px 2px;justify-content:center;font-size:26px;font-weight:800;text-align:center;margin:4px 0;font-variant-numeric:tabular-nums}
+.col span{height:34px;line-height:34px;border-radius:8px}
+.col .hi{background:#ffe9a8}
+.col .mrow{height:20px;line-height:20px;font-size:14px}
+.mk{border-radius:8px;padding:0 4px}.mk.c{color:var(--blue)}.mk.b{color:var(--red)}
+.col .ln{border-top:3px solid var(--ink);height:0;line-height:0;border-radius:0}
+.col .rs{color:var(--green)}
+#fb{min-height:24px;text-align:center;font-weight:800;font-size:17px;margin:6px 0 2px}
+#pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
+#pad button{background:#fff;font-size:26px;font-weight:800;border-radius:16px;padding:8px 0;box-shadow:0 4px 0 #c9d6e6}
+#pad button:active{transform:translateY(3px);box-shadow:0 1px 0 #c9d6e6}
+#pad button.go{background:var(--green);color:#fff;box-shadow:0 4px 0 #15803d}
+#pad button.del{background:#ffe3e3;box-shadow:0 4px 0 #f1b4b4}
+#pad button:disabled{opacity:.5}
+#nextBtn[hidden]{display:none}
+.float{position:fixed;font-size:26px;font-weight:800;pointer-events:none;animation:up 1.1s forwards;z-index:30}
+@keyframes up{to{transform:translateY(-70px);opacity:0}}
+/* loppu */
+#sEnd{text-align:center}
+#sEnd h1{font-size:30px;margin-top:6px}
+.bigstars{font-size:58px;letter-spacing:6px;color:#ffb703;margin:6px 0}
+.bigstars .off{color:#d5dcea}
+.bigstars span{display:inline-block}
+.bigstars span.pop{animation:pop .5s both}
+@keyframes pop{0%{transform:scale(0) rotate(-40deg)}70%{transform:scale(1.3) rotate(8deg)}100%{transform:scale(1)}}
+.stat{display:flex;justify-content:space-around;margin:12px 0;font-weight:800}
+.stat div{font-size:13px;color:#566}.stat b{display:block;font-size:26px;color:var(--ink)}
+/* ylösnousemus */
+#evo{position:fixed;inset:0;background:rgba(20,20,60,.7);display:flex;align-items:center;justify-content:center;padding:20px;z-index:40}
+#evo[hidden]{display:none}
+#evo .card{text-align:center;max-width:340px;width:100%}
+#evo .petbox{width:170px;height:170px}
+#evo h2{font-size:26px;margin:8px 0}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:50}
+#toast{position:fixed;top:14px;left:50%;transform:translateX(-50%) translateY(-90px);background:var(--ink);color:#fff;font-weight:800;padding:10px 18px;border-radius:999px;z-index:60;transition:transform .35s;white-space:nowrap}
+#toast.show{transform:translateX(-50%) translateY(0)}
+#sound{position:fixed;bottom:10px;right:10px;background:#fff;border-radius:50%;width:42px;height:42px;font-size:20px;box-shadow:0 2px 8px rgba(40,70,120,.2);z-index:20}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <section class="screen" id="sName" hidden>
+    <div class="petbox" id="nameEgg"></div>
+    <h1>Hei, seikkailija!</h1>
+    <p>Tämä muna kuoriutuu, kun lasket. Mikä on kaverisi nimi?</p>
+    <input id="nameIn" maxlength="10" autocomplete="off" placeholder="Nimi">
+    <div class="sugg" id="sugg"></div>
+    <button class="btn green" id="nameGo">Aloitetaan!</button>
+  </section>
+
+  <section class="screen" id="sMap" hidden>
+    <div class="card petcard">
+      <div class="petbox" id="mapPet"></div>
+      <div class="nm" id="mapName"></div>
+      <div class="st" id="mapStage"></div>
+      <div class="bar"><i id="mapXp"></i></div>
+      <div class="st" id="mapXpTxt" style="margin-top:6px"></div>
+      <button class="small" id="rename">Vaihda nimi</button>
+    </div>
+    <div class="chips"><span class="chip" id="cGems">💎 0</span><span class="chip" id="cDays">🔥 0</span><span class="chip" id="cStars">⭐ 0</span></div>
+    <div class="path" id="path"></div>
+  </section>
+
+  <section class="screen" id="sPlay" hidden>
+    <div class="top">
+      <button class="back" id="back" aria-label="Kartalle">←</button>
+      <div class="dots" id="dots"></div>
+      <div class="flame" id="flame">🔥 0</div>
+    </div>
+    <div class="mini"><div class="petbox" id="miniPet"></div><div style="flex:1"><div class="bar"><i id="miniXp"></i></div><div style="font-size:12px;color:#566;margin-top:3px" id="miniTxt"></div></div></div>
+    <div id="prob"></div>
+    <div id="visual"></div>
+    <div id="fb"></div>
+    <div id="hint" hidden></div>
+    <button id="hintBtn">💡 Vihje</button>
+    <div id="pad"></div>
+    <button class="btn green" id="nextBtn" hidden>Seuraava →</button>
+  </section>
+
+  <section class="screen" id="sEnd" hidden>
+    <div class="petbox" id="endPet"></div>
+    <h1 id="endTitle"></h1>
+    <div class="bigstars" id="endStars"></div>
+    <div class="card">
+      <div class="stat"><div><b id="eOk">0</b>oikein</div><div><b id="eGem">0</b>jalokiveä</div><div><b id="eXp">0</b>kasvupistettä</div></div>
+      <div class="bar"><i id="endXp"></i></div>
+      <p id="endMsg" style="margin:10px 0 0;font-weight:700"></p>
+    </div>
+    <button class="btn green" id="endNext" hidden>Seuraava taso →</button>
+    <button class="btn" id="endAgain">Pelaa uudestaan</button>
+    <button class="btn gray" id="endMap">Kartalle</button>
+  </section>
+
+  <div id="evo" hidden><div class="card"><div class="petbox idle" id="evoPet"></div><h2 id="evoTitle"></h2><p id="evoTxt"></p><button class="btn green" id="evoGo">Jatka</button></div></div>
+  <div id="toast"></div>
+  <canvas id="fx"></canvas>
+  <button id="sound" aria-label="Ääni">🔊</button>
+</div>
+
+<script>
+(() => {
+"use strict";
+const $ = id => document.getElementById(id);
+const MINUS = '−';
+
+/* ---------- Tallennus ---------- */
+const KEY = 'laskuseikkailu_v1';
+const DEF = {name:'', xp:0, gems:0, stars:{}, streak:0, last:'', rounds:0};
+let save = Object.assign({}, DEF);
+try { save = Object.assign({}, DEF, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch(e) {}
+if (!save.stars || typeof save.stars !== 'object') save.stars = {};
+const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch(e) {} };
+const dayStr = d => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+function markPlayed() {
+  const now = new Date(), today = dayStr(now);
+  if (save.last === today) return;
+  const y = new Date(now); y.setDate(y.getDate() - 1);
+  save.streak = save.last === dayStr(y) ? save.streak + 1 : 1;
+  save.last = today;
+}
+function streakShown() {
+  // näytä putki vain jos se on vielä voimassa (eilen tai tänään pelattu)
+  const now = new Date(), y = new Date(now); y.setDate(y.getDate() - 1);
+  return (save.last === dayStr(now) || save.last === dayStr(y)) ? save.streak : 0;
+}
+
+/* ---------- Äänet ---------- */
+let AC = null, mute = false;
+function ac() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) {} } if (AC && AC.state === 'suspended') { try { AC.resume(); } catch(e) {} } return AC; }
+function tone(f, d, type, v, delay, f2) {
+  if (mute || !ac()) return;
+  try {
+    const t = AC.currentTime + (delay || 0), o = AC.createOscillator(), g = AC.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(f, t);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+    g.gain.setValueAtTime(v || .08, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d + .02);
+  } catch(e) {}
+}
+const sOk = () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .18, 'triangle', .09, i * .07));
+const sBad = () => tone(260, .3, 'sine', .08, 0, 170);
+const sKey = () => tone(640, .05, 'square', .02);
+const sGem = () => { tone(1320, .1, 'sine', .06); tone(1760, .14, 'sine', .06, .08); };
+const sWin = () => [523, 659, 784, 659, 784, 1047].forEach((f, i) => tone(f, .22, 'triangle', .09, i * .11));
+$('sound').onclick = () => { mute = !mute; $('sound').textContent = mute ? '🔇' : '🔊'; };
+
+/* ---------- Lemmikki ---------- */
+const TH = [0, 12, 35, 70, 120];
+const STAGE = ['Muna', 'Untuvikko', 'Seikkailija', 'Sankari', 'Kuningas'];
+const stageOf = xp => { let s = 0; TH.forEach((t, i) => { if (xp >= t) s = i; }); return s; };
+function xpInfo(xp) {
+  const s = stageOf(xp);
+  if (s >= 4) return {pct:100, txt:'Täysikasvuinen kuningas! 👑'};
+  const need = TH[s + 1] - TH[s], have = xp - TH[s];
+  return {pct:Math.round(have / need * 100), txt:'Vielä ' + (TH[s + 1] - xp) + ' pistettä seuraavaan vaiheeseen'};
+}
+function petSVG(stage, mood) {
+  if (stage === 0) return '<svg viewBox="0 0 120 120" class="pet egg"><ellipse cx="60" cy="68" rx="34" ry="43" fill="#fff6e0" stroke="#e8c98a" stroke-width="3"/><circle cx="48" cy="52" r="6" fill="#ffb3c7"/><circle cx="72" cy="78" r="7" fill="#9bd8ff"/><circle cx="58" cy="94" r="5" fill="#b8e986"/><circle cx="75" cy="52" r="4" fill="#ffd36e"/></svg>';
+  const r = 22 + stage * 5, cx = 60, cy = 74;
+  const body = '#7c5cff', light = '#a893ff', belly = '#efe9ff';
+  let s = '<svg viewBox="0 0 120 120" class="pet idle">';
+  if (stage >= 3) {
+    const w = stage === 4 ? 1.15 : 1;
+    s += `<ellipse cx="${cx - r - 4}" cy="${cy - 2}" rx="${12 * w}" ry="${19 * w}" fill="${light}" transform="rotate(-25 ${cx - r - 4} ${cy})"/>`;
+    s += `<ellipse cx="${cx + r + 4}" cy="${cy - 2}" rx="${12 * w}" ry="${19 * w}" fill="${light}" transform="rotate(25 ${cx + r + 4} ${cy})"/>`;
+  }
+  if (stage >= 2) s += `<circle cx="${cx - r * .7}" cy="${cy - r * .8}" r="9" fill="${body}"/><circle cx="${cx + r * .7}" cy="${cy - r * .8}" r="9" fill="${body}"/><circle cx="${cx - r * .7}" cy="${cy - r * .8}" r="4.5" fill="#ffb3c7"/><circle cx="${cx + r * .7}" cy="${cy - r * .8}" r="4.5" fill="#ffb3c7"/>`;
+  s += `<ellipse cx="${cx - r * .4}" cy="${cy + r * .9}" rx="10" ry="5" fill="${light}"/><ellipse cx="${cx + r * .4}" cy="${cy + r * .9}" rx="10" ry="5" fill="${light}"/>`;
+  s += `<ellipse cx="${cx}" cy="${cy}" rx="${r}" ry="${r * .95}" fill="${body}"/>`;
+  if (stage >= 2) s += `<ellipse cx="${cx}" cy="${cy + r * .25}" rx="${r * .58}" ry="${r * .55}" fill="${belly}"/>`;
+  const ex = r * .36, ey = cy - r * .12, er = 4 + stage * .9;
+  s += `<circle cx="${cx - ex}" cy="${ey}" r="${er}" fill="#1e2a4a"/><circle cx="${cx + ex}" cy="${ey}" r="${er}" fill="#1e2a4a"/><circle cx="${cx - ex + 1.5}" cy="${ey - 1.6}" r="${er * .35}" fill="#fff"/><circle cx="${cx + ex + 1.5}" cy="${ey - 1.6}" r="${er * .35}" fill="#fff"/>`;
+  s += `<circle cx="${cx - r * .62}" cy="${ey + 9}" r="5" fill="#ff9bb5" opacity=".7"/><circle cx="${cx + r * .62}" cy="${ey + 9}" r="5" fill="#ff9bb5" opacity=".7"/>`;
+  const my = ey + 11;
+  if (mood === 'wow') s += `<ellipse cx="${cx}" cy="${my + 3}" rx="6" ry="7" fill="#7a1f3d"/>`;
+  else if (mood === 'oops') s += `<path d="M${cx - 8} ${my + 4} Q${cx} ${my - 3} ${cx + 8} ${my + 4}" stroke="#1e2a4a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M${cx + r * .75} ${ey - 14} q4 7 0 11 q-4 -4 0 -11" fill="#7fd0ff"/>`;
+  else s += `<path d="M${cx - 9} ${my} Q${cx} ${my + 11} ${cx + 9} ${my}" stroke="#1e2a4a" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  if (stage === 4) {
+    const ty = cy - r * .92;
+    s += `<path d="M${cx - 17} ${ty + 3} L${cx - 20} ${ty - 17} L${cx - 9} ${ty - 7} L${cx} ${ty - 21} L${cx + 9} ${ty - 7} L${cx + 20} ${ty - 17} L${cx + 17} ${ty + 3} Z" fill="#ffc933" stroke="#e09b00" stroke-width="2" stroke-linejoin="round"/><circle cx="${cx}" cy="${ty - 4}" r="3" fill="#ef4444"/>`;
+    s += '<text x="12" y="30" font-size="16">✨</text><text x="92" y="40" font-size="14">✨</text>';
+  }
+  return s + '</svg>';
+}
+function setPet(id, mood) { $(id).innerHTML = petSVG(stageOf(save.xp), mood); }
+
+/* ---------- Tasot ---------- */
+const LV = [
+  {n:'Satumetsä', ic:'🌲', d:'Yhteenlasku 10:een'},
+  {n:'Kimaltava lähde', ic:'💧', d:'Yhteenlasku 20:een'},
+  {n:'Vuori', ic:'⛰️', d:'Vähennyslasku 20:ssä'},
+  {n:'Linna', ic:'🏰', d:'Yhteenlasku 100:aan'},
+  {n:'Pilvet', ic:'☁️', d:'Yhteenlasku, kun kymmenen ylittyy'},
+  {n:'Meri', ic:'🌊', d:'Vähennyslasku 100:ssa'},
+  {n:'Tähtitaivas', ic:'🌟', d:'Vähennyslasku lainaamalla'},
+  {n:'Aarreluola', ic:'💎', d:'Sadat mukaan!'},
+  {n:'Tuplatori', ic:'🎪', d:'Kertotaulut 2, 5 ja 10'},
+  {n:'Neloskylä', ic:'🏘️', d:'Kertotaulut 3 ja 4'},
+  {n:'Kuutoskanjoni', ic:'🏜️', d:'Kertotaulut 6 ja 7'},
+  {n:'Tulivuori', ic:'🌋', d:'Kertotaulut 8 ja 9'},
+  {n:'Tähtitorni', ic:'🗼', d:'Kertotaulut 11 ja 12'},
+  {n:'Kertotaulumestari', ic:'🏆', d:'Kaikki kertotaulut sekaisin'}
+];
+const SECTIONS = {0:'Yhteen- ja vähennyslasku', 8:'Kertotaulut 1–12'};
+const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function gen(l) {
+  let a, b, op = '+';
+  if (l >= 9) {
+    const sets = {9:[2, 5, 10], 10:[3, 4], 11:[6, 7], 12:[8, 9], 13:[11, 12], 14:[2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]};
+    const set = sets[l], t = set[ri(0, set.length - 1)], o = ri(2, 12), sw = Math.random() < .5;
+    a = sw ? o : t; b = sw ? t : o;
+    return {a, b, op:'×', ans:a * b, lv:l, key:Math.min(a, b) + '×' + Math.max(a, b), att:0, hint:false, hs:0};
+  }
+  if (l === 1) { a = ri(1, 8); b = ri(1, 10 - a); }
+  else if (l === 2) { if (Math.random() < .75) { a = ri(2, 9); b = ri(Math.max(2, 11 - a), 9); } else { a = ri(3, 12); b = ri(2, 20 - a); } }
+  else if (l === 3) { op = MINUS; a = ri(8, 20); b = ri(2, Math.min(a - 1, 12)); }
+  else if (l === 4) { const ta = ri(1, 8), oa = ri(0, 8); let tb = ri(0, 8 - ta + 0), ob = ri(0, 9 - oa); if (tb === 0 && ob === 0) ob = 1; if (ta + tb > 9) tb = 9 - ta; a = ta * 10 + oa; b = tb * 10 + ob; if (oa + ob > 9) b = tb * 10 + (9 - oa || 1); }
+  else if (l === 5) { const oa = ri(2, 9), ob = ri(10 - oa, 9), ta = ri(1, 8), tb = ri(0, 8 - ta); a = ta * 10 + oa; b = tb * 10 + ob; }
+  else if (l === 6) { op = MINUS; const ta = ri(2, 9), oa = ri(0, 9), tb = ri(0, ta), ob = ri(0, oa); a = ta * 10 + oa; b = tb * 10 + ob; if (b === 0) b = 1 <= oa ? 1 : 10; }
+  else if (l === 7) { op = MINUS; const oa = ri(0, 8), ob = ri(oa + 1, 9), ta = ri(2, 9), tb = ri(1, ta - 1); a = ta * 10 + oa; b = tb * 10 + ob; }
+  else { if (Math.random() < .5) { a = ri(100, 800); b = ri(11, Math.min(400, 999 - a)); } else { op = MINUS; a = ri(150, 999); b = ri(11, Math.min(a - 1, 500)); } }
+  const ans = op === '+' ? a + b : a - b;
+  return {a, b, op, ans, lv:l, key:a + op + b, att:0, hint:false, hs:0};
+}
+
+/* ---------- Visuaalit ---------- */
+function frames(c) {
+  const {a, b, op} = c, total = op === '+' ? a + b : a, nf = Math.max(1, Math.ceil(total / 10));
+  let h = '<div class="frames">';
+  for (let f = 0; f < nf; f++) {
+    h += '<div class="frame">';
+    for (let i = 0; i < 10; i++) {
+      const idx = f * 10 + i; let cls = '';
+      if (idx < total) cls = op === '+' ? (idx < a ? 'cb' : 'co') : (idx >= a - b ? 'cr' : 'cb');
+      h += '<i class="cell ' + cls + '"></i>';
+    }
+    h += '</div>';
+  }
+  h += '</div><div class="cap">' + (op === '+' ? 'Sinisiä <b style="color:#3b82f6">' + a + '</b> ja oransseja <b style="color:#fb923c">' + b + '</b>' : 'Ruksatut <b style="color:#ef4444">' + b + '</b> otetaan pois') + '</div>';
+  return h;
+}
+function grp(n, color) {
+  const h = Math.floor(n / 100), t = Math.floor(n / 10) % 10, o = n % 10;
+  return '<div class="gwrap"><div class="glabel" style="color:var(--' + color + ')">' + n + '</div><div class="grp ' + color + '">' +
+    (h ? '<div class="hs">' + '<i class="flat"></i>'.repeat(h) + '</div>' : '') +
+    (t ? '<div class="ts">' + '<i class="rod"></i>'.repeat(t) + '</div>' : '') +
+    (o ? '<div class="os">' + '<i class="cube"></i>'.repeat(o) + '</div>' : '') + '</div></div>';
+}
+function blocks(c) {
+  return grp(c.a, 'blue') + '<div class="sign">' + c.op + '</div>' + grp(c.b, c.op === '+' ? 'orange' : 'red');
+}
+
+function grid(c) {
+  const {a, b} = c, sz = (a > 8 || b > 8) ? 14 : 20;
+  let h = '<div class="arr" style="grid-template-columns:repeat(' + b + ',' + sz + 'px)">';
+  for (let r = 0; r < a; r++) for (let k = 0; k < b; k++) h += '<i class="dot ' + (k < 5 ? 'cb' : 'co') + '" style="width:' + sz + 'px;height:' + sz + 'px"></i>';
+  return h + '</div><div class="cap">' + a + ' riviä, ja jokaisella rivillä ' + b + ' pistettä' + (b > 5 ? ' (viisi sinistä, loput oransseja)' : '') + '</div>';
+}
+
+/* ---------- Vihjeet ---------- */
+const usesSmall = c => c.lv <= 3 || c.op === '×';
+function multSteps(c) {
+  const {a, b, ans} = c, st = [];
+  st.push('Kuvassa on ' + a + ' riviä, ja jokaisella rivillä on ' + b + ' pistettä.');
+  const has = n => a === n || b === n, other = n => a === n ? b : a;
+  if (has(10)) { const n = other(10); st.push('10 × ' + n + ' tarkoittaa ' + n + ' kymmentä.'); st.push(n + ' kymmentä on ' + ans + '.'); }
+  else if (has(2)) { const n = other(2); st.push('Kaksi kertaa luku on sama kuin tuplaus.'); st.push(n + ' + ' + n + ' = ' + ans + '.'); }
+  else if (has(5)) { const n = other(5); st.push('5 × ' + n + ' on puolet luvusta 10 × ' + n + '.'); st.push('10 × ' + n + ' = ' + (10 * n) + ', ja sen puolikas on ' + ans + '.'); }
+  else if (has(9)) { const n = other(9); st.push('9 × ' + n + ' = 10 × ' + n + ' ' + MINUS + ' ' + n + '.'); st.push((10 * n) + ' ' + MINUS + ' ' + n + ' = ' + ans + '.'); }
+  else if (has(11)) { const n = other(11); st.push('11 × ' + n + ' = 10 × ' + n + ' + ' + n + '.'); st.push((10 * n) + ' + ' + n + ' = ' + ans + '.'); }
+  else {
+    const x = Math.max(a, b), y = Math.min(a, b);
+    if (a !== x) st.push('Järjestys ei vaikuta tulokseen: ' + x + ' × ' + y + ' on sama kuin ' + a + ' × ' + b + '.');
+    if (y > 5) {
+      const p = x * 5, q = x * (y - 5);
+      st.push('Jaetaan: ' + x + ' × ' + y + ' = ' + x + ' × 5 + ' + x + ' × ' + (y - 5) + '.');
+      st.push(x + ' × 5 = ' + p + ' ja ' + x + ' × ' + (y - 5) + ' = ' + q + '.');
+      st.push(p + ' + ' + q + ' = ' + ans + '.');
+    } else {
+      let s = '', run = 0;
+      for (let i = 1; i <= y; i++) { run += x; s += (i > 1 ? ', ' : '') + run; }
+      st.push('Lasketaan luku ' + x + ' yhteen ' + y + ' kertaa: ' + s + '.');
+    }
+  }
+  return st;
+}
+const COLN = ['Ykköset', 'Kymmenet', 'Sadat'];
+const digs = n => [n % 10, Math.floor(n / 10) % 10, Math.floor(n / 100)];
+const len = n => String(n).length;
+function solve(c) {
+  const {a, b, op, ans} = c, da = digs(a), db = digs(b), dr = digs(ans);
+  const n = op === '+' ? len(ans) : len(a), la = len(a), lb = len(b), lr = len(ans);
+  const steps = []; let carry = 0, borrow = 0;
+  for (let i = 0; i < n; i++) {
+    let text, res, mark = null;
+    if (op === '+') {
+      const s = da[i] + db[i] + carry;
+      text = COLN[i] + ': ' + da[i] + ' + ' + db[i] + (carry ? ' + 1 (muistissa)' : '') + ' = ' + s;
+      res = s % 10;
+      if (s >= 10) { text += '. Kirjoitetaan ' + res + ', ja 1 ' + (i === 0 ? 'kymmenen' : 'sata') + ' siirtyy eteenpäin.'; mark = {col:i + 1, kind:'c'}; }
+      carry = s >= 10 ? 1 : 0;
+    } else {
+      const actual = da[i] - borrow;
+      text = COLN[i] + ': ';
+      if (borrow) text += 'Edellinen sarake lainasi tästä yhden, joten ' + da[i] + ' on nyt ' + actual + '. ';
+      if (actual < db[i]) {
+        res = actual + 10 - db[i];
+        text += actual + ' on pienempi kuin ' + db[i] + ', joten lainataan: ' + (actual + 10) + ' ' + MINUS + ' ' + db[i] + ' = ' + res + '.';
+        mark = {col:i + 1, kind:'b'}; borrow = 1;
+      } else { res = actual - db[i]; text += actual + ' ' + MINUS + ' ' + db[i] + ' = ' + res + '.'; borrow = 0; }
+    }
+    if (i >= lr && res === 0) text += ' (Alussa olevaa nollaa ei kirjoiteta.)';
+    steps.push({col:i, text, res, mark, show:!(i >= lr && res === 0)});
+  }
+  c.sol = {n, la, lb, da, db, steps};
+}
+function smallSteps(c) {
+  if (c.op === '×') return multSteps(c);
+  const {a, b, op, ans} = c;
+  if (op === '+') {
+    if (a + b <= 10) return ['Katso kuvaa: sinisiä on ' + a + ' ja oransseja ' + b + '.', 'Laske ne kaikki yhteen: ' + a + ' + ' + b + ' = ' + ans + '.'];
+    const need = 10 - a, rest = b - need;
+    return ['Täytetään ensin kymmenen: ' + a + ' + ' + need + ' = 10.', 'Oransseja jäi vielä ' + b + ' ' + MINUS + ' ' + need + ' = ' + rest + '.', '10 + ' + rest + ' = ' + ans + '.'];
+  }
+  if (a > 10 && a - 10 < b) {
+    const first = a - 10, rest = b - first;
+    return ['Mennään ensin kymmeneen: ' + a + ' ' + MINUS + ' ' + first + ' = 10.', 'Vähennettävää jäi ' + b + ' ' + MINUS + ' ' + first + ' = ' + rest + '.', '10 ' + MINUS + ' ' + rest + ' = ' + ans + '.'];
+  }
+  return ['Ruksattuja on ' + b + '. Ne otetaan pois.', 'Jäljelle jää ' + a + ' ' + MINUS + ' ' + b + ' = ' + ans + '.'];
+}
+function colHTML(c, k) {
+  const S = c.sol, n = S.n, hi = k >= 0 ? S.steps[k].col : -1;
+  const sp = (t, cls) => '<span class="' + (cls || '') + '">' + t + '</span>';
+  let h = '<div class="col" style="grid-template-columns:30px repeat(' + n + ',36px)">';
+  h += sp('');
+  for (let j = n - 1; j >= 0; j--) {
+    let m = '';
+    for (let s = 0; s <= k; s++) { const mk = S.steps[s].mark; if (mk && mk.col === j) m = '<b class="mk ' + mk.kind + '">' + (mk.kind === 'c' ? '+1' : MINUS + '1') + '</b>'; }
+    h += sp(m, 'mrow');
+  }
+  h += sp('');
+  for (let j = n - 1; j >= 0; j--) h += sp(j < S.la ? S.da[j] : '', j === hi ? 'hi' : '');
+  h += sp(c.op);
+  for (let j = n - 1; j >= 0; j--) h += sp(j < S.lb ? S.db[j] : '', j === hi ? 'hi' : '');
+  h += '<span class="ln" style="grid-column:1/-1"></span>';
+  h += sp('');
+  for (let j = n - 1; j >= 0; j--) { const st = S.steps[j]; h += sp(j <= k && st.show ? st.res : '', 'rs' + (j === hi ? ' hi' : '')); }
+  return h + '</div>';
+}
+function renderHint() {
+  const c = R.cur, box = $('hint');
+  if (!c.hs) { box.hidden = true; return; }
+  box.hidden = false;
+  let h = '', total;
+  if (usesSmall(c)) {
+    const st = c.small || (c.small = smallSteps(c)); total = st.length;
+    h = '<ol>' + st.slice(0, c.hs).map(t => '<li>' + t + '</li>').join('') + '</ol>';
+  } else {
+    if (!c.sol) solve(c);
+    total = c.sol.steps.length;
+    h = colHTML(c, c.hs - 1) + '<ol>' + c.sol.steps.slice(0, c.hs).map(s => '<li>' + s.text + '</li>').join('') + '</ol>';
+  }
+  box.innerHTML = h;
+  const left = total - c.hs;
+  $('hintBtn').textContent = left > 0 ? '💡 Lisää vihjeitä (' + left + ')' : '💡 Ei enempää vihjeitä';
+  $('hintBtn').disabled = left <= 0;
+}
+
+/* ---------- Näytöt ---------- */
+function show(id) { ['sName', 'sMap', 'sPlay', 'sEnd'].forEach(s => $(s).hidden = s !== id); window.scrollTo(0, 0); }
+const unlocked = i => i === 0 || i === 8 || (save.stars[i] || 0) >= 1; // i = indeksi; kertotaulut ovat oma polkunsa
+function totalStars() { return Object.values(save.stars).reduce((a, b) => a + b, 0); }
+
+function renderMap() {
+  setPet('mapPet'); $('mapName').textContent = save.name;
+  const s = stageOf(save.xp), info = xpInfo(save.xp);
+  $('mapStage').textContent = STAGE[s]; $('mapXp').style.width = info.pct + '%'; $('mapXpTxt').textContent = info.txt;
+  $('cGems').textContent = '💎 ' + save.gems; $('cDays').textContent = '🔥 ' + streakShown() + ' pv'; $('cStars').textContent = '⭐ ' + totalStars();
+  const p = $('path'); p.innerHTML = '';
+  let nextMarked = {};
+  LV.forEach((l, i) => {
+    const open = unlocked(i), st = save.stars[i + 1] || 0;
+    if (SECTIONS[i]) { const h = document.createElement('div'); h.className = 'sec'; h.textContent = SECTIONS[i]; p.appendChild(h); }
+    const b = document.createElement('button');
+    const track = i < 8 ? 0 : 1, isNext = open && st === 0 && !nextMarked[track]; if (isNext) nextMarked[track] = true;
+    b.className = 'node ' + (i % 2 ? 'r' : 'l') + (open ? '' : ' lock') + (isNext ? ' next' : '');
+    b.innerHTML = '<div class="ic">' + (open ? l.ic : '🔒') + '</div><div class="tx"><b>' + (i + 1) + '. ' + l.n + '</b><span>' + l.d + '</span></div><div class="stars">' + '★'.repeat(st) + '<span class="off">' + '★'.repeat(3 - st) + '</span></div>';
+    b.onclick = () => { if (!open) { toast('Hanki ensin tähti edellisestä tasosta 🔒'); sBad(); return; } startRound(i + 1); };
+    p.appendChild(b);
+  });
+}
+function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('show'), 1900); }
+
+/* nimi */
+const SUG = ['Pulla', 'Nöpö', 'Kipinä', 'Tipu', 'Pomppu'];
+function openName() {
+  $('nameEgg').innerHTML = petSVG(save.name ? stageOf(save.xp) : 0);
+  $('nameIn').value = save.name || '';
+  const s = $('sugg'); s.innerHTML = '';
+  SUG.forEach(n => { const b = document.createElement('button'); b.textContent = n; b.onclick = () => { $('nameIn').value = n; sKey(); }; s.appendChild(b); });
+  show('sName');
+}
+$('nameGo').onclick = () => {
+  const n = $('nameIn').value.trim().slice(0, 10);
+  if (!n) { $('nameIn').focus(); toast('Kirjoita nimi ensin'); return; }
+  const first = !save.name; save.name = n; persist(); ac(); sOk();
+  if (first) { toast(n + ' odottaa kuoriutumista!'); }
+  renderMap(); show('sMap');
+};
+$('rename').onclick = openName;
+
+/* ---------- Kierros ---------- */
+let R = null, timer = null;
+const PAD = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'go'];
+(function buildPad() {
+  const p = $('pad');
+  PAD.forEach(k => {
+    const b = document.createElement('button');
+    b.textContent = k === 'del' ? '⌫' : k === 'go' ? '✓' : k; b.dataset.k = k;
+    if (k === 'del') b.className = 'del'; if (k === 'go') b.className = 'go';
+    b.onclick = () => press(k); p.appendChild(b);
+  });
+})();
+
+function startRound(l) {
+  ac(); clearTimeout(timer);
+  const q = [], seen = new Set();
+  let guard = 0;
+  while (q.length < 8 && guard++ < 200) { const p = gen(l); if (!seen.has(p.key)) { seen.add(p.key); q.push(p); } }
+  R = {lv:l, q, seen, idx:0, res:[], ok:0, gems:0, xp:0, streak:0, extras:0, ans:'', locked:false, cur:null, startXp:save.xp};
+  show('sPlay'); nextProblem();
+}
+function renderDots() {
+  let h = '';
+  for (let i = 0; i < 8; i++) { const r = R.res[i]; h += '<i class="' + (r ? r : (i === R.idx ? 'cur' : '')) + '"></i>'; }
+  $('dots').innerHTML = h; $('flame').textContent = '🔥 ' + R.streak;
+  const info = xpInfo(save.xp); $('miniXp').style.width = info.pct + '%'; $('miniTxt').textContent = save.name + ' · ' + STAGE[stageOf(save.xp)];
+}
+function nextProblem() {
+  if (R.idx >= R.q.length) return endRound();
+  const c = R.cur = R.q[R.idx]; R.ans = ''; R.locked = false;
+  if (R.idx < 8 && !R.res[R.idx]) R.res[R.idx] = null;
+  $('prob').innerHTML = '<span class="a">' + c.a + '</span><span class="op">' + c.op + '</span><span class="b ' + (c.op === '+' ? 'add' : c.op === '×' ? 'mul' : 'sub') + '">' + c.b + '</span><span>=</span><span class="ansbox" id="ansbox">?</span>';
+  $('prob').dataset.a = c.a; $('prob').dataset.b = c.b; $('prob').dataset.op = c.op; $('prob').dataset.ans = c.ans;
+  $('visual').className = c.lv === 8 ? 'sm' : '';
+  $('visual').innerHTML = c.op === '×' ? grid(c) : c.lv <= 3 ? frames(c) : blocks(c);
+  $('fb').textContent = ''; $('hint').hidden = true; $('hintBtn').textContent = '💡 Vihje'; $('hintBtn').disabled = false;
+  $('nextBtn').hidden = true; $('pad').style.display = 'grid'; $('hintBtn').hidden = false;
+  setPet('miniPet'); renderDots();
+}
+function showAns() { $('ansbox').textContent = R.ans === '' ? '?' : R.ans; }
+function press(k) {
+  if (!R || $('sPlay').hidden || R.locked) return;
+  if (k === 'go') return submit();
+  sKey();
+  if (k === 'del') R.ans = R.ans.slice(0, -1);
+  else if (R.ans.length < 3) R.ans += k;
+  const b = $('ansbox'); b.className = 'ansbox'; showAns();
+}
+addEventListener('keydown', e => {
+  if (e.target && e.target.tagName === 'INPUT') { if (e.key === 'Enter') $('nameGo').click(); return; }
+  if ($('sPlay').hidden) return;
+  if (/^[0-9]$/.test(e.key)) press(e.key);
+  else if (e.key === 'Backspace') press('del');
+  else if (e.key === 'Enter') { if (!$('nextBtn').hidden) $('nextBtn').click(); else press('go'); }
+});
+$('hintBtn').onclick = () => {
+  if (!R || R.locked) return;
+  const c = R.cur; c.hint = true; c.hs++; renderHint(); sKey();
+};
+$('back').onclick = () => { clearTimeout(timer); renderMap(); show('sMap'); };
+
+function floatText(txt, el) {
+  const r = el.getBoundingClientRect(), f = document.createElement('div');
+  f.className = 'float'; f.textContent = txt; f.style.left = (r.left + r.width / 2 - 30) + 'px'; f.style.top = (r.top) + 'px';
+  document.body.appendChild(f); setTimeout(() => f.remove(), 1200);
+}
+const PRAISE = ['Oikein! 🎉', 'Mahtavaa! ⭐', 'Upeaa työtä! 🌟', 'Täysin oikein! 💪', 'Loistavaa! 🚀', 'Nappiin! 🎯'];
+function submit() {
+  if (R.ans === '') return;
+  const c = R.cur, val = parseInt(R.ans, 10), box = $('ansbox');
+  if (val === c.ans) {
+    R.locked = true; box.className = 'ansbox ok';
+    const first = c.att === 0, noHint = !c.hint;
+    let xp = 0, gems = 0;
+    if (first) {
+      xp = noHint ? 2 : 1; gems = noHint ? 2 : 1; R.ok++; R.streak++;
+      if (R.idx < 8) R.res[R.idx] = noHint ? 'ok' : 'hint';
+      if (R.streak > 0 && R.streak % 3 === 0) { gems += 1; toast('🔥 Putki ' + R.streak + '! Bonusjalokivi!'); burst(40); }
+      $('fb').textContent = PRAISE[ri(0, PRAISE.length - 1)];
+    } else {
+      if (R.idx < 8) R.res[R.idx] = 'miss';
+      R.streak = 0; $('fb').textContent = 'Hienoa, nyt onnistui! 👍';
+    }
+    sOk(); if (gems) setTimeout(sGem, 250);
+    if (gems) floatText('+' + gems + ' 💎', box);
+    R.gems += gems; R.xp += xp; save.gems += gems;
+    const before = stageOf(save.xp); save.xp += xp; persist();
+    setPet('miniPet', 'wow'); $('miniPet').firstChild.classList.add('bounce'); renderDots();
+    if (xp) floatText('+' + xp + ' ✨', $('miniPet'));
+    R.idx++;
+    const go = () => { timer = setTimeout(nextProblem, 1000); };
+    if (stageOf(save.xp) > before) evolve(stageOf(save.xp), go); else go();
+  } else {
+    c.att++; sBad(); box.className = 'ansbox bad'; $('prob').classList.remove('shake'); void $('prob').offsetWidth; $('prob').classList.add('shake');
+    R.streak = 0; renderDots(); setPet('miniPet', 'oops');
+    if (c.att === 1) {
+      $('fb').textContent = 'Melkein! Kokeile vielä kerran 💪';
+      R.ans = ''; setTimeout(() => { $('ansbox').className = 'ansbox'; showAns(); }, 500);
+      $('hintBtn').animate([{transform:'scale(1)'}, {transform:'scale(1.06)'}, {transform:'scale(1)'}], {duration:700, iterations:3});
+    } else {
+      // näytetään ratkaisu yhdessä
+      R.locked = true;
+      if (R.idx < 8) R.res[R.idx] = 'miss';
+      $('fb').textContent = 'Tehdään tämä yhdessä. Vastaus on ' + c.ans + '.';
+      $('ansbox').textContent = c.ans; $('ansbox').className = 'ansbox ok';
+      if (usesSmall(c)) { c.small = c.small || smallSteps(c); c.hs = c.small.length; } else { if (!c.sol) solve(c); c.hs = c.sol.steps.length; }
+      c.hint = true; renderHint(); $('hintBtn').hidden = true; $('pad').style.display = 'none'; $('nextBtn').hidden = false;
+      // lisäharjoitus samasta aiheesta
+      if (R.extras < 2) { let p, g = 0; do { p = gen(R.lv); } while (R.seen.has(p.key) && g++ < 50); R.seen.add(p.key); R.q.push(p); R.extras++; }
+      renderDots();
+    }
+  }
+}
+$('nextBtn').onclick = () => { R.idx++; nextProblem(); };
+
+/* ---------- Kehitys ---------- */
+const EVO = {1:['kuoriutui! 🐣', 'Hurraa! Laskemisesi kuoriutti munan.'], 2:['kasvoi seikkailijaksi!', 'Se on nyt isompi ja saa korvat.'], 3:['sai siivet! 🪽', 'Kohta se osaa lentää!'], 4:['on nyt kuningas! 👑', 'Olet aivan huippulaskija!']};
+function evolve(s, cont) {
+  $('evoPet').innerHTML = petSVG(s, 'wow'); $('evoTitle').textContent = save.name + ' ' + EVO[s][0]; $('evoTxt').textContent = EVO[s][1];
+  $('evo').hidden = false; sWin(); burst(120);
+  $('evoGo').onclick = () => { $('evo').hidden = true; cont && cont(); };
+}
+
+/* ---------- Loppu ---------- */
+function endRound() {
+  clearTimeout(timer);
+  const ok = R.res.slice(0, 8).filter(r => r === 'ok' || r === 'hint').length;
+  const stars = ok >= 7 ? 3 : ok >= 5 ? 2 : ok >= 4 ? 1 : 0;
+  const prev = save.stars[R.lv] || 0, i = R.lv;
+  if (stars > prev) save.stars[R.lv] = stars;
+  const newUnlock = stars >= 1 && prev === 0 && i < LV.length && i !== 8;
+  save.rounds++; markPlayed(); persist();
+  setPet('endPet', stars >= 2 ? 'wow' : 'happy');
+  $('endTitle').textContent = stars === 3 ? 'Täydellistä!' : stars === 2 ? 'Hienosti meni!' : stars === 1 ? 'Taso läpi!' : 'Harjoitellaan lisää!';
+  const sh = $('endStars'); sh.innerHTML = '';
+  for (let k = 0; k < 3; k++) { const sp = document.createElement('span'); sp.textContent = '★'; if (k >= stars) sp.className = 'off'; else { sp.style.animationDelay = (.3 + k * .35) + 's'; sp.className = 'pop'; setTimeout(() => tone(660 + k * 220, .25, 'triangle', .09), 350 + k * 350); } sh.appendChild(sp); }
+  $('eOk').textContent = ok + '/8'; $('eGem').textContent = R.gems; $('eXp').textContent = R.xp;
+  const info = xpInfo(save.xp); $('endXp').style.width = info.pct + '%';
+  let msg = stars === 0 ? 'Virheistä oppii. Kokeile uudestaan, vihjeet auttavat!' : stars < 3 ? 'Kolmen tähden saat, kun melkein kaikki menee oikein.' : 'Kaikki kolme tähteä! Olet mestari.';
+  if (newUnlock && i < LV.length) msg = 'Uusi taso avattu: ' + LV[i].n + ' ' + LV[i].ic;
+  $('endMsg').textContent = msg;
+  $('endNext').hidden = !(stars >= 1 && R.lv < LV.length && R.lv !== 8);
+  $('endNext').onclick = () => startRound(R.lv + 1);
+  $('endAgain').onclick = () => startRound(R.lv);
+  $('endMap').onclick = () => { renderMap(); show('sMap'); };
+  show('sEnd');
+  if (stars >= 2) { sWin(); burst(stars === 3 ? 160 : 90); } else if (stars === 1) sOk(); else sBad();
+}
+
+/* ---------- Konfetti ---------- */
+const fx = $('fx'), fc = fx.getContext('2d');
+let parts = [], fxOn = false;
+function fit() { fx.width = innerWidth; fx.height = innerHeight; }
+addEventListener('resize', fit); fit();
+function burst(n) {
+  const cols = ['#ff595e', '#ffca3a', '#8ac926', '#1982c4', '#6a4c93', '#ff9f1c'];
+  for (let i = 0; i < n; i++) parts.push({x:innerWidth / 2 + (Math.random() - .5) * 120, y:innerHeight * .38, vx:(Math.random() - .5) * 12, vy:-Math.random() * 13 - 3, g:.35, s:rnd(5, 10), c:cols[i % cols.length], r:Math.random() * 6, vr:(Math.random() - .5) * .4, l:1});
+  if (!fxOn) { fxOn = true; requestAnimationFrame(fxLoop); }
+}
+function rnd(a, b) { return a + Math.random() * (b - a); }
+function fxLoop() {
+  fc.clearRect(0, 0, fx.width, fx.height);
+  parts = parts.filter(p => p.l > 0 && p.y < innerHeight + 30);
+  for (const p of parts) {
+    p.vy += p.g; p.x += p.vx; p.y += p.vy; p.r += p.vr; p.vx *= .99; p.l -= .006;
+    fc.save(); fc.translate(p.x, p.y); fc.rotate(p.r); fc.globalAlpha = Math.max(0, p.l); fc.fillStyle = p.c; fc.fillRect(-p.s / 2, -p.s / 3, p.s, p.s * .6); fc.restore();
+  }
+  if (parts.length) requestAnimationFrame(fxLoop); else { fxOn = false; fc.clearRect(0, 0, fx.width, fx.height); }
+}
+
+/* ---------- Käynnistys ---------- */
+if (!save.name) openName(); else { renderMap(); show('sMap'); }
+})();
+</script>
+</body>
+</html>

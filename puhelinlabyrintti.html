@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Puhelinlabyrintti</title>
+<style>
+  :root{--bg:#10151c;--panel:#1a222d;--ink:#e8eef5;--mute:#8a98a8;--acc:#4fd1a5;--bad:#ff6b6b;--warn:#ffc857}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif;display:flex;justify-content:center}
+  #app{width:100%;max-width:440px;min-height:100vh;padding:14px;display:flex;flex-direction:column;gap:10px}
+  h1{font-size:20px;margin:4px 0 0}
+  .sub{color:var(--mute);font-size:14px;margin:0}
+  .bar{height:12px;background:#0b0f14;border-radius:8px;overflow:hidden}
+  .bar>i{display:block;height:100%;width:100%;background:var(--acc);transition:width .3s,background .3s}
+  .stats{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+  #log{flex:1;min-height:200px;max-height:42vh;overflow:auto;background:var(--panel);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
+  .m{padding:8px 10px;border-radius:10px;max-width:92%;font-size:15px}
+  .bot{background:#26323f;align-self:flex-start}
+  .me{background:#1d4d41;align-self:flex-end;font-weight:600}
+  .sys{background:transparent;color:var(--mute);font-style:italic;align-self:center;font-size:13px}
+  .bad{color:var(--bad)}
+  #pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  #pad button{font-size:24px;padding:14px 0;border:0;border-radius:12px;background:var(--panel);color:var(--ink);cursor:pointer}
+  #pad button:active{background:#2c3a4a}
+  #pad button:disabled{opacity:.4}
+  #end{display:none;background:var(--panel);border-radius:12px;padding:16px;text-align:center}
+  #end h2{margin:0 0 6px}
+  #end button{margin-top:10px;font-size:16px;padding:10px 18px;border:0;border-radius:10px;background:var(--acc);color:#05241b;font-weight:700;cursor:pointer}
+</style>
+</head>
+<body>
+<div id="app">
+  <h1>📞 Puhelinlabyrintti</h1>
+  <p class="sub">Tehtävä: pääse puhumaan oikean hoitajan kanssa. Älä menetä hermojasi.</p>
+  <div class="bar"><i id="pat"></i></div>
+  <div class="stats"><span id="pl">Kärsivällisyys 100</span><span id="pr">Painalluksia 0</span><span id="tm">0 s</span></div>
+  <div id="log"></div>
+  <div id="end"><h2 id="et"></h2><p id="ep"></p><button id="again">Soita uudelleen</button></div>
+  <div id="pad"></div>
+</div>
+<script>
+const N = {
+  start:{t:"Tervetuloa Hyvinvointialueen terveysasemalle. Puheluunne vastataan mahdollisimman pian. Puhelu voidaan tallentaa laadun parantamiseksi. Jos olette jo asiakkaamme, painakaa 1. Jos ette ole, painakaa 2. For English, press 3.",o:{1:"main",2:"uusi",3:"eng"}},
+  eng:{t:"For English, press 1. Suomeksi jatkaaksenne, painakaa 0.",o:{1:"eng",0:"start"},pen:{1:-5}},
+  uusi:{t:"Uusien asiakkaiden tulee rekisteröityä Omaolo-palvelussa. Jos olette jo rekisteröityneet, painakaa 1. Palataksenne alkuun, painakaa 0.",o:{1:"main",0:"start"}},
+  main:{t:"Päävalikko. Ajanvaraus, painakaa 1. Reseptin uusinta, painakaa 2. Laboratoriotulokset, painakaa 3. Muut asiat, painakaa 4. Kuullaksenne valikon uudelleen, painakaa 9.",o:{1:"aika",2:"resepti",3:"labra",4:"muut",9:"main"}},
+  aika:{t:"Ajanvaraus on siirtynyt sähköiseen asiointiin. Jos olette yrittäneet verkossa, painakaa 1. Jos ette ole yrittäneet, painakaa 2.",o:{1:"hoitaja",2:"verkkoon"}},
+  verkkoon:{t:"Ohjaamme teidät mielellämme verkkopalveluumme. Kiitos soitostanne. Kuullaksenne ohjeen uudelleen, painakaa 1.",o:{1:"start"},pen:{1:-15},auto:"start",autoPen:-15},
+  hoitaja:{t:"Hoitajan puhelinaika on arkisin kello 8–9. Jos haluatte jäädä jonoon, painakaa 1. Palataksenne päävalikkoon, painakaa 0.",o:{1:"jono",0:"main"}},
+  resepti:{t:"Reseptit uusitaan Omakannassa. Jos tunnistautuminen ei onnistu, painakaa 1.",o:{1:"pankki"}},
+  pankki:{t:"Tunnistautuminen vaatii pankkitunnukset tai mobiilivarmenteen. Jos teillä ei ole kumpaakaan, painakaa 1. Palataksenne päävalikkoon, painakaa 0.",o:{1:"resepti",0:"main"},pen:{1:-10}},
+  labra:{t:"Laboratoriotulokset näkyvät Omakannassa. Jos tuloksenne on jo tutkittu, painakaa 1. Jos ei, painakaa 2.",o:{1:"main",2:"main"},pen:{1:-10,2:-10}},
+  muut:{t:"Jos asianne koskee hammashoitoa, painakaa 1. Jos asianne koskee jotain muuta, painakaa 2.",o:{1:"hammas",2:"muu2"}},
+  hammas:{t:"Hammashoito on eri numerossa. Numero on nolla yhdeksän, kaksi kolme neljä, viisi kuusi seitsemän. Siirrymme alkuun.",o:{},auto:"start",autoPen:-15},
+  muu2:{t:"Jos asianne on kiireellinen, painakaa 1. Jos asianne ei ole kiireellinen, painakaa 2.",o:{1:"hoitaja",2:"hoitaja"}},
+};
+const $=id=>document.getElementById(id);
+let pat,presses,t0,cur,timer,idle,queue,qtimer,over,tick;
+
+function add(txt,cls){const d=document.createElement("div");d.className="m "+cls;d.textContent=txt;$("log").appendChild(d);$("log").scrollTop=1e9;}
+function setPat(d){pat=Math.max(0,Math.min(100,pat+d));$("pat").style.width=pat+"%";$("pat").style.background=pat>60?"var(--acc)":pat>30?"var(--warn)":"var(--bad)";$("pl").textContent="Kärsivällisyys "+Math.round(pat);if(pat<=0)finish(false);}
+function go(id){
+  if(over)return; clearTimeout(idle); clearTimeout(timer); cur=id;
+  const n=N[id]; add(n.t,"bot");
+  if(n.auto){timer=setTimeout(()=>{setPat(n.autoPen||0);if(!over){add("…puhelu katkesi.","sys");go(n.auto);}},3500);return;}
+  idle=setTimeout(()=>{if(over)return;add("Valintaanne ei kuultu. Kuullaksenne ohjeen uudelleen…","bot bad");setPat(-5);go(cur);},12000);
+}
+function startQueue(){
+  clearTimeout(idle); cur="jono"; queue=12;
+  add("Olette jonossa. Odottakaa, puheluunne vastataan.","bot");
+  add("♪ ♫ (jonotusmusiikkia) ♫ ♪","sys");
+  const lines={9:"Jonotusaikanne on arviolta 45 minuuttia. Takaisinsoittoa varten painakaa 1.",7:"Muistutamme, että asioinnin voi hoitaa myös verkossa. Jos haluatte kuulla ohjeet, painakaa 1.",4:"Kaikki hoitajamme ovat varattuja. Odottakaa, puheluunne vastataan.",2:"Olette seuraavana jonossa. Kiitos kärsivällisyydestänne."};
+  qtimer=setInterval(()=>{
+    if(over)return; queue--; setPat(-1.5);
+    add("Jonosija: "+queue,"sys");
+    if(lines[queue])add(lines[queue],"bot");
+    if(queue<=0){clearInterval(qtimer);finish(true);}
+  },1500);
+}
+function press(k){
+  if(over)return; presses++; $("pr").textContent="Painalluksia "+presses; add(k,"me");
+  const n=N[cur];
+  if(cur==="jono"){
+    if(k==="1"){clearInterval(qtimer);add("Valitettavasti toiminto ei ole käytettävissä. Palaatte päävalikkoon.","bot bad");setPat(-20);if(!over)go("main");}
+    else{add("Näppäintä ei tunnistettu. Jonosija säilyy.","bot");setPat(-3);}
+    return;
+  }
+  if(n.auto){add("(Kukaan ei kuuntele. Puhelin vain puhuu.)","sys");setPat(-2);return;}
+  const nxt=n.o[k];
+  if(nxt===undefined){add("Valitsemanne vaihtoehto ei ole käytössä.","bot bad");setPat(-5);if(!over)go(cur);return;}
+  const p=(n.pen&&n.pen[k])||0; if(p)setPat(p); if(over)return;
+  setPat(-3); if(over)return;
+  if(nxt==="jono"){clearTimeout(idle);startQueue();return;}
+  go(nxt);
+}
+function finish(win){
+  over=true;clearTimeout(idle);clearTimeout(timer);clearInterval(qtimer);
+  const s=Math.round((Date.now()-t0)/1000);
+  $("end").style.display="block";
+  $("et").textContent=win?"🎉 Hoitaja vastasi!":"😤 Laitoit luurin alas";
+  $("ep").textContent=win?("“Terveysasema, hei! … Haloo? … Kuuluuko? … ” Selvisit "+presses+" painalluksella ja "+s+" sekunnissa. Kärsivällisyyttä jäi "+Math.round(pat)+"."):("Päätit parantua itse. Painalluksia "+presses+", aikaa "+s+" s.");
+  document.querySelectorAll("#pad button").forEach(b=>b.disabled=true);
+  clearInterval(tick);
+}
+function init(){
+  clearTimeout(idle);clearTimeout(timer);clearInterval(qtimer);clearInterval(tick);
+  over=false;pat=100;presses=0;t0=Date.now();
+  $("log").innerHTML="";$("end").style.display="none";$("pr").textContent="Painalluksia 0";
+  document.querySelectorAll("#pad button").forEach(b=>b.disabled=false);
+  setPat(0);
+  tick=setInterval(()=>{$("tm").textContent=Math.round((Date.now()-t0)/1000)+" s";},500);
+  add("Soitat terveysasemalle. Haluat vain varata ajan.","sys");
+  go("start");
+}
+const keys=["1","2","3","4","5","6","7","8","9","*","0","#"];
+keys.forEach(k=>{const b=document.createElement("button");b.textContent=k;b.onclick=()=>press(k);$("pad").appendChild(b);});
+document.addEventListener("keydown",e=>{if(keys.includes(e.key))press(e.key);});
+$("again").onclick=init;
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Jousiammunta</title>
+<style>
+:root{--ink:#1d2b1f;--gold:#ffd23f;--green:#2f7d3a}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#16231a;overflow:hidden;font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;color:var(--ink);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+button{font-family:inherit;cursor:pointer;border:0;color:inherit;touch-action:none}
+#wrap{position:fixed;inset:0;display:flex;justify-content:center;background:#16231a}
+#game{position:relative;overflow:hidden}
+canvas{display:block;width:100%;height:100%}
+#hud{position:absolute;left:0;right:0;top:0;padding:8px 10px;display:flex;gap:8px;align-items:flex-start;pointer-events:none;z-index:4}
+.pill{background:rgba(255,255,255,.88);border-radius:14px;padding:6px 10px;font-weight:800;font-size:14px;line-height:1.2;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+#hud .l{flex:1}
+#hud .score{font-size:26px;line-height:1}
+#menuBtn{pointer-events:auto;width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.88);font-size:18px;font-weight:800;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+#stam{position:absolute;left:10px;top:96px;width:10px;height:90px;border-radius:6px;background:rgba(255,255,255,.4);overflow:hidden;z-index:4}
+#stam i{position:absolute;left:0;right:0;bottom:0;background:#5bc0ff;height:100%}
+#ctrls{position:absolute;left:0;right:0;bottom:0;padding:10px 12px 18px;display:flex;justify-content:space-between;align-items:flex-end;z-index:4}
+.cbtn{border-radius:50%;font-weight:900;color:#fff;box-shadow:0 5px 0 rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.05}
+#bBreath{width:84px;height:84px;background:#2a8bd6;font-size:13px}
+#bShoot{width:116px;height:116px;background:#e0342f;font-size:20px}
+.cbtn.on{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.35);filter:brightness(1.15)}
+.panel{position:absolute;inset:0;background:rgba(10,24,14,.72);display:flex;align-items:center;justify-content:center;padding:14px;z-index:8;overflow:auto}
+.panel[hidden]{display:none}
+.card{background:#f6fbf1;border-radius:22px;padding:16px;width:100%;max-width:400px;box-shadow:0 10px 40px rgba(0,0,0,.4);max-height:100%;overflow:auto}
+.card h1{margin:0;font-size:30px;text-align:center}
+.card p{margin:6px 0;font-size:14px;line-height:1.35;text-align:center;color:#3d5440}
+.how{background:#e8f2e1;border-radius:12px;padding:8px 12px;text-align:left!important}
+.lv{display:flex;align-items:center;gap:10px;width:100%;background:#fff;border-radius:16px;padding:10px 12px;margin-top:9px;text-align:left;box-shadow:0 3px 0 #cfdcc7}
+.lv .d{font-size:22px;font-weight:900;width:60px;color:var(--green)}
+.lv .tx{flex:1;min-width:0}.lv .tx b{display:block;font-size:16px}.lv .tx span{font-size:12px;color:#5b6f5e}
+.lv .st{color:#ffb703;font-size:19px;white-space:nowrap}.lv .st .off{color:#d5dcd0}
+.lv.lock{opacity:.5}
+.btn{display:block;width:100%;background:var(--green);color:#fff;font-weight:800;font-size:18px;padding:13px 16px;border-radius:15px;box-shadow:0 4px 0 #1c5524;margin-top:10px}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 #1c5524}
+.btn.light{background:#fff;color:var(--ink);box-shadow:0 4px 0 #cfdcc7}
+.btn[hidden]{display:none}
+.big{font-size:56px;font-weight:900;text-align:center;line-height:1;color:var(--green)}
+.stars{font-size:44px;text-align:center;color:#ffb703;letter-spacing:4px}.stars .off{color:#d5dcd0}
+.row{display:flex;gap:8px;margin-top:10px}
+.row input{flex:1;min-width:0;font-size:22px;text-align:center;text-transform:uppercase;letter-spacing:6px;border:2px solid #b8cdb0;border-radius:12px;padding:8px;color:var(--ink);background:#fff;-webkit-user-select:text;user-select:text}
+.row .btn{margin-top:0;width:auto;padding:0 16px;font-size:16px}
+ol.top{margin:6px 0 0;padding:0;list-style:none;max-height:22vh;overflow:auto;font-size:13px;background:#e8f2e1;border-radius:10px;font-variant-numeric:tabular-nums}
+ol.top li{display:flex;justify-content:space-between;padding:4px 10px}
+ol.top li.me{background:#ffe89a;font-weight:800}
+ol.top li.empty{justify-content:center;color:#678}
+h3{margin:12px 0 0;font-size:14px;text-align:center}
+#lang{position:absolute;right:10px;top:56px;z-index:9;width:40px;height:34px;border-radius:10px;background:rgba(255,255,255,.88);font-weight:800;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+</style>
+</head>
+<body>
+<div id="wrap"><div id="game">
+  <canvas id="c"></canvas>
+  <div id="hud">
+    <button id="menuBtn" aria-label="Menu">☰</button>
+    <div class="pill l"><div id="hEnd"></div><div id="hArrow"></div></div>
+    <div class="pill"><div style="font-size:11px" id="hScoreL"></div><div class="score" id="hScore">0</div></div>
+  </div>
+  <button id="lang">FI</button>
+  <div id="stam"><i id="stamI"></i></div>
+  <div id="ctrls">
+    <button class="cbtn" id="bBreath"></button>
+    <button class="cbtn" id="bShoot"></button>
+  </div>
+
+  <div class="panel" id="menu">
+    <div class="card">
+      <h1 id="tTitle"></h1>
+      <p id="tSub"></p>
+      <p class="how" id="tHow"></p>
+      <div id="levels"></div>
+      <h3 id="hTop"></h3>
+      <ol class="top" id="topM"></ol>
+    </div>
+  </div>
+
+  <div class="panel" id="result" hidden>
+    <div class="card">
+      <h1 id="rTitle"></h1>
+      <div class="big" id="rScore"></div>
+      <div class="stars" id="rStars"></div>
+      <p id="rMsg"></p>
+      <div class="row" id="saveRow"><input id="nick" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn" id="bSave"></button></div>
+      <ol class="top" id="topR"></ol>
+      <button class="btn" id="bNext" hidden></button>
+      <button class="btn light" id="bAgain"></button>
+      <button class="btn light" id="bMenu"></button>
+    </div>
+  </div>
+</div></div>
+
+<script>
+(() => {
+"use strict";
+const $ = id => document.getElementById(id);
+const cv = $('c'), ctx = cv.getContext('2d'), gameEl = $('game');
+let W = 360, H = 640, dpr = 1;
+const LANGS = ['fi', 'sv', 'en'];
+let lang = 'fi';
+const KEY = 'jousiammunta_v1';
+let save = {stars:{}, best:{}, top:[], nick:'', lang:'fi'};
+try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); save = Object.assign(save, s); if (LANGS.includes(save.lang)) lang = save.lang; } catch(e) {}
+const persist = () => { try { save.lang = lang; localStorage.setItem(KEY, JSON.stringify(save)); } catch(e) {} };
+const tr = o => o[LANGS.indexOf(lang)];
+
+const LV = [
+  {d:18, maxW:1, th:[100, 120, 138], n:['Harjoitusrata', 'Övningsbana', 'Practice range'], sub:['Rauhallinen aloitus', 'Lugn start', 'A calm start']},
+  {d:30, maxW:2, th:[85, 105, 125], n:['Kisarata', 'Tävlingsbana', 'Competition range'], sub:['Hieman tuulta', 'Lite vind', 'A little wind']},
+  {d:50, maxW:3, th:[70, 92, 112], n:['Pitkä rata', 'Lång bana', 'Long range'], sub:['Tuuli alkaa tuntua', 'Vinden märks', 'The wind matters']},
+  {d:70, maxW:4, th:[55, 78, 100], n:['Olympiarata', 'Olympisk bana', 'Olympic range'], sub:['Todellinen haaste', 'Den riktiga utmaningen', 'The real challenge']}
+];
+const UI = {
+  title:['Jousiammunta', 'Bågskytte', 'Archery'],
+  sub:['Viisi erää, kolme nuolta. Täysi tulos on 150.', 'Fem omgångar, tre pilar. Full poäng är 150.', 'Five ends, three arrows. A perfect score is 150.'],
+  how:['Vedä sormea ruudulla tähdätäksesi. Pidä HENGITÄ pohjassa, niin tähtäys tasaantuu (hetken ajan). Pidä AMMU pohjassa vetääksesi jousta ja päästä irti. Tuuli työntää nuolta, joten tähtää vähän tuulta vasten.', 'Dra med fingret för att sikta. Håll ANDAS nere så blir siktet stadigare (en liten stund). Håll SKJUT nere för att spänna bågen och släpp. Vinden skjuter pilen, så sikta lite mot vinden.', 'Drag your finger to aim. Hold BREATHE to steady the aim (for a moment). Hold SHOOT to draw the bow and release. The wind pushes the arrow, so aim a little into the wind.'],
+  breath:['HENGITÄ', 'ANDAS', 'BREATHE'], shoot:['AMMU', 'SKJUT', 'SHOOT'],
+  end:['Erä', 'Omgång', 'End'], arrow:['Nuoli', 'Pil', 'Arrow'], score:['Pisteet', 'Poäng', 'Score'],
+  wind:['Tuuli', 'Vind', 'Wind'], miss:['Ohi!', 'Bom!', 'Miss!'], weak:['Heikko veto!', 'Svagt drag!', 'Weak draw!'],
+  endScore:['Erän tulos', 'Omgångens poäng', 'End score'],
+  top:['Top 20', 'Topp 20', 'Top 20'], empty:['Ei vielä tuloksia', 'Inga resultat ännu', 'No results yet'],
+  save:['Tallenna', 'Spara', 'Save'], again:['Uusi kierros', 'Ny omgång', 'Shoot again'], next:['Seuraava rata →', 'Nästa bana →', 'Next range →'], menu:['Valikko', 'Meny', 'Menu'],
+  best:['Ennätys', 'Rekord', 'Best'],
+  r0:['Hyvä harjoitus!', 'Bra övning!', 'Good practice!'], r1:['Hienoa ammuntaa!', 'Fint skytte!', 'Nice shooting!'], r2:['Upeaa tarkkuutta!', 'Fantastisk precision!', 'Superb accuracy!'], r3:['Mestariampuja!', 'Mästerskytt!', 'Master archer!'],
+  m0:['Tähdennä ja hengitä rauhallisesti. Hyvä tulos vaatii vähän harjoitusta.', 'Sikta lugnt och andas jämnt. Bra resultat kräver lite träning.', 'Aim calmly and breathe steadily. A good score takes a little practice.'],
+  mUnlock:['Uusi rata avattu!', 'Ny bana upplåst!', 'New range unlocked!'],
+  mNeed:['Tarvitset yhden tähden seuraavaan rataan.', 'Du behöver en stjärna för nästa bana.', 'You need one star to unlock the next range.'],
+  mBest:['Uusi ennätys!', 'Nytt rekord!', 'New personal best!'],
+  mLocked:['Ansaitse tähti edelliseltä radalta 🔒', 'Förtjäna en stjärna på förra banan 🔒', 'Earn a star on the previous range 🔒'],
+  rFull:['Jousiammuntakierros', 'Bågskyttepass', 'Archery round']
+};
+function applyLang() {
+  document.documentElement.lang = lang; document.title = tr(UI.title);
+  $('tTitle').textContent = '🏹 ' + tr(UI.title); $('tSub').textContent = tr(UI.sub); $('tHow').textContent = tr(UI.how);
+  $('bBreath').textContent = tr(UI.breath); $('bShoot').textContent = tr(UI.shoot); $('hScoreL').textContent = tr(UI.score);
+  $('hTop').textContent = tr(UI.top); $('bSave').textContent = tr(UI.save); $('bAgain').textContent = tr(UI.again);
+  $('bNext').textContent = tr(UI.next); $('bMenu').textContent = tr(UI.menu); $('lang').textContent = lang.toUpperCase();
+  renderLevels(); renderTop($('topM')); renderTop($('topR')); updateHud();
+}
+const unlocked = i => i === 0 || (save.stars[i] || 0) >= 1;
+
+/* ---------- Top 20 ---------- */
+let myEntry = null;
+function renderTop(el) {
+  el.innerHTML = '';
+  if (!save.top.length) { const li = document.createElement('li'); li.className = 'empty'; li.textContent = tr(UI.empty); el.appendChild(li); return; }
+  save.top.forEach((e, i) => {
+    const li = document.createElement('li'); if (e === myEntry) li.className = 'me';
+    const a = document.createElement('span'); a.textContent = (i + 1) + '. ' + e.n + ' · ' + e.d + ' m';
+    const b = document.createElement('span'); b.textContent = e.s;
+    li.appendChild(a); li.appendChild(b); el.appendChild(li);
+  });
+}
+
+/* ---------- Ääni ---------- */
+let AC = null;
+function ac() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) {} } if (AC && AC.state === 'suspended') { try { AC.resume(); } catch(e) {} } return AC; }
+function tone(f, d, type, v, f2, delay) {
+  if (!ac()) return;
+  try { const t = AC.currentTime + (delay || 0), o = AC.createOscillator(), g = AC.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(v || .08, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d + .02); } catch(e) {}
+}
+function noise(d, v, freq) {
+  if (!ac()) return;
+  try { const n = Math.floor(AC.sampleRate * d), buf = AC.createBuffer(1, n, AC.sampleRate), a = buf.getChannelData(0); for (let i = 0; i < n; i++) a[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = buf; f.type = 'lowpass'; f.frequency.value = freq || 900; g.gain.value = v || .3; s.connect(f); f.connect(g); g.connect(AC.destination); s.start(); } catch(e) {}
+}
+const sShoot = () => { tone(260, .25, 'triangle', .12, 90); noise(.12, .25, 3000); };
+const sHit = ring => { noise(.16, .5, 500); if (ring >= 9) { tone(880, .25, 'sine', .08, null, .05); tone(1320, .3, 'sine', .08, null, .12); } else if (ring === 0) tone(140, .2, 'sine', .06, 70); };
+const sDraw = () => tone(120, .15, 'sawtooth', .02, 160);
+
+/* ---------- Peli ---------- */
+const RING = .061;
+const PPM = () => W / 2.3;
+let G = null, keys = {}, breathHeld = false;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+function newRound(li) {
+  G = {li, d:LV[li].d, maxW:LV[li].maxW, end:0, arrow:0, score:0, endScore:0, hits:[], wind:0, bx:rnd(-.5, .5), by:rnd(-.4, .4), sx:0, sy:0, t:0, draw:false, p:0, hold:0, stamina:1, winded:0,
+       state:'between', timer:.6, fly:null, popup:null, banner:null, rings:[], over:false};
+  startEnd();
+  $('menu').hidden = true; $('result').hidden = true;
+  updateHud();
+}
+function startEnd() {
+  G.hits = []; G.arrow = 0; G.endScore = 0;
+  G.wind = Math.round(rnd(-G.maxW, G.maxW) * 2) / 2;
+  G.banner = {txt:tr(UI.end) + ' ' + (G.end + 1) + '/5', sub:tr(UI.wind) + ': ' + windTxt(), t:1.6};
+  G.state = 'between'; G.timer = 1.4; updateHud();
+}
+function windTxt() { const w = G.wind; return w === 0 ? '0 m/s' : (w > 0 ? '→ ' : '← ') + Math.abs(w).toFixed(1).replace('.0', '') + ' m/s'; }
+function updateHud() {
+  if (!G || G.state === 'idle') { $('hEnd').textContent = ''; $('hArrow').textContent = ''; $('hScore').textContent = '0'; return; }
+  $('hEnd').textContent = tr(UI.end) + ' ' + Math.min(5, G.end + 1) + '/5 · ' + G.d + ' m';
+  $('hArrow').textContent = tr(UI.arrow) + ' ' + Math.min(3, G.arrow + 1) + '/3 · ' + tr(UI.wind) + ' ' + windTxt();
+  $('hScore').textContent = G.score;
+}
+
+function ringOf(x, y) {
+  const r = Math.max(0, Math.hypot(x, y) - .004);
+  if (r > RING * 10) return 0;
+  return r <= RING ? 10 : 11 - Math.ceil(r / RING);
+}
+function startDraw() { if (!G || G.state !== 'aim' || G.draw) return; ac(); G.draw = true; G.p = 0; G.hold = 0; sDraw(); $('bShoot').classList.add('on'); }
+function release() {
+  $('bShoot').classList.remove('on');
+  if (!G || !G.draw || G.state !== 'aim') { if (G) { G.draw = false; G.p = 0; } return; }
+  const p = G.p, aimX = G.bx + G.sx, aimY = G.by + G.sy;
+  G.draw = false; G.p = 0; G.hold = 0;
+  let ix, iy, weak = p < .3;
+  if (weak) { ix = aimX; iy = aimY - 3; }
+  else {
+    const sd = .0006 * G.d + (1 - p) * .01;
+    ix = aimX + G.wind * G.d * .0025 + gauss() * sd;
+    iy = aimY - (1 - p) * .0115 * G.d + gauss() * sd;
+  }
+  G.fly = {t:0, ix, iy, weak};
+  G.state = 'flying'; sShoot();
+}
+function land() {
+  const f = G.fly, ring = f.weak ? 0 : ringOf(f.ix, f.iy);
+  G.hits.push({x:f.ix, y:f.iy, ring}); G.rings.push(ring);
+  G.score += ring; G.endScore += ring; G.arrow++;
+  sHit(ring);
+  G.popup = {txt:f.weak ? tr(UI.weak) : ring === 0 ? tr(UI.miss) : String(ring), t:1.1, ring};
+  G.fly = null; G.state = 'between'; G.timer = 1.15; updateHud();
+}
+
+function update(dt) {
+  G.t += dt;
+  const aimOk = G.state === 'aim';
+  if (aimOk) {
+    G.bx += ((keys.right ? 1 : 0) - (keys.left ? 1 : 0)) * .5 * dt;
+    G.by += ((keys.up ? 1 : 0) - (keys.down ? 1 : 0)) * .5 * dt;
+  }
+  G.bx = clamp(G.bx, -1.4, 1.4); G.by = clamp(G.by, -1.2, 1.2);
+  const wantBreath = breathHeld && aimOk && G.stamina > 0 && G.winded <= 0;
+  if (wantBreath) { G.stamina = Math.max(0, G.stamina - dt / 3.2); if (G.stamina <= 0) G.winded = 1.3; }
+  else G.stamina = Math.min(1, G.stamina + dt * (breathHeld ? 0 : .35));
+  if (G.winded > 0) G.winded -= dt;
+  if (G.draw && aimOk) { G.p = Math.min(1, G.p + dt / 1.0); if (G.p >= 1) G.hold += dt; if (G.p < 1 && Math.random() < dt * 10) sDraw(); }
+  let A = .0011 * G.d;
+  if (wantBreath) A *= .25; if (G.winded > 0) A *= 2; if (G.hold > 1.6) A *= 1 + Math.min(1.8, (G.hold - 1.6) * 1.2);
+  G.sx = A * (Math.sin(G.t * 1.7) + .6 * Math.sin(G.t * 3.1 + 1));
+  G.sy = A * (Math.cos(G.t * 1.3) + .5 * Math.sin(G.t * 2.7 + 2));
+  $('stamI').style.height = (G.stamina * 100) + '%';
+  $('stamI').style.background = G.winded > 0 ? '#ff7a59' : '#5bc0ff';
+
+  if (G.banner) { G.banner.t -= dt; if (G.banner.t <= 0) G.banner = null; }
+  if (G.popup) { G.popup.t -= dt; if (G.popup.t <= 0) G.popup = null; }
+  if (G.state === 'flying') { G.fly.t += dt; if (G.fly.t >= .38) land(); }
+  else if (G.state === 'between') {
+    G.timer -= dt;
+    if (G.timer <= 0) {
+      if (G.over) return;
+      if (G.arrow >= 3 && !G.endDone) {
+        G.endDone = true; G.banner = {txt:tr(UI.endScore) + ': ' + G.endScore, sub:'', t:1.8}; G.timer = 1.9;
+      } else if (G.endDone) {
+        G.endDone = false; G.end++;
+        if (G.end >= 5) finish(); else startEnd();
+      } else G.state = 'aim';
+    }
+  }
+}
+
+/* ---------- Piirto ---------- */
+function drawBg(tx, ty, ppm) {
+  const hz = ty + .75 * ppm;
+  const sky = ctx.createLinearGradient(0, 0, 0, hz); sky.addColorStop(0, '#6fb8f0'); sky.addColorStop(1, '#d9f0ff'); ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+  // pilvet
+  ctx.fillStyle = 'rgba(255,255,255,.8)';
+  for (let i = 0; i < 4; i++) { const x = ((i * 130 + G.t * 6) % (W + 160)) - 80 - tx * .02, y = 70 + (i % 2) * 40 + i * 12; ctx.beginPath(); ctx.ellipse(x, y, 40, 12, 0, 0, 7); ctx.ellipse(x + 22, y - 6, 28, 12, 0, 0, 7); ctx.fill(); }
+  // vuoret
+  ctx.fillStyle = '#7d9bb5'; ctx.beginPath(); ctx.moveTo(0, hz);
+  for (let x = 0; x <= W; x += 20) ctx.lineTo(x, hz - 40 - 30 * Math.sin(x * .02 + 1 + tx * .001) - 18 * Math.sin(x * .05));
+  ctx.lineTo(W, hz); ctx.fill();
+  // puurivi (koko pienenee etäisyyden mukana)
+  const ts = 14 + 70 / Math.max(1, G.d / 18);
+  ctx.fillStyle = '#2f6b3a';
+  for (let x = -20; x < W + 40; x += ts * .8) { const hh = ts * (1 + .3 * Math.sin(x * .7)); ctx.beginPath(); ctx.moveTo(x - ts * .45, hz); ctx.lineTo(x, hz - hh); ctx.lineTo(x + ts * .45, hz); ctx.fill(); }
+  // nurmi
+  const gr = ctx.createLinearGradient(0, hz, 0, H); gr.addColorStop(0, '#5da843'); gr.addColorStop(1, '#2f7d3a'); ctx.fillStyle = gr; ctx.fillRect(0, hz, W, H - hz);
+  const vx = W / 2 - tx * .08 + tx * .08;
+  for (let i = -6; i < 7; i++) { if (i % 2) continue; ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.beginPath(); ctx.moveTo(tx + i * 8, hz); ctx.lineTo(tx + (i + 1) * 8, hz); ctx.lineTo(W / 2 + (i + 1) * 90, H); ctx.lineTo(W / 2 + i * 90, H); ctx.fill(); }
+}
+function drawFlag() {
+  const px = W - 36, py = 150, w = G.wind;
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(px, py + 40); ctx.lineTo(px, py - 30); ctx.stroke();
+  const len = 8 + Math.abs(w) * 8, dir = w >= 0 ? -1 : 1; // lippu osoittaa tuulen suuntaan (tuuli oikealle = lippu oikealle)
+  const d2 = w >= 0 ? 1 : -1;
+  ctx.fillStyle = '#ff5b4a'; ctx.beginPath(); ctx.moveTo(px, py - 30);
+  const n = 6;
+  for (let i = 1; i <= n; i++) ctx.lineTo(px + d2 * len * i / n, py - 30 + Math.sin(G.t * 6 - i) * (2 + Math.abs(w)) * i / n);
+  for (let i = n; i >= 1; i--) ctx.lineTo(px + d2 * len * i / n, py - 14 + Math.sin(G.t * 6 - i) * (2 + Math.abs(w)) * i / n);
+  ctx.lineTo(px, py - 14); ctx.fill();
+}
+function drawTarget(tx, ty, ppm) {
+  // olkipaali
+  ctx.fillStyle = '#d6ae55'; ctx.fillRect(tx - .72 * ppm, ty - .72 * ppm, 1.44 * ppm, 1.44 * ppm);
+  ctx.strokeStyle = 'rgba(120,80,20,.35)'; ctx.lineWidth = 1;
+  for (let i = -6; i <= 6; i++) { ctx.beginPath(); ctx.moveTo(tx - .72 * ppm, ty + i * .11 * ppm); ctx.lineTo(tx + .72 * ppm, ty + i * .11 * ppm + 3); ctx.stroke(); }
+  const cols = ['#f4f4f0', '#f4f4f0', '#26262a', '#26262a', '#2d8fe0', '#2d8fe0', '#e0342f', '#e0342f', '#ffd23f', '#ffd23f'];
+  for (let s = 1; s <= 10; s++) {
+    const r = (11 - s) * RING * ppm; ctx.fillStyle = cols[s - 1]; ctx.beginPath(); ctx.arc(tx, ty, r, 0, 7); ctx.fill();
+    ctx.strokeStyle = (s === 3 || s === 4) ? '#cfcfcf' : '#333'; ctx.lineWidth = 1; ctx.stroke();
+  }
+  ctx.strokeStyle = '#333'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(tx - 4, ty); ctx.lineTo(tx + 4, ty); ctx.moveTo(tx, ty - 4); ctx.lineTo(tx, ty + 4); ctx.stroke();
+  // osumat
+  for (const h of G.hits) drawStuck(tx + h.x * ppm, ty - h.y * ppm, h.ring);
+}
+function drawStuck(x, y, ring) {
+  if (y > H + 20) return;
+  ctx.strokeStyle = '#2a2a2a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 8, y + 26); ctx.stroke();
+  ctx.fillStyle = '#e0342f'; ctx.beginPath(); ctx.moveTo(x - 8, y + 26); ctx.lineTo(x - 13, y + 36); ctx.lineTo(x - 7, y + 33); ctx.lineTo(x - 3, y + 36); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(x, y, 2.6, 0, 7); ctx.fill();
+}
+function drawBow() {
+  const cx = W / 2, top = H * .66, p = G.draw ? G.p : 0, shake = G.hold > 1.6 ? Math.sin(G.t * 60) * (G.hold - 1.6) * 2 : 0;
+  const tipY = top + 20, nockY = tipY + 8 + p * 64;
+  const sx = shake;
+  ctx.lineCap = 'round';
+  // jousi
+  ctx.strokeStyle = '#6b4423'; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(cx - 86 + sx, tipY + 22); ctx.quadraticCurveTo(cx + sx, tipY - 40 + p * 24, cx + 86 + sx, tipY + 22); ctx.stroke();
+  // jänne
+  ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx - 86 + sx, tipY + 22); ctx.lineTo(cx + sx, nockY); ctx.lineTo(cx + 86 + sx, tipY + 22); ctx.stroke();
+  if (G.state === 'aim') {
+    // nuoli
+    ctx.strokeStyle = '#2a2a2a'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(cx + sx, nockY); ctx.lineTo(cx + sx, top - 50); ctx.stroke();
+    ctx.fillStyle = '#e0342f'; ctx.beginPath(); ctx.moveTo(cx + sx - 6, nockY - 2); ctx.lineTo(cx + sx, nockY - 20); ctx.lineTo(cx + sx + 6, nockY - 2); ctx.fill();
+    ctx.fillStyle = '#888'; ctx.beginPath(); ctx.moveTo(cx + sx - 5, top - 46); ctx.lineTo(cx + sx, top - 64); ctx.lineTo(cx + sx + 5, top - 46); ctx.fill();
+  }
+  // voimapalkki
+  if (G.draw) {
+    const bw = 120; ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(cx - bw / 2, top - 84, bw, 8);
+    ctx.fillStyle = G.p < .3 ? '#ff7a59' : G.p < 1 ? '#ffd23f' : G.hold > 1.6 ? '#ff7a59' : '#7be07b'; ctx.fillRect(cx - bw / 2, top - 84, bw * G.p, 8);
+  }
+}
+function draw() {
+  const ppm = PPM(), cx = W / 2, cy = H * .38;
+  const ax = G.bx + G.sx, ay = G.by + G.sy;
+  const tx = cx - ax * ppm, ty = cy + ay * ppm;
+  drawBg(tx, ty, ppm); drawTarget(tx, ty, ppm); drawFlag();
+  // ristikko
+  const sk = G.winded > 0 ? '#ff7a59' : '#ffffff';
+  ctx.strokeStyle = sk; ctx.lineWidth = 2; ctx.globalAlpha = .95;
+  ctx.beginPath(); ctx.arc(cx, cy, 14, 0, 7); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx - 24, cy); ctx.lineTo(cx - 8, cy); ctx.moveTo(cx + 8, cy); ctx.lineTo(cx + 24, cy); ctx.moveTo(cx, cy - 24); ctx.lineTo(cx, cy - 8); ctx.moveTo(cx, cy + 8); ctx.lineTo(cx, cy + 24); ctx.stroke();
+  ctx.fillStyle = sk; ctx.beginPath(); ctx.arc(cx, cy, 2, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+  // lentävä nuoli
+  if (G.state === 'flying' && G.fly) {
+    const u = clamp(G.fly.t / .38, 0, 1), e = 1 - (1 - u) * (1 - u);
+    const x0 = W / 2, y0 = H * .72, x1 = tx + G.fly.ix * ppm, y1 = ty - G.fly.iy * ppm;
+    const x = x0 + (x1 - x0) * e, y = y0 + (y1 - y0) * e, sc = 1 - .6 * e;
+    const ang = Math.atan2(y1 - y0, x1 - x0);
+    ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.strokeStyle = '#2a2a2a'; ctx.lineWidth = 4 * sc; ctx.beginPath(); ctx.moveTo(-70 * sc, 0); ctx.lineTo(0, 0); ctx.stroke();
+    ctx.fillStyle = '#e0342f'; ctx.fillRect(-72 * sc, -5 * sc, 14 * sc, 10 * sc); ctx.fillStyle = '#888'; ctx.beginPath(); ctx.moveTo(0, -4 * sc); ctx.lineTo(12 * sc, 0); ctx.lineTo(0, 4 * sc); ctx.fill(); ctx.restore();
+  }
+  if (G.state !== 'flying') drawBow();
+  // ponnahdusteksti
+  if (G.popup) {
+    const a = clamp(G.popup.t / .4, 0, 1), up = (1.1 - G.popup.t) * 30, big = G.popup.txt.length < 3;
+    ctx.save(); ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = '900 ' + (big ? 96 : 40) + 'px "Trebuchet MS",system-ui,sans-serif';
+    ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(20,40,20,.85)'; ctx.fillStyle = G.popup.ring >= 9 ? '#ffd23f' : G.popup.ring >= 7 ? '#ff8a73' : G.popup.ring >= 1 ? '#ffffff' : '#c9d4cc';
+    ctx.strokeText(G.popup.txt, W / 2, H * .5 - up); ctx.fillText(G.popup.txt, W / 2, H * .5 - up); ctx.restore();
+  }
+  if (G.banner) {
+    ctx.save(); ctx.globalAlpha = clamp(G.banner.t / .4, 0, 1); ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(15,35,20,.72)'; const bh = G.banner.sub ? 78 : 52; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(W / 2 - 150, H * .46 - bh / 2, 300, bh, 16) : ctx.rect(W / 2 - 150, H * .46 - bh / 2, 300, bh); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = '900 26px "Trebuchet MS",system-ui,sans-serif'; ctx.fillText(G.banner.txt, W / 2, H * .46 - (G.banner.sub ? 8 : -9));
+    if (G.banner.sub) { ctx.font = '700 18px "Trebuchet MS",system-ui,sans-serif'; ctx.fillStyle = '#ffd23f'; ctx.fillText(G.banner.sub, W / 2, H * .46 + 22); }
+    ctx.restore();
+  }
+}
+function drawIdle() {
+  // taustakuva valikossa
+  const t = performance.now() / 1000;
+  G = G || {t:0, d:50, wind:1, hits:[], bx:0, by:0, sx:0, sy:0, draw:false, p:0, hold:0, state:'idle', winded:0};
+  if (G.state === 'idle') { G.t = t; G.sx = Math.sin(t * .7) * .05; G.sy = Math.cos(t * .5) * .04; draw(); }
+}
+
+/* ---------- Kierroksen loppu ---------- */
+function finish() {
+  G.over = true; G.state = 'done';
+  const li = G.li, sc = G.score, th = LV[li].th;
+  const stars = sc >= th[2] ? 3 : sc >= th[1] ? 2 : sc >= th[0] ? 1 : 0;
+  const prevBest = save.best[li + 1] || 0, prevStars = save.stars[li + 1] || 0;
+  const newBest = sc > prevBest && prevBest > 0;
+  if (sc > prevBest) save.best[li + 1] = sc;
+  if (stars > prevStars) save.stars[li + 1] = stars;
+  persist();
+  $('rTitle').textContent = tr(UI['r' + stars]);
+  $('rScore').textContent = sc + ' / 150';
+  $('rStars').innerHTML = '★'.repeat(stars) + '<span class="off">' + '★'.repeat(3 - stars) + '</span>';
+  let msg = stars === 0 ? tr(UI.m0) : '';
+  if (stars >= 1 && prevStars === 0 && li < LV.length - 1) msg = tr(UI.mUnlock) + ' ' + LV[li + 1].n[LANGS.indexOf(lang)] + ' (' + LV[li + 1].d + ' m)';
+  else if (newBest) msg = tr(UI.mBest);
+  else if (stars > 0) msg = tr(UI.best) + ': ' + save.best[li + 1];
+  $('rMsg').textContent = msg;
+  $('nick').value = save.nick || ''; $('nick').disabled = sc === 0; $('bSave').disabled = sc === 0; $('saveRow').style.display = sc > 0 ? 'flex' : 'none';
+  myEntry = null; renderTop($('topR'));
+  $('bNext').hidden = !(stars >= 1 && li < LV.length - 1);
+  $('bNext').onclick = () => newRound(li + 1);
+  $('bAgain').onclick = () => newRound(li);
+  setTimeout(() => { if (G && G.over) { $('result').hidden = false; if (stars >= 2) { tone(523, .2, 'triangle', .1); tone(659, .2, 'triangle', .1, null, .12); tone(784, .3, 'triangle', .1, null, .24); } } }, 700);
+  G.finalScore = sc;
+}
+$('bSave').onclick = () => {
+  const n = $('nick').value.toUpperCase().replace(/[^A-ZÅÄÖ0-9]/g, '').slice(0, 3);
+  if (n.length < 3) { $('nick').focus(); return; }
+  save.nick = n; myEntry = {n, s:G.finalScore, d:G.d};
+  save.top.push(myEntry); save.top.sort((a, b) => b.s - a.s); save.top = save.top.slice(0, 20);
+  if (!save.top.includes(myEntry)) myEntry = null;
+  persist(); renderTop($('topR')); renderTop($('topM')); $('saveRow').style.display = 'none';
+};
+
+/* ---------- Valikko ---------- */
+function renderLevels() {
+  const box = $('levels'); box.innerHTML = '';
+  LV.forEach((l, i) => {
+    const open = unlocked(i), st = save.stars[i + 1] || 0, best = save.best[i + 1];
+    const b = document.createElement('button'); b.className = 'lv' + (open ? '' : ' lock');
+    b.innerHTML = '<div class="d">' + l.d + ' m</div><div class="tx"><b>' + (open ? '' : '🔒 ') + tr(l.n) + '</b><span>' + tr(l.sub) + (best ? ' · ' + tr(UI.best) + ' ' + best : '') + '</span></div><div class="st">' + '★'.repeat(st) + '<span class="off">' + '★'.repeat(3 - st) + '</span></div>';
+    b.onclick = () => { if (!open) { tone(150, .25, 'sine', .08, 80); b.querySelector('span').textContent = tr(UI.mLocked); return; } ac(); newRound(i); };
+    box.appendChild(b);
+  });
+}
+function toMenu() { if (G) { G.over = true; G.state = 'idle'; } G = null; renderLevels(); renderTop($('topM')); $('result').hidden = true; $('menu').hidden = false; updateHud(); }
+$('menuBtn').onclick = toMenu; $('bMenu').onclick = toMenu;
+$('lang').onclick = () => { lang = LANGS[(LANGS.indexOf(lang) + 1) % 3]; persist(); applyLang(); };
+
+/* ---------- Syötteet ---------- */
+let aimPtr = null, lastX = 0, lastY = 0;
+cv.addEventListener('pointerdown', e => { e.preventDefault(); aimPtr = e.pointerId; lastX = e.clientX; lastY = e.clientY; try { cv.setPointerCapture(e.pointerId); } catch(_) {} });
+cv.addEventListener('pointermove', e => {
+  if (e.pointerId !== aimPtr || !G || G.state === 'idle') return;
+  const ppm = PPM(), dx = e.clientX - lastX, dy = e.clientY - lastY; lastX = e.clientX; lastY = e.clientY;
+  if (G.state === 'aim' || G.state === 'between') { G.bx += dx / ppm * .6; G.by -= dy / ppm * .6; }
+});
+const endAim = e => { if (e.pointerId === aimPtr) aimPtr = null; };
+cv.addEventListener('pointerup', endAim); cv.addEventListener('pointercancel', endAim);
+function hold(btn, down, up) {
+  btn.addEventListener('pointerdown', e => { e.preventDefault(); try { btn.setPointerCapture(e.pointerId); } catch(_) {} down(); });
+  const u = e => { e.preventDefault(); up(); };
+  btn.addEventListener('pointerup', u); btn.addEventListener('pointercancel', u); btn.addEventListener('lostpointercapture', up);
+}
+hold($('bShoot'), startDraw, release);
+hold($('bBreath'), () => { breathHeld = true; $('bBreath').classList.add('on'); }, () => { breathHeld = false; $('bBreath').classList.remove('on'); });
+addEventListener('keydown', e => {
+  if (e.target && e.target.tagName === 'INPUT') { if (e.key === 'Enter') $('bSave').click(); return; }
+  if (e.key === 'ArrowLeft') keys.left = true; if (e.key === 'ArrowRight') keys.right = true; if (e.key === 'ArrowUp') keys.up = true; if (e.key === 'ArrowDown') keys.down = true;
+  if (e.key === ' ' && !e.repeat) { e.preventDefault(); startDraw(); }
+  if ((e.key === 'Shift' || e.key === 'b' || e.key === 'B') && !e.repeat) { breathHeld = true; $('bBreath').classList.add('on'); }
+});
+addEventListener('keyup', e => {
+  if (e.key === 'ArrowLeft') keys.left = false; if (e.key === 'ArrowRight') keys.right = false; if (e.key === 'ArrowUp') keys.up = false; if (e.key === 'ArrowDown') keys.down = false;
+  if (e.key === ' ') release();
+  if (e.key === 'Shift' || e.key === 'b' || e.key === 'B') { breathHeld = false; $('bBreath').classList.remove('on'); }
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden && G && G.draw) { G.draw = false; G.p = 0; $('bShoot').classList.remove('on'); } });
+
+function resize() {
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  W = Math.min(innerWidth, 520); H = innerHeight;
+  gameEl.style.width = W + 'px'; gameEl.style.height = H + 'px';
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+addEventListener('resize', resize);
+
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (G && G.state !== 'idle') { if (!G.over || G.state !== 'done') update(dt); else G.t += dt; draw(); }
+  else drawIdle();
+  requestAnimationFrame(loop);
+}
+resize(); applyLang(); G = null; requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
