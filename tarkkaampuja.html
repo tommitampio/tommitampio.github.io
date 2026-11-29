@@ -2046,9 +2046,10 @@ function toggleGod(){SAVE.god=!SAVE.god;
   if(SAVE.god){SAVE.pts=Math.max(SAVE.pts,100000);for(const u of UPG)if(u.max)SAVE.up[u.k]=u.max;SAVE.goldOn=true;SAVE.semi=1;SAVE.heavy=1;SAVE.sup=1;SAVE.therm=1;SAVE.mg=5;SAVE.rkt=3;SAVE.p2=1;}
   saveSave();applySkin();refreshShopBtn();renderCards();setUI();initAudio();snd.god(SAVE.god);
   toast(SAVE.god?'⚡ JUMAL-MOODI PÄÄLLÄ ⚡<br><small>Kaikki varusteet, 100 000 p, Osa 2 auki ja kuolemattomuus</small>':'Jumal-moodi pois päältä<br><small>Varusteet ja rahat jäävät sinulle</small>',3400);}
-$('tSfx').addEventListener('pointerdown',()=>{const now=Date.now();if(!godTaps.length||now-godTaps[godTaps.length-1]>2500){godTaps=[];sfx0=SET.sfx;}godTaps.push(now);
-  const n=godTaps.length;if(n>=12&&n<20)toast((SAVE.god?'Jumal-moodin poistoon':'Jumal-moodiin')+' vielä '+(20-n)+' napautusta',900);
-  if(n>=20){godTaps=[];const s0=sfx0;setTimeout(()=>{SET.sfx=s0;saveSet();setUI();applySfx();toggleGod();},420);}});
+let mus0=null;const godTap=()=>{const now=Date.now();if(!godTaps.length||now-godTaps[godTaps.length-1]>2500){godTaps=[];sfx0=SET.sfx;mus0=SET.music;}godTaps.push(now);
+  const n=godTaps.length;if(n>=8&&n<20)toast((SAVE.god?'Jumal-moodin poistoon':'Jumal-moodiin')+' vielä '+(20-n)+' napautusta',900);
+  if(n>=20){godTaps=[];const s0=sfx0,m0=mus0;setTimeout(()=>{SET.sfx=s0;SET.music=m0;saveSet();setUI();applySfx();toggleGod();},420);}};
+[$('tSfx').parentNode,$('tMusic').parentNode].forEach(r=>r.addEventListener('pointerdown',godTap));
 
 /* ---------- omaisuus: voittorahoilla vene, jahti, huvila ja oma saari ---------- */
 const OWN=[
