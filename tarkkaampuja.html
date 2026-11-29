@@ -27,8 +27,13 @@ canvas{display:block;position:fixed;inset:0;touch-action:none}
 #ammoBox{position:absolute;left:14px;bottom:18px;padding:8px 10px 9px;border-radius:9px;background:linear-gradient(#585c61,#2a2c30);border:2px solid rgba(255,255,255,.22);box-shadow:0 3px 10px rgba(0,0,0,.6);display:flex;gap:4px;align-items:flex-end}
 #ammoBox i{display:block;width:9px;height:30px;border-radius:50% 50% 2px 2px/30% 30% 2px 2px;background:linear-gradient(90deg,#9a9a9a,#fff 45%,#b9b9b9);box-shadow:inset 0 -6px 0 #b08d3c;transition:opacity .15s}
 #ammoBox i.s{opacity:.15}
+#ammoBox b{font-size:26px;line-height:30px;padding:0 10px;color:#ffd84a}
+#obj{white-space:pre-line}
+#btnMG{right:26px;bottom:126px;width:62px;height:62px;box-sizing:border-box;background:linear-gradient(#7a2a1a,#3a120a);border:2px solid #ff8a1e;font-size:15px;flex-direction:column;box-shadow:0 3px 10px rgba(0,0,0,.6);color:#fff}
+#btnMG span{font-size:11px;color:#ffd84a}
+#btnMG.act{background:linear-gradient(#ff8a1e,#c0501a)}
 #msg{position:absolute;left:0;right:0;top:22%;text-align:center;font-size:28px;font-weight:800;text-transform:uppercase;text-shadow:0 2px 6px #000;opacity:0;transition:opacity .25s;padding:0 20px}
-#sub{position:absolute;left:0;right:0;top:62%;text-align:center;font-size:20px;font-weight:700;color:#ffd84a;text-shadow:0 2px 4px #000;opacity:0;transition:opacity .2s}
+#sub{position:absolute;left:70px;right:70px;top:62%;text-align:center;font-size:20px;font-weight:700;color:#ffd84a;text-shadow:0 2px 4px #000;opacity:0;transition:opacity .2s}
 #reloadTxt{position:absolute;left:0;right:0;bottom:120px;text-align:center;font-size:16px;font-weight:700;color:#ffcf6a;text-shadow:0 1px 3px #000;text-transform:uppercase}
 #cross{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px}
 #cross:before,#cross:after{content:"";position:absolute;background:rgba(255,255,255,.85);box-shadow:0 0 2px #000}
@@ -74,7 +79,8 @@ body.bc #hud,body.bc .btn,body.bc #zoomBar,body.bc #btnReload,body.bc #hint,body
 #btnReload{position:fixed;z-index:6;right:18px;top:44%;padding:8px 18px;border-radius:7px;background:linear-gradient(#5d6065,#2b2d31);border:1px solid rgba(255,255,255,.42);font-size:18px;font-weight:700;letter-spacing:.5px;box-shadow:0 3px 10px rgba(0,0,0,.6);cursor:pointer;touch-action:none}
 #hint{position:fixed;left:90px;bottom:30px;z-index:6;font-size:13px;max-width:40vw;text-shadow:0 1px 3px #000;font-weight:600;opacity:.9;pointer-events:none;transition:opacity .6s}
 /* valikot */
-.ov{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(5,8,14,.78);text-align:center;padding:20px;box-sizing:border-box;overflow:auto}
+.ov{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;justify-content:safe center;background:rgba(5,8,14,.78);text-align:center;padding:20px;box-sizing:border-box;overflow:auto}
+@media (max-height:460px){.card{padding:7px 12px;margin:4px 0}.ov h1{font-size:30px}.ov .tag{margin-bottom:8px}}
 .ov h1{margin:0 0 4px;font-size:38px;letter-spacing:2px;text-transform:uppercase;color:#ff8a1e;font-weight:700}
 .ov .tag{opacity:.75;margin-bottom:16px;font-size:14px}
 .card{width:min(420px,92vw);text-align:left;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:12px 14px;margin:6px 0;cursor:pointer;display:flex;gap:12px;align-items:center;touch-action:manipulation}
@@ -149,17 +155,18 @@ body.bc #hud,body.bc .btn,body.bc #zoomBar,body.bc #btnReload,body.bc #hint,body
 <div id="zoomBar" class="hidden cf"><div id="zLvl">1x</div><div id="zTrack"><div id="zKnob">ZOOM<i>▲<br>▼</i></div></div></div>
 <div id="btnZoom" class="btn hidden cf">🔭<span>KIIKARI</span></div>
 <div id="btnReload" class="hidden cf">LATAA</div>
+<div id="btnMG" class="btn hidden cf">KK<span id="mgN"></span></div>
 <div id="btnFire" class="btn hidden" title="Ammu"><svg viewBox="-24 -24 48 48"><circle r="13" fill="none" stroke="#fff" stroke-width="2.6"/><path d="M0-22V-7M0 7V22M-22 0H-7M7 0H22" stroke="#fff" stroke-width="2.6"/><circle r="2.3" fill="#ff3b2b"/></svg></div>
 <div id="hint" class="hidden">Pyyhkäise ruutua kääntääksesi katsetta. Vedä vasemman reunan ZOOM-liukua ylös, niin tähtäin suurenee.</div>
 
 <div id="menu" class="ov">
   <h1 class="cf">Tarkka-ampuja</h1>
-  <div class="tag">Kolme tehtävää – valitse yksi</div>
+  <div class="tag">Neljä tehtävää – valitse yksi</div>
   <div id="musHint">🎵 Napauta ruutua, niin musiikki alkaa</div>
   <div id="cards"></div>
   <div><button id="bShop">🔧 Asepaja</button><button id="bSet" class="alt">⚙ Asetukset</button></div>
   <div id="load">Ladataan 3D-moottoria…</div>
-  <div class="howto">Pyyhkäise ruutua kääntääksesi katsetta. Vedä vasemman reunan ZOOM-liukua ylös, niin kiikari suurentaa (tai paina 🔭). Valkoinen nappi ampuu. Ammu punaisia tynnyreitä – ne räjähtävät ja vievät lähellä olevat viholliset mukanaan. Viimeinen laukaus näytetään luotikameralla.</div>
+  <div class="howto">Pyyhkäise ruutua kääntääksesi katsetta. Vedä vasemman reunan ZOOM-liukua ylös, niin kiikari suurentaa (tai paina 🔭). Valkoinen nappi ampuu. Ammu punaisia tynnyreitä – ne räjähtävät ja vievät lähellä olevat viholliset mukanaan. Viimeinen laukaus näytetään luotikameralla. Konekivääri (KK) ostetaan Asepajasta.</div>
 </div>
 <div id="pause" class="ov hidden cf">
   <h1>Tauko</h1>
@@ -175,9 +182,8 @@ body.bc #hud,body.bc .btn,body.bc #zoomBar,body.bc #btnReload,body.bc #hint,body
 </div>
 <div id="shop" class="ov hidden cf">
   <h1>Asepaja</h1>
-  <div class="shopw">Tililläsi 💰 <span id="shopPts">0</span> p</div>
+  <div class="shopw">Tililläsi 💰 <span id="shopPts">0</span> p <small style="opacity:.6;font-weight:400;font-size:13px">· pisteitä saa kaadetuista vihollisista</small></div>
   <div id="shopList"></div>
-  <div class="howto" style="margin-top:4px">Pisteitä saa jokaisesta kaadetusta vihollisesta ja suoritetusta tehtävästä.</div>
   <div style="margin-top:8px"><button id="bShopDone">Valmis</button></div>
 </div>
 <audio id="bgm" src="tarkka-ampuja-musiikki.mp3" loop preload="auto"></audio>
@@ -203,6 +209,7 @@ const MISSIONS=[
   {id:'city', n:'1', icon:'🏙️', name:'Katon reuna', tgt:'Saattue', desc:'Pysäytä kaupungin läpi kulkeva armeijan saattue.'},
   {id:'field',n:'2', icon:'🌾', name:'Mättään takana', tgt:'Panssarivaunu', desc:'Tuhoa panssarivaunu ja sen vartijat.'},
   {id:'snow', n:'3', icon:'🏔️', name:'Lumivuori', tgt:'Polttoainevarikko', desc:'Räjäytä polttoainevarikko laaksossa.'},
+  {id:'guard',n:'4', icon:'🕴️', name:'Henkivartija', tgt:'Terroristit', desc:'Suojele puhujaa: tunnista terroristit väkijoukosta (salkku, puhelin korvalla, pommivyö).'},
 ];
 
 /* ---------- valikko ---------- */
@@ -221,10 +228,10 @@ function loadThree(cb){
 /* ---------- ääni: syntetisoidut laukaukset, kaiku, etäisyysviive ja taustaäänet ---------- */
 let ac=null;const AU={};
 const SET={music:true,sfx:true};try{Object.assign(SET,JSON.parse(localStorage.getItem('ta_set')||'{}'));}catch(e){}
-const SAVE={pts:0,up:{},goldOn:false};try{const s=JSON.parse(localStorage.getItem('ta_save')||'{}');Object.assign(SAVE,s);SAVE.up=Object.assign({},s.up||{});}catch(e){}
+const SAVE={pts:0,up:{},goldOn:false,semi:0,wpn:'bolt',mg:0};try{const s=JSON.parse(localStorage.getItem('ta_save')||'{}');Object.assign(SAVE,s);SAVE.up=Object.assign({},s.up||{});}catch(e){}
 function saveSave(){try{localStorage.setItem('ta_save',JSON.stringify(SAVE));}catch(e){}}
 const RELT=[1.8,1.5,1.2,0.9],CYCT=[0.75,0.65,0.55,0.45],STAB=[1,0.7,0.45,0.25],ARM=[1,0.8,0.65,0.5];
-const lvl=k=>SAVE.up[k]||0,maxZ=()=>8+2*lvl('zoom'),magSize=()=>5+lvl('mag'),relT=()=>RELT[lvl('rel')],cycT=()=>CYCT[lvl('rel')],stabK=()=>STAB[lvl('stab')],armK=()=>ARM[lvl('armor')];
+const lvl=k=>SAVE.up[k]||0,isSemi=()=>!!SAVE.semi&&SAVE.wpn==='semi',maxZ=()=>8+2*lvl('zoom'),magSize=()=>(isSemi()?10:5)+lvl('mag'),relT=()=>RELT[lvl('rel')]*(isSemi()?1.15:1),cycT=()=>isSemi()?0.22:CYCT[lvl('rel')],stabK=()=>STAB[lvl('stab')]*(isSemi()?1.15:1)*(M&&M.mg>0?1.3:1),armK=()=>ARM[lvl('armor')];
 function saveSet(){try{localStorage.setItem('ta_set',JSON.stringify(SET));}catch(e){}}
 function initAudio(){try{if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();aInit();}if(ac.state==='suspended')ac.resume();}catch(e){}}
 function aInit(){
@@ -275,6 +282,8 @@ const snd={
   // lukko: ylös, taakse (hylsy lentää), eteen, alas – ajoitettu kiväärin liikkeeseen
   bolt(k){if(!ac)return;k=k||1;const t=ac.currentTime,d=chan(t,0.3,1.5,0.1);metal(d,t+0.12*k,3000,0.3);slideS(d,t+0.16*k,0.16*k,0.09);metal(d,t+0.33*k,2300,0.4);slideS(d,t+0.36*k,0.15*k,0.08);metal(d,t+0.52*k,2700,0.42);metal(d,t+0.66*k,1900,0.5);},
   mag(k){if(!ac)return;k=k||1;const t=ac.currentTime,d=chan(t,0.25,1.5,0.1);metal(d,t,1900,0.35);slideS(d,t+0.04*k,0.14*k,0.12);metal(d,t+0.55*k,1500,0.55);metal(d,t+0.6*k,2500,0.3);slideS(d,t+0.95*k,0.14*k,0.08);metal(d,t+1.1*k,2300,0.4);metal(d,t+1.22*k,1900,0.45);},
+  mg(){if(!ac)return;const t=ac.currentTime;gunshot(t,{vol:0.55,pan:0,lp:12000,wet:0.35,big:false});metal(chan(t,0.3,0.6,0),t+0.03,2600,0.12);},
+  semi(){if(!ac)return;const t=ac.currentTime,d=chan(t,0.3,1.4,0.1);metal(d,t+0.05,2900,0.35);metal(d,t+0.12,2300,0.3);},
   buy(){if(!ac)return;const t=ac.currentTime,d=chan(t,0,1,0.25);metal(d,t,2600,0.35);metal(d,t+0.07,3200,0.3);osc(d,t+0.12,1760,1760,0.5,0.12,'triangle');osc(d,t+0.2,2640,2640,0.7,0.1,'triangle');},
   // räjähdys kuuluu valoa myöhemmin (äänen nopeus 343 m/s)
   boom(v,pos){if(!ac)return;const d=pos?pos.distanceTo(camera.position):40,dl=Math.min(0.6,d/343),t=ac.currentTime+dl,k=clamp(v,0.2,1.2),inp=chan(t,panOf(pos),1,0.85);
@@ -305,7 +314,8 @@ const snd={
     const loop=(buf,type,f,q,gain,lfoF,lfoD)=>{const s=ac.createBufferSource();s.buffer=buf;s.loop=true;const fl=ac.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q;const g=ac.createGain();g.gain.value=gain;
       s.connect(fl);fl.connect(g);g.connect(G);s.start(t,Math.random());nodes.push(s);
       if(lfoF){const o=ac.createOscillator();o.frequency.value=lfoF;const og=ac.createGain();og.gain.value=lfoD;o.connect(og);og.connect(fl.frequency);o.start(t);nodes.push(o);}};
-    if(id==='city'){loop(AU.brown,'lowpass',160,0.5,0.035,0,0);loop(AU.noise,'bandpass',450,0.5,0.008,0.06,180);}
+    if(id==='guard')loop(AU.noise,'bandpass',650,1.4,0.012,0.35,260);
+    if(id==='city'||id==='guard'){loop(AU.brown,'lowpass',160,0.5,0.035,0,0);loop(AU.noise,'bandpass',450,0.5,0.008,0.06,180);}
     else if(id==='field'){loop(AU.noise,'bandpass',380,0.6,0.012,0.08,160);}
     else{loop(AU.noise,'bandpass',620,2.8,0.022,0.05,260);loop(AU.brown,'lowpass',200,0.5,0.03,0,0);}
     AU.amb={G,nodes};},
@@ -318,7 +328,7 @@ window.__aud={async render(name,args,dur,mission){const real=ac,saved=Object.ass
   return [Array.from(buf.getChannelData(0)),Array.from(buf.getChannelData(1))];}};
 
 /* ---------- peli ---------- */
-let T,renderer,scene,camera,rScene,rCam,rifle,bolt,flashSpr,ray,tex={},matC={},vC,vT,vL,zLast=6;
+let T,renderer,scene,camera,rScene,rCam,rifle,bolt,flashSpr,ray,tex={},matC={},vC,vT,vL,vA,vB,zLast=6;
 let M=null,yaw=0,pitch=0,baseFov=60,lastT=performance.now(),time=0;
 const v3=()=>new T.Vector3();
 
@@ -359,7 +369,7 @@ function makeTextures(){
 
 function initThree(){
   T=window.THREE;
-  vC=new T.Vector3();vT=new T.Vector3();vL=new T.Vector3();
+  vC=new T.Vector3();vT=new T.Vector3();vL=new T.Vector3();vA=new T.Vector3();vB=new T.Vector3();
   renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
   renderer.setSize(innerWidth,innerHeight);
@@ -498,14 +508,14 @@ function makeSoldier(x,z,o){
   s.body=new T.Group();s.body.position.y=0.02;s.hip.add(s.body);const B=s.body;
   P(new T.CylinderGeometry(0.185,0.17,0.2,10),cm,0,0.02,0,'body',B,true).scale.z=0.72;
   P(new T.CylinderGeometry(0.19,0.19,0.05,10),0x2a2218,0,0.12,0,'body',B).scale.z=0.74;
-  P(new T.LatheGeometry(TORSO.map(p=>new T.Vector2(p[0],p[1])),12),cm,0,0,0,'body',B,true).scale.z=0.62;
+  s.bm=P(new T.LatheGeometry(TORSO.map(p=>new T.Vector2(p[0],p[1])),12),cm,0,0,0,'body',B,true);s.bm.scale.z=0.62;
   P(new T.CylinderGeometry(0.242,0.21,0.34,10),vest,0,0.36,0,'body',B,true).scale.z=0.7;
   P(new T.BoxGeometry(0.28,0.1,0.05),shade(vest,-14),0,0.28,0.162,'body',B);
   P(new T.BoxGeometry(0.3,0.34,0.14),o.pack||(snow?0xaab2b8:0x3d3a2c),0,0.4,-0.2,'body',B);
   // pää ja kasvot
   s.head=new T.Group();s.head.position.y=0.62;B.add(s.head);const Hd=s.head;
   P(new T.CylinderGeometry(0.05,0.058,0.11,8),skin,0,0.05,0,'body',Hd);
-  P(new T.SphereGeometry(0.118,14,12),skin,0,0.18,0.005,'head',Hd,true).scale.set(0.9,1.06,1);
+  s.hm=P(new T.SphereGeometry(0.118,14,12),skin,0,0.18,0.005,'head',Hd,true);s.hm.scale.set(0.9,1.06,1);
   P(new T.SphereGeometry(0.082,10,8),Math.random()<0.25?hair:skin,0,0.118,0.032,'head',Hd).scale.set(0.95,0.74,1);
   for(const sx of [-1,1]){
     P(new T.BoxGeometry(0.03,0.014,0.012),0x1a1714,sx*0.04,0.19,0.115,'head',Hd);
@@ -539,6 +549,106 @@ function makeSoldier(x,z,o){
   Object.assign(s,o.extra||{});
   M.soldiers.push(s);return s;
 }
+/* ---------- siviilit, puhuja ja terroristit (Henkivartija-tehtävä) ---------- */
+const SHIRT=[0xc0392b,0x2e86c1,0xf4d03f,0x27ae60,0xecf0f1,0x8e44ad,0xe67e22,0x34495e,0xd5d8dc,0x7f8c8d,0x16a085,0xa04000];
+const PANTS=[0x2c3e50,0x34495e,0x1b2631,0x5d6d7e,0x7d6608,0x283747,0x4a3c2a];
+let PHONEM=null;
+function makePerson(x,z,o){
+  const s={alive:true,civ:o.kind!=='terror',kind:o.kind,prop:o.prop||null,mode:o.mode||'wander',ph:rnd(0,6),ph0:rnd(0,6),wait:rnd(0,4),fall:0,fallDir:1,crouch:0,v:0,lookT:0,lookTo:0,rec:0,pause:0,roll:rnd(-0.3,0.3),moving:0,noArrow:true,baseY:o.baseY||0};
+  const suit=o.kind==='vip'?0x1f2a44:o.kind==='guard'?0x16181b:null;
+  const shirt=suit?0xf2f2f2:pick(SHIRT),pants=suit||pick(PANTS),skin=pick(SKIN),hair=pick(HAIR),shoe=suit?0x0e0e0e:pick([0x1d1a16,0x3a2a1a,0xe8e8e8,0x2a2a2a]);
+  const top=suit||(Math.random()<0.4?pick([0x3b3b3b,0x5a4632,0x2c3e50,0x6e2c00,0x1b4f72]):shirt);
+  const g=new T.Group();g.rotation.order='YXZ';s.g=g;
+  const P=(geo,m,px,py,pz,part,parent,sh)=>{const me=new T.Mesh(geo,typeof m==='number'?mat(m):m);me.position.set(px,py,pz);me.castShadow=!!sh;me.userData=s.civ?{civ:s,part}:{sol:s,part};parent.add(me);M.hitList.push(me);return me;};
+  const UP=new T.Vector3(0,1,0);
+  const limb=(parent,a,b,r1,r2,m,sh)=>{const d=new T.Vector3(b[0]-a[0],b[1]-a[1],b[2]-a[2]),len=d.length();
+    const me=P(new T.CylinderGeometry(r2,r1,len,7),m,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,'body',parent,sh);me.quaternion.setFromUnitVectors(UP,d.normalize());return me;};
+  s.hip=new T.Group();s.hip.position.y=0.92;g.add(s.hip);s.legs=[];s.knees=[];
+  for(const sx of [-1,1]){const L=new T.Group();L.position.x=sx*0.1;s.hip.add(L);
+    P(new T.CylinderGeometry(0.092,0.074,0.46,7),pants,0,-0.23,0,'body',L,true);
+    const K=new T.Group();K.position.y=-0.46;L.add(K);
+    P(new T.CylinderGeometry(0.07,0.056,0.38,7),pants,0,-0.19,0,'body',K,true);
+    P(new T.BoxGeometry(0.11,0.08,0.25),shoe,0,-0.42,0.04,'body',K);
+    s.legs.push(L);s.knees.push(K);}
+  s.body=new T.Group();s.body.position.y=0.02;s.hip.add(s.body);const B=s.body;
+  P(new T.CylinderGeometry(0.175,0.165,0.2,9),pants,0,0.02,0,'body',B).scale.z=0.72;
+  s.bm=P(new T.LatheGeometry(TORSO.map(p=>new T.Vector2(p[0]*0.95,p[1])),10),top,0,0,0,'body',B,true);s.bm.scale.z=0.6;
+  if(top!==shirt){P(new T.BoxGeometry(0.13,0.36,0.02),shirt,0,0.4,0.128,'body',B);if(suit)P(new T.BoxGeometry(0.04,0.3,0.015),o.kind==='vip'?0xb3001b:0x0b0b0b,0,0.41,0.14,'body',B);}
+  // pää
+  s.head=new T.Group();s.head.position.y=0.62;B.add(s.head);const Hd=s.head;
+  P(new T.CylinderGeometry(0.048,0.055,0.11,7),skin,0,0.05,0,'body',Hd);
+  s.hm=P(new T.SphereGeometry(0.115,12,10),skin,0,0.18,0.005,'head',Hd,true);s.hm.scale.set(0.9,1.06,1);
+  P(new T.SphereGeometry(0.08,9,7),Math.random()<0.2&&!suit?hair:skin,0,0.118,0.03,'head',Hd).scale.set(0.95,0.74,1);
+  if(o.kind==='guard')P(new T.BoxGeometry(0.11,0.03,0.02),0x050505,0,0.19,0.115,'head',Hd);
+  else for(const sx of [-1,1])P(new T.BoxGeometry(0.03,0.014,0.012),0x1a1714,sx*0.04,0.19,0.113,'head',Hd);
+  P(new T.BoxGeometry(0.022,0.042,0.034),shade(skin,-8),0,0.167,0.124,'head',Hd);
+  if(Math.random()<0.2&&!suit){P(new T.CylinderGeometry(0.12,0.117,0.08,10),pick([0x2a2d33,0xb03a2e,0x1f4f8f,0xd8d0c0]),0,0.27,0,'head',Hd,true);P(new T.BoxGeometry(0.16,0.014,0.09),0x15160f,0,0.24,0.11,'head',Hd);}
+  else{const hm=P(new T.SphereGeometry(0.121,10,7,0,TAU,0,Math.PI*0.42),hair,0,0.18,-0.004,'head',Hd);hm.scale.set(0.92,1.02,1.03);hm.rotation.x=-0.35;}
+  // kädet olkapäästä kääntyvinä ryhminä (heiluvat kävellessä)
+  s.arms=[];
+  for(const sx of [-1,1]){const A=new T.Group();A.position.set(sx*0.21,0.56,0);B.add(A);s.arms.push(A);
+    P(new T.SphereGeometry(0.06,7,5),top,0,0,0,'body',A);
+    if(sx<0&&s.prop==='phone'){const E=[-0.024*sx*-1,0.083,0.256],Hh=[0.085,0.22,0.05];
+      limb(A,[0,0,0],E,0.054,0.046,top);limb(A,E,Hh,0.046,0.036,top);P(new T.SphereGeometry(0.04,7,5),skin,Hh[0],Hh[1],Hh[2],'body',A);
+      if(!PHONEM)PHONEM=new T.MeshLambertMaterial({color:0x111111,emissive:0x5f8fd8});
+      P(new T.BoxGeometry(0.028,0.13,0.065),PHONEM,0.1,0.24,0.035,'body',A);s.static=true;}
+    else{const E=[sx*0.03,-0.27,-0.02],W=[sx*0.02,-0.52,0.04];
+      limb(A,[0,0,0],E,0.054,0.046,top);limb(A,E,W,0.046,0.036,top);P(new T.SphereGeometry(0.04,7,5),skin,sx*0.02,-0.56,0.05,'body',A);
+      if(sx<0&&s.prop==='case'){P(new T.BoxGeometry(0.1,0.29,0.38),0x3b2414,sx*0.02,-0.74,0.04,'body',A);P(new T.BoxGeometry(0.02,0.03,0.12),0x1a1008,sx*0.02,-0.585,0.04,'body',A);s.heavy=true;}
+      if(sx>0&&s.prop==='bag'){P(new T.BoxGeometry(0.15,0.32,0.3),pick([0xf2efe6,0xe8c35a,0xd94a3a,0x8fc0e8]),sx*0.02,-0.74,0.05,'body',A);}}}
+  // pommivyö vyötäröllä: punaiset putket, johdot ja laukaisin
+  if(s.prop==='vest'){P(new T.CylinderGeometry(0.205,0.205,0.06,12),0x161616,0,0.14,0,'body',B).scale.z=0.74;
+    for(let i=0;i<7;i++){const a=i/7*TAU+0.2;P(new T.CylinderGeometry(0.042,0.042,0.2,8),0xb3201a,Math.sin(a)*0.2,0.2,Math.cos(a)*0.2*0.76,'body',B);}
+    P(new T.BoxGeometry(0.09,0.06,0.04),0xe8c020,0,0.25,0.175,'body',B);P(new T.BoxGeometry(0.3,0.012,0.012),0xd9d93a,0,0.3,0.165,'body',B);}
+  if(o.kind==='vip'||o.kind==='guard')g.scale.set(1.02,1.02,1.02);else{const k=rnd(0.93,1.06);g.scale.set(k,rnd(0.92,1.05),k);}
+  g.position.set(x,H(x,z)+s.baseY,z);if(o.ry!=null)g.rotation.y=o.ry;scene.add(g);
+  const ar=new T.Sprite(new T.SpriteMaterial({map:tex.arrow,sizeAttenuation:false,depthTest:false,fog:false,transparent:true}));ar.visible=false;scene.add(ar);s.arrow=ar;
+  (s.civ?M.civs:M.soldiers).push(s);return s;}
+/* henkilöiden liike: vaeltelu, puhujaa kohti hiipiminen, pako ja suojautuminen */
+function updPerson(s,dt){
+  const g=s.g.position,G=M.guard;s.moving=0;
+  if(s.kind==='terror'&&s.mode==='wander'&&(M.alert||M.time>s.goT))s.mode='approach';
+  if(s.mode==='wander'){
+    if(s.wait>0){s.wait-=dt;if(s.faceStage&&G)turnTo(s,Math.atan2(G.vip.g.position.x-g.x,G.vip.g.position.z-g.z),2,dt);}
+    else{if(!s.dst)s.dst=G.pt();if(moveTo(s,s.dst[0],s.dst[1],s.spd||1.15,dt)){s.dst=null;s.wait=rnd(2,6);s.faceStage=Math.random()<0.7;s.lookT=0;}}}
+  else if(s.mode==='approach'){const vp=G.vip.g.position,d=Math.hypot(vp.x-g.x,vp.z-g.z);
+    if(d<2.6&&M.state==='play'){detonate(s);return;}moveTo(s,vp.x,vp.z,M.alert?2.2:1.35,dt);}
+  else if(s.mode==='flee'){if(!s.dst)s.dst=G.flee(s);if(moveTo(s,s.dst[0],s.dst[1],s.spd2||3.6,dt)){s.mode='cower';s.dst=null;}}
+  else if(s.mode==='idle'){if(s.faceTo!=null)turnTo(s,s.faceTo,2,dt);}
+  if(!s.moving)s.v=Math.max(0,s.v-dt*6);
+}
+function panic(){const G=M.guard;if(!G)return;
+  for(const c of M.civs)if(c.alive){if(c.kind==='vip')c.mode='cower';else if(c.kind!=='guard'){c.mode='flee';c.dst=null;c.spd2=rnd(3.2,4.2);}}
+  for(const s of M.soldiers)if(s.alive)s.mode='approach';}
+/* terroristi ehti puhujan luo */
+function detonate(s){const p=s.g.position.clone();s.alive=false;s.g.visible=false;M.boomed=true;
+  explode(p.clone().setY(p.y+1),9,3,true);
+  const m0=M;setTimeout(()=>{if(M===m0&&M.state==='play')endMission(false,'Terroristi pääsi puhujan luo');},1300);}
+/* osuma sivulliseen tai suojeltavaan */
+function civHit(c,pt,dir){if(!c.alive)return;killSoldier(c,false,dir,null,true);blood(pt,dir);snd.hit();
+  const m0=M;if(c.kind==='vip'){setTimeout(()=>{if(M===m0&&M.state==='play')endMission(false,'Osuit suojeltavaan!');},900);return;}
+  M.civHits++;M.score-=500;pop('−500','#ff5a4a');msg('Sivullinen! Älä ammu siviilejä',1800);
+  if(M.civHits>=2)setTimeout(()=>{if(M===m0&&M.state==='play')endMission(false,'Liian monta sivullista');},1000);updHud();}
+function buildGuardContent(){
+  const G=M.guard={vip:null,pt:()=>[rnd(-14,14),rnd(-48,-31)],flee:s=>[(Math.sign(s.g.position.x)||1)*rnd(26,40),rnd(-62,-28)]};
+  add(new T.BoxGeometry(34,0.06,28),0,0,0.03,-45,{cast:false,mat:new T.MeshLambertMaterial({map:tile(noiseTex(128,[172,164,152],16,(c,w,h)=>{c.strokeStyle='rgba(80,70,60,.45)';c.lineWidth=2;for(let i=0;i<=w;i+=32){c.beginPath();c.moveTo(i,0);c.lineTo(i,h);c.stroke();c.beginPath();c.moveTo(0,i);c.lineTo(w,i);c.stroke();}}),17,14)})});
+  // lava, puhujapönttö, tervetuloa-banderolli, liput
+  add(new T.BoxGeometry(8,1.0,3.6),0x5a3a28,0,0.5,-57);add(new T.BoxGeometry(8.2,0.06,3.8),0x7a1a1a,0,1.03,-57,{cast:false});
+  add(new T.BoxGeometry(0.7,1.1,0.5),0x2c2c2c,0,1.6,-55.9);
+  const bn=canvasTex(512,128,(c,w,h)=>{c.fillStyle='#1f3a6a';c.fillRect(0,0,w,h);c.strokeStyle='#e8c35a';c.lineWidth=6;c.strokeRect(8,8,w-16,h-16);c.fillStyle='#ffffff';c.font='bold 64px Georgia,serif';c.textAlign='center';c.textBaseline='middle';c.fillText('TERVETULOA',w/2,h/2+4);});
+  add(new T.BoxGeometry(6.4,1.6,0.1),0,0,3.0,-58.7,{mat:new T.MeshLambertMaterial({map:bn})});
+  for(const fx of [-3.6,3.6])add(new T.CylinderGeometry(0.06,0.06,3.2,6),0x6a6a6a,fx,1.6,-58.7);
+  for(const fx of [-6,6]){add(new T.CylinderGeometry(0.05,0.05,5,6),0xcfcfcf,fx,2.5,-58);add(new T.BoxGeometry(1.3,0.85,0.03),0x1f5fbf,fx+0.67,4.4,-58,{cast:false});add(new T.BoxGeometry(1.3,0.22,0.035),0xffffff,fx+0.67,4.4,-58,{cast:false});}
+  for(const [bx,bz] of [[-15,-33],[15,-33],[-15,-56],[15,-56]])add(new T.BoxGeometry(1.8,0.45,0.5),0x6a4a2e,bx,0.45,bz,{cast:false});
+  G.vip=makePerson(0,-56.6,{kind:'vip',mode:'idle',baseY:1.06,ry:0});G.vip.faceTo=0;
+  for(const gx of [-3.3,3.3]){const b=makePerson(gx,-54.6,{kind:'guard',mode:'idle',ry:0});b.faceTo=0;}
+  for(let i=0;i<12;i++){const p=G.pt();makePerson(p[0],p[1],{kind:'civ',prop:i<3?'bag':null,ry:rnd(-3,3)});}
+  const props=['case','phone','vest'].sort(()=>Math.random()-0.5);
+  props.forEach((pr,i)=>{const t=makePerson(rnd(-13,13),rnd(-42,-31),{kind:'terror',prop:pr,ry:rnd(-3,3)});t.goT=12+i*12+rnd(0,5);});
+  M.camPos=new T.Vector3(0,21.9,1.2);M.yaw0=0;M.pitch0=-0.42;M.yawLim=1.0;
+  M.goal='Etsi terroristit: salkku, puhelin tai pommivyö';
+}
+
 function makeBarrel(x,z,o){o=o||{};const b={done:false,pending:null,R:o.R||9,power:o.power||1,meshes:[]};const g=new T.Group();b.g=g;
   const ud={barrel:b};const y=o.y!=null?o.y:H(x,z);
   if(o.big){const body=new T.Mesh(new T.CylinderGeometry(1.7,1.7,7.5,20),mat(0xd5d7d2));body.rotation.z=Math.PI/2;body.position.y=2.3;g.add(body);
@@ -679,18 +789,18 @@ function baseScene(o){
   M.flashL=new T.PointLight(0xffa050,0,90,2);scene.add(M.flashL);
 }
 function newM(i){
-  M={i,def:MISSIONS[i],soldiers:[],barrels:[],vehicles:[],covers:[],fx:[],timers:[],hitList:[],health:100,mag:magSize(),cycleT:0,reloadT:0,zoom:0,zt:1,zl:1,paused:false,bc:null,distT:0,distTxt:'',drops:[],pools:[],decals:[],slow:0,lastBc:-99,
+  M={i,def:MISSIONS[i],soldiers:[],barrels:[],vehicles:[],covers:[],fx:[],timers:[],hitList:[],health:100,mag:magSize(),cycleT:0,reloadT:0,zoom:0,zt:1,zl:1,paused:false,bc:null,distT:0,distTxt:'',drops:[],pools:[],decals:[],civs:[],civHits:0,guard:null,boomed:false,mg:0,mgCd:0,fireHeld:false,slow:0,lastBc:-99,
      shots:0,hitsN:0,heads:0,kills:0,score:0,time:0,state:'play',alert:false,shake:0,kick:0,flash:0,dmgFlash:0,convoy:null,tank:null,endT:-1,camPos:null,snow:null};
 }
 function buildMission(i,preview){
   newM(i);if(preview)M.state='menu';
   const id=MISSIONS[i].id;
-  if(id==='city')buildCity();else if(id==='field')buildField();else buildSnow();
+  if(id==='city')buildCity();else if(id==='field')buildField();else if(id==='guard')buildCity('guard');else buildSnow();
   camera.position.copy(M.camPos);yaw=M.yaw0;pitch=M.pitch0;
   M.total=M.soldiers.length;
 }
 
-function buildCity(){
+function buildCity(kind){
   H=(x,z)=>(Math.abs(z+63.2)<2.25||Math.abs(z+80.8)<2.25)?0.2:(Math.abs(z+72)<6.5?0.04:0);
   baseScene({fog:0xbcc7c5,fogN:90,fogF:520,top:0x6f92ad,bot:0xd3dcd9,sun:[-0.5,0.55,-0.6],sunCol:0xfff1c8,hemiS:0xdfe8ec,hemiG:0x6b6258,hemiI:0.75,dirC:0xfff0d8,dirI:0.85,focusZ:-72});
   clouds(12,0xeef1ef,200);
@@ -726,6 +836,7 @@ function buildCity(){
     add(new T.BoxGeometry(0.32,0.13,0.62),0x6a6d70,x,6.26,z+dz*1.45,{cast:false});}
   const carC=[0x9a2a2a,0x2a4a8a,0xd8d8d8,0x2a2a2a,0x7a7a2a,0xb8b8b4,0x3a5a3a];
   for(const [x,z] of [[-52,-66.5],[38,-77.5],[64,-66.5],[-80,-77.5],[-118,-66.5],[96,-77.5],[128,-66.5]]){makeCar(x,z,Math.random()<0.5?0:Math.PI,pick(carC),pick(['sedan','sedan','hatch','van']));M.covers.push({x,z,r:2.3});}
+  if(kind==='guard'){buildGuardContent();return;}
   // tori raidallisine katoksineen (lähempänä, ei peitä katua)
   const tarp=[[0xd9822b,0xf2e3c4],[0xb8322a,0xf0e6d6],[0x2f6fa8,0xe9eef2],[0x3f8a4a,0xeae6cf],[0xc9a227,0x8a3a22]];
   const goods=[0xc0392b,0xe67e22,0xf1c40f,0x27ae60,0x8e44ad,0xd35400];
@@ -897,6 +1008,7 @@ function nearDust(){if(M.zoom>0.4)return;const f=new T.Vector3(-Math.sin(yaw),0,
 /* ---------- toiminta ---------- */
 function alertAll(p){
   if(M.alert)return;M.alert=true;
+  if(M.guard){panic();setTimeout(()=>{if(M&&M.state==='play')msg('Väkijoukko pakenee!',1400);},400);return;}
   for(const s of M.soldiers)if(s.alive&&s.alertDelay==null){const d=Math.hypot(s.g.position.x-p.x,s.g.position.z-p.z);s.alertDelay=rnd(0.3,1.2)+d/35;}
   setTimeout(()=>{if(M&&M.state==='play')msg('Sinut on havaittu!',1400);},900);
 }
@@ -918,7 +1030,7 @@ function seenFrom(x,z,hh){
   const cp=camera.position,to=new T.Vector3(x,H(x,z)+(hh||1.4),z),d=to.clone().sub(cp),L=d.length();
   if(L<1)return true;d.divideScalar(L);
   const r=new T.Raycaster(cp.clone(),d,0,L);
-  for(const h of r.intersectObjects(M.hitList,false)){const u=h.object.userData||{};if(u.sol)continue;return h.distance>=L-0.5;}
+  for(const h of r.intersectObjects(M.hitList,false)){const u=h.object.userData||{};if(u.sol||u.civ)continue;return h.distance>=L-0.5;}
   return true;
 }
 /* avoin paikka, jos vihollinen on jäänyt piiloon pitkäksi aikaa */
@@ -933,9 +1045,9 @@ function openSpot(s){
   }
   return null;
 }
-function killSoldier(s,head,dirV,thrown){
-  if(!s.alive)return;s.alive=false;s.arrow.visible=false;M.kills++;
-  let pts=100;if(head){pts+=50;M.heads++;}if(thrown)pts+=50;M.score+=pts;
+function killSoldier(s,head,dirV,thrown,noPts){
+  if(!s.alive)return;s.alive=false;s.arrow.visible=false;
+  if(!s.civ){M.kills++;let pts=100;if(head){pts+=50;M.heads++;}if(thrown)pts+=50;if(!noPts)M.score+=pts;}
   s.fall=0;s.d0=[s.hip.position.y,s.legs[0].rotation.x,s.legs[1].rotation.x,s.knees[0].rotation.x,s.knees[1].rotation.x,s.body.rotation.x];
   let dd=dirV||null;
   if(thrown){const d=new T.Vector3(s.g.position.x-thrown.x,0,s.g.position.z-thrown.z).normalize();dd=d;s.vel=new T.Vector3(d.x*rnd(6,10),rnd(6,10),d.z*rnd(6,10));s.spin=rnd(4,8)*(Math.random()<.5?1:-1);}
@@ -949,14 +1061,14 @@ function collapse(s,e){const d=s.d0||[0.92,0,0,0,0,0],L=(a,b)=>a+(b-a)*e,fd=s.fa
   s.legs[0].rotation.z=-0.12*e;s.legs[1].rotation.z=0.1*e;s.body.rotation.x=L(d[5],fd*0.35);s.body.rotation.y*=1-e;s.body.rotation.z*=1-e;s.hip.rotation.y*=1-e;s.head.rotation.x=fd*0.45*e;}
 function deadSoldier(s,dt){
   const g=s.g;
-  if(s.vel){g.position.addScaledVector(s.vel,dt);s.vel.y-=22*dt;g.rotation.x+=s.spin*dt;collapse(s,1);const gh=H(g.position.x,g.position.z);
+  if(s.vel){g.position.addScaledVector(s.vel,dt);s.vel.y-=22*dt;g.rotation.x+=s.spin*dt;collapse(s,1);const gh=H(g.position.x,g.position.z)+(s.baseY||0);
     if(g.position.y<=gh+0.15&&s.vel.y<0){g.position.y=gh+0.15;g.rotation.x=g.rotation.x%TAU>0?Math.PI/2:-Math.PI/2;s.vel=null;s.fall=1;if(!s.landed){s.landed=true;bloodPool(s);}}
     return;}
   if(s.fall<1){
     s.fall=Math.min(1,s.fall+dt*1.25);const f=s.fall,e2=f*f;
     collapse(s,Math.min(1,f*2.2));
     g.rotation.x=s.fallDir*Math.PI/2*e2;g.rotation.z=s.roll*e2;
-    if(!s.tower)g.position.y=H(g.position.x,g.position.z)+(s.fallDir<0?0.22:0.16)*e2;
+    if(!s.tower)g.position.y=H(g.position.x,g.position.z)+(s.baseY||0)+(s.fallDir<0?0.22:0.16)*e2;
     else if(f>=1){s.tower=false;s.vel=new T.Vector3(0,0,0);s.spin=0;}
     if(f>=1&&!s.vel&&!s.landed){s.landed=true;bloodPool(s);}
   }
@@ -970,7 +1082,7 @@ function dropGun(s,dir){const gun=s.gun;if(!gun||!gun.parent)return;
 function bloodPool(s){const g=s.g,fwd=new T.Vector3(Math.sin(g.rotation.y),0,Math.cos(g.rotation.y)),d=(Math.sign(g.rotation.x)||1)*0.95;
   const x=g.position.x+fwd.x*d,z=g.position.z+fwd.z*d;
   const m=new T.Mesh(new T.CircleGeometry(1,18),new T.MeshLambertMaterial({color:0x4a0505,transparent:true,opacity:0.85,depthWrite:false}));
-  m.rotation.x=-Math.PI/2;m.position.set(x,H(x,z)+0.025,z);m.scale.set(0.05,0.05,1);scene.add(m);M.pools.push({m,t:0,r:rnd(0.45,0.7)});}
+  m.rotation.x=-Math.PI/2;m.position.set(x,H(x,z)+0.025+(s.baseY||0),z);m.scale.set(0.05,0.05,1);scene.add(m);M.pools.push({m,t:0,r:rnd(0.45,0.7)});}
 function destroyVeh(v){
   if(v.dead)return;v.dead=true;M.score+=v.type==='tank'?500:200;
   v.g.traverse(m=>{if(m.isMesh)m.material=mat(0x1c1a18);});
@@ -979,7 +1091,7 @@ function destroyVeh(v){
   if(M.convoy&&M.convoy.vehicles.includes(v))alertAll(v.g.position);
   updHud();
 }
-function explode(p,R,power){
+function explode(p,R,power,noPts){
   snd.boom(clamp(0.55+power*0.15,0,1),p);
   const dc=p.distanceTo(camera.position);M.shake=Math.max(M.shake,clamp(1.2*power*40/(dc+40),0.15,1.2));
   M.flashL.position.set(p.x,p.y+3,p.z);M.flashL.intensity=3+power*2;
@@ -988,7 +1100,8 @@ function explode(p,R,power){
   debris(p,6+power*3);
   const sc=new T.Mesh(new T.CircleGeometry(R*0.35,16),new T.MeshBasicMaterial({color:0x111111,transparent:true,opacity:0.55,depthWrite:false}));sc.rotation.x=-Math.PI/2;sc.position.set(p.x,H(p.x,p.z)+0.06,p.z);scene.add(sc);
   let multi=0;
-  for(const s of M.soldiers)if(s.alive){const d=Math.hypot(s.g.position.x-p.x,s.g.position.z-p.z);if(d<R){killSoldier(s,false,null,p);multi++;}}
+  for(const s of M.soldiers)if(s.alive){const d=Math.hypot(s.g.position.x-p.x,s.g.position.z-p.z);if(d<R){killSoldier(s,false,null,p,noPts);multi++;}}
+  for(const c of M.civs)if(c.alive){const d=Math.hypot(c.g.position.x-p.x,c.g.position.z-p.z);if(d<R)killSoldier(c,false,null,p,true);}
   if(multi>=2)sub(multi+' kerralla!',1500);
   for(const b of M.barrels)if(!b.done&&b.pending==null){const d=Math.hypot(b.pos.x-p.x,b.pos.z-p.z);if(d<R*0.8)b.pending=rnd(0.12,0.35);}
   for(const v of M.vehicles)if(!v.dead){const d=Math.hypot(v.pos.x-p.x,v.pos.z-p.z);if(d<R*0.6+v.size)destroyVeh(v);}
@@ -1014,27 +1127,38 @@ function enemyShoot(s){
 /* ---------- ampuminen ---------- */
 function fire(force){
   if(!M||M.state!=='play'||M.paused)return;
-  if(M.cycleT>0||M.reloadT>0){snd.click();return;}
-  if(M.mag<=0){snd.click();startReload();return;}
-  M.mag--;M.shots++;snd.shot();M.kick=1;M.flash=1;
+  const mg=M.mg>0;
+  if(mg){if(M.mgCd>0)return;M.mgCd=0.11;}
+  else{if(M.cycleT>0||M.reloadT>0){snd.click();return;}if(M.mag<=0){snd.click();startReload();return;}M.mag--;}
+  M.shots++;if(mg){snd.mg();M.kick=0.45;M.shake=Math.max(M.shake,0.1);}else{snd.shot();M.kick=1;}M.flash=1;
   let h=null,dir;
   if(force){h=force;dir=force.point.clone().sub(camera.position).normalize();}
-  else{const spread=M.zl>1.5?0:0.03;
+  else{const spread=mg?(M.zl>1.5?0.006:0.035):(M.zl>1.5?0:0.03);
     ray.setFromCamera(new T.Vector2(rnd(-spread,spread),rnd(-spread,spread)),camera);ray.far=1200;
-    for(const x of ray.intersectObjects(M.hitList,false)){const u=x.object.userData||{};if(u.sol&&!u.sol.alive)continue;h=x;break;}
+    for(const x of ray.intersectObjects(M.hitList,false)){const u=x.object.userData||{};if((u.sol&&!u.sol.alive)||(u.civ&&!u.civ.alive))continue;h=x;break;}
+    if(M.zl>1.5&&!(h&&h.object.userData&&h.object.userData.sol))h=assist(h)||h;
     dir=ray.ray.direction.clone();}
   resolveShot(h,dir);
-  if((M.bc&&!M.bc.mini)||M.state==='over'){updHud();return;}
-  if(M.mag<=0){M.reloadT=relT();M.cycleT=0;setTimeout(()=>{if(M&&M.reloadT>0)snd.mag(relT()/1.8);},300*relT()/1.8);}else{M.cycleT=cycT();snd.bolt(cycT()/0.75);setTimeout(ejectCase,330*cycT()/0.75);}
+  if((M.bc&&!M.bc.mini)||M.state==='over'||mg){updHud();return;}
+  if(M.mag<=0){M.reloadT=relT();M.cycleT=0;setTimeout(()=>{if(M&&M.reloadT>0)snd.mag(relT()/1.8);},300*relT()/1.8);}
+  else if(isSemi()){M.cycleT=cycT();snd.semi();setTimeout(ejectCase,60);}
+  else{M.cycleT=cycT();snd.bolt(cycT()/0.75);setTimeout(ejectCase,330*cycT()/0.75);}
   updHud();
 }
+/* tähtäysapu: jos laukaus menee niukasti ohi näkyvästä vihollisesta, se lasketaan osumaksi */
+function assist(h){const o=ray.ray.origin,d=ray.ray.direction,lim=h?h.distance+0.4:1e9;let best=null,bt=1e9;
+  for(const s of M.soldiers){if(!s.alive)continue;for(const [m,r,up] of [[s.hm,0.17,0],[s.bm,0.3,0.35]]){if(!m)continue;m.getWorldPosition(vA);vA.y+=up*s.g.scale.y;
+    const t=vB.copy(vA).sub(o).dot(d);if(t<=0||t>lim)continue;const perp=vB.copy(o).addScaledVector(d,t).distanceTo(vA);if(perp<r&&t<bt){bt=t;best={object:m,point:o.clone().addScaledVector(d,t),distance:t};}}}
+  return best;}
+function activateMG(){if(!M||M.state!=='play'||M.paused||M.mg>0||SAVE.mg<=0)return;SAVE.mg--;saveSave();M.mg=20;M.reloadT=0;M.cycleT=0;msg('Konekivääri 20 s',1400);snd.zoomTick();updHud();}
 function resolveShot(h,dir){
   let hitPt=null;
   if(h){const u=h.object.userData||{};hitPt=h.point;
     if(u.sol){M.hitsN++;const head=u.part==='head';
       if(wouldWin(u.sol)){startBcam(u.sol,head,h.point.clone(),dir,false);return;}
-      if(head&&h.point.distanceTo(camera.position)>25&&M.time-M.lastBc>7){alertAll(h.point);startBcam(u.sol,head,h.point.clone(),dir,true);return;}
+      if(head&&!(M.mg>0)&&h.point.distanceTo(camera.position)>25&&M.time-M.lastBc>7){alertAll(h.point);startBcam(u.sol,head,h.point.clone(),dir,true);return;}
       hitSoldier(u.sol,head,h.point,dir);}
+    else if(u.civ){civHit(u.civ,h.point,dir);}
     else if(u.barrel){M.hitsN++;explodeBarrel(u.barrel);marker('#ffb030');}
     else if(u.veh){puff(h.point,0xffd080,0.4,0.15,0,1,1);decal(h);if(u.veh.explosive&&!u.veh.dead){M.hitsN++;destroyVeh(u.veh);marker('#ffb030');}}
     else{puff(h.point,0xb0a490,0.9,0.9,0.6,1.2,0.7);decal(h);}}
@@ -1046,13 +1170,13 @@ function hitSoldier(s,head,pt,dir){
 function startReload(){if(!M||M.state!=='play'||M.reloadT>0||M.mag>=magSize())return;M.reloadT=relT();M.cycleT=0;setTimeout(()=>{if(M&&M.reloadT>0)snd.mag(relT()/1.8);},300*relT()/1.8);updHud();}
 /* etäisyys tähtäyspisteeseen kiikarissa */
 function measure(){ray.setFromCamera(new T.Vector2(0,0),camera);ray.far=1200;let d=null;
-  for(const h of ray.intersectObjects(M.hitList,false)){const u=h.object.userData||{};if(u.sol&&!u.sol.alive)continue;d=h.distance;break;}
+  for(const h of ray.intersectObjects(M.hitList,false)){const u=h.object.userData||{};if((u.sol&&!u.sol.alive)||(u.civ&&!u.civ.alive))continue;d=h.distance;break;}
   const t=d==null?'–':Math.round(d)+' m';if(t!==M.distTxt){M.distTxt=t;$('distV').textContent=t;}}
 
 /* ---------- luotikamera: viimeinen laukaus seurataan luodin perässä ---------- */
 function wouldWin(s){
   if(M.soldiers.some(x=>x.alive&&x!==s))return false;
-  const id=M.def.id;if(id==='field')return !!(M.tank&&M.tank.dead);if(id==='snow')return M.barrels.filter(b=>b.power>=3).every(b=>b.done);return true;}
+  const id=M.def.id;if(id==='guard')return !!(M.guard&&M.guard.vip.alive&&!M.boomed);if(id==='field')return !!(M.tank&&M.tank.dead);if(id==='snow')return M.barrels.filter(b=>b.power>=3).every(b=>b.done);return true;}
 function startBcam(s,head,pt,dir,mini){
   const st=camera.position.clone().addScaledVector(dir,1.2);st.y-=0.05;
   const L=Math.max(2,st.distanceTo(pt));
@@ -1120,11 +1244,15 @@ function updHud(){
   $('tgtName').textContent=M.def.tgt;
   let o='Vihollisia '+aliveCount()+'/'+M.total;
   if(M.tank)o+=' · Panssari '+(M.tank.dead?'✔':'✖');
+  if(M.guard)o='Terroristeja '+aliveCount()+'/'+M.total+' · Sivullisiin osuttu '+M.civHits+'/2\n💼 salkku · 📱 puhelin korvalla · 🧨 pommivyö';
   if(M.def.id==='snow'){const big=M.barrels.filter(b=>b.power>=3);o+=' · Säiliöt '+big.filter(b=>b.done).length+'/'+big.length;}
   $('obj').textContent=o;
   $('scoreT').textContent=M.score+' p';
-  const ab=$('ammoBox');if(ab.children.length!==magSize())ab.innerHTML='<i></i>'.repeat(magSize());const bs=ab.children;for(let i=0;i<bs.length;i++)bs[i].className=i<M.mag?'':'s';
-  $('btnReload').classList.toggle('hidden',!(M.state==='play'&&M.mag<magSize()&&M.reloadT<=0));
+  const ab=$('ammoBox');
+  if(M.mg>0){if(!ab.classList.contains('mg')){ab.classList.add('mg');ab.innerHTML='<b>∞</b>';}}
+  else{if(ab.classList.contains('mg')){ab.classList.remove('mg');ab.innerHTML='';}if(ab.children.length!==magSize())ab.innerHTML='<i></i>'.repeat(magSize());const bs=ab.children;for(let i=0;i<bs.length;i++)bs[i].className=i<M.mag?'':'s';}
+  $('btnMG').classList.toggle('hidden',!(M.state==='play'&&(SAVE.mg>0||M.mg>0)));$('mgN').textContent=M.mg>0?Math.ceil(M.mg)+' s':'×'+SAVE.mg;$('btnMG').classList.toggle('act',M.mg>0);
+  $('btnReload').classList.toggle('hidden',!(M.state==='play'&&M.mag<magSize()&&M.reloadT<=0&&!(M.mg>0)));
 }
 
 /* ---------- tehtävän kulku ---------- */
@@ -1136,11 +1264,11 @@ function startMission(i){
   if(ac){setReverb(MISSIONS[i].id);snd.ambient(MISSIONS[i].id);}
   PLAY_UI.forEach(id=>$(id).classList.remove('hidden'));
   $('hint').style.opacity=1;setTimeout(()=>$('hint').style.opacity=0,6000);
-  zoomUI();updHud();msg(MISSIONS[i].n+'. '+MISSIONS[i].name,2200);setTimeout(()=>{if(M&&M.state==='play')sub(M.goal,2200);},1200);
+  zoomUI();updHud();msg(MISSIONS[i].n+'. '+MISSIONS[i].name,2200);setTimeout(()=>{if(M&&M.state==='play')sub(M.goal,M.guard?6500:2200);},1200);
 }
 function toMenu(){
   ['result','pause'].forEach(id=>$(id).classList.add('hidden'));
-  PLAY_UI.concat(['btnReload']).forEach(id=>$(id).classList.add('hidden'));
+  PLAY_UI.concat(['btnReload','btnMG']).forEach(id=>$(id).classList.add('hidden'));
   document.body.classList.remove('bc');$('bcFx').style.opacity=0;
   buildMission(M.i,true);$('menu').classList.remove('hidden');snd.stopAmb();
 }
@@ -1151,14 +1279,15 @@ function checkWin(){
   const id=M.def.id;let win=false;
   if(id==='city')win=aliveCount()===0;
   else if(id==='field')win=aliveCount()===0&&M.tank.dead;
+  else if(id==='guard')win=aliveCount()===0&&M.guard.vip.alive&&!M.boomed;
   else win=aliveCount()===0&&M.barrels.filter(b=>b.power>=3).every(b=>b.done);
   if(win){M.endT=0;M.slow=1.8;msg('Tehtävä suoritettu!',2000);}
 }
 function endMission(win,reason){
   if(M.state!=='play')return;M.state='over';M.zt=1;
-  ['btnFire','btnZoom','hint','zoomBar','btnReload'].forEach(id=>$(id).classList.add('hidden'));
+  ['btnFire','btnZoom','hint','zoomBar','btnReload','btnMG'].forEach(id=>$(id).classList.add('hidden'));
   const acc=M.shots?Math.round(M.hitsN/M.shots*100):0,hb=win?Math.round(M.health*5):0;
-  M.score+=hb;SAVE.pts+=M.score;saveSave();refreshShopBtn();
+  const gb=win&&M.guard?1000:0;M.score+=hb+gb;SAVE.pts=Math.max(0,SAVE.pts+M.score);saveSave();refreshShopBtn();
   let stars=win?1:0;if(win&&acc>=50)stars++;if(win&&M.health>=50)stars++;
   setTimeout(()=>{
     $('hud').classList.add('hidden');
@@ -1168,7 +1297,7 @@ function endMission(win,reason){
     const row=(a,b)=>'<div><span>'+a+'</span><b>'+b+'</b></div>';
     $('resStats').innerHTML=(reason?'<div style="color:#ff8a7a;font-weight:700;justify-content:center">'+reason+'</div>':'')+
       row('Kaadetut',M.kills+' / '+M.total)+row('Pääosumat',M.heads)+row('Tarkkuus',acc+' %')+
-      row('Aika',Math.floor(M.time/60)+':'+String(Math.floor(M.time%60)).padStart(2,'0'))+(win?row('Terveysbonus','+'+hb):'')+row('Tililläsi nyt','💰 '+SAVE.pts+' p');
+      row('Aika',Math.floor(M.time/60)+':'+String(Math.floor(M.time%60)).padStart(2,'0'))+(win?row('Terveysbonus','+'+hb):'')+(gb?row('Puhuja pelastettu','+'+gb):'')+(M.civHits?row('Sivullisiin osuttu',M.civHits):'')+row('Tililläsi nyt','💰 '+SAVE.pts+' p');
     $('resTotV').textContent=M.score+' p';
     $('bNext').classList.toggle('hidden',!(win&&M.i<MISSIONS.length-1));
     $('result').classList.remove('hidden');
@@ -1193,7 +1322,9 @@ function bindInput(){
   cvs.addEventListener('contextmenu',e=>{e.preventDefault();toggleZoom();});
   cvs.addEventListener('wheel',e=>{if(!M||M.state!=='play'||M.paused)return;e.preventDefault();setZt(M.zt-Math.sign(e.deltaY)*0.5);},{passive:false});
   ['touchstart','touchmove'].forEach(ev=>cvs.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
-  const fb=$('btnFire');fb.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();initAudio();fb.classList.add('on');fire();});
+  const fb=$('btnFire');fb.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();initAudio();fb.classList.add('on');if(M)M.fireHeld=true;fire();});
+  const rel=()=>{fb.classList.remove('on');if(M)M.fireHeld=false;};['pointerup','pointercancel','pointerleave'].forEach(ev=>fb.addEventListener(ev,rel));
+  const mb=$('btnMG');mb.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();initAudio();activateMG();});['touchstart','touchend'].forEach(ev=>mb.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
   fb.addEventListener('pointerup',()=>fb.classList.remove('on'));fb.addEventListener('pointerleave',()=>fb.classList.remove('on'));
   const zb=$('btnZoom');zb.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();initAudio();toggleZoom();});
   const rb=$('btnReload');rb.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();initAudio();startReload();});
@@ -1205,7 +1336,8 @@ function bindInput(){
   zbar.addEventListener('pointermove',e=>{if(e.pointerId!==zId)return;zSet(e);});
   const zUp=e=>{if(e.pointerId===zId)zId=null;};zbar.addEventListener('pointerup',zUp);zbar.addEventListener('pointercancel',zUp);
   [fb,zb,rb,pb,zbar].forEach(b=>['touchstart','touchmove','touchend'].forEach(ev=>b.addEventListener(ev,e=>e.preventDefault(),{passive:false})));
-  addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();if(M&&M.bc&&M.bc.mini)endMiniBc();else fire();}if(e.code==='KeyE'||e.code==='KeyZ')toggleZoom();if(e.code==='KeyR')startReload();
+  addEventListener('keyup',e=>{if(e.code==='Space'&&M)M.fireHeld=false;});
+  addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();if(M&&M.bc&&M.bc.mini)endMiniBc();else{if(M&&!e.repeat)M.fireHeld=true;if(!e.repeat)fire();}}if(e.code==='KeyE'||e.code==='KeyZ')toggleZoom();if(e.code==='KeyR')startReload();if(e.code==='KeyM')activateMG();
     if(e.code==='Escape'||e.code==='KeyP'){if(M&&M.paused)resumeGame();else pauseGame();}});
 }
 function setZt(v){if(!M)return;M.zt=clamp(v,1,maxZ());if(M.zt>1.05)zLast=M.zt;zoomUI();}
@@ -1229,6 +1361,7 @@ function moveTo(s,tx,tz,sp,dt){
 function updSoldier(s,dt){
   const g=s.g;
   if(!s.alive){deadSoldier(s,dt);return;}
+  if(s.kind){updPerson(s,dt);animSoldier(s,dt,false);if(s.alive)g.position.y=H(g.position.x,g.position.z)+(s.baseY||0);return;}
   s.moving=0;let aim=false;
   if(s.alertDelay!=null){s.alertDelay-=dt;if(s.alertDelay<=0){s.alertDelay=null;s.pause=0;if(s.tower){s.mode='cover';s.t=rnd(0.3,1);}else{s.mode='run';s.dest=coverFor(s);}}}
   const cp=camera.position;
@@ -1257,7 +1390,7 @@ function updSoldier(s,dt){
 const GAIT={w:[0.42,0.75,0.028,0.05,0.035],r:[0.8,1.4,0.06,0.3,0.05]};
 function animSoldier(s,dt,aim){
   const sp=s.v,run=sp>2.4,G=run?GAIT.r:GAIT.w,k=clamp(sp/(run?4.3:1.3),0,1.15),mv=clamp(sp/0.5,0,1);
-  const cr=(s.mode==='cover'&&!s.up&&!s.tower&&sp<0.3)?1:0;s.crouch+=(cr-s.crouch)*Math.min(1,dt*7);const c=s.crouch;
+  const cr=((s.mode==='cover'&&!s.up&&!s.tower)||s.mode==='cower')&&sp<0.3?1:0;s.crouch+=(cr-s.crouch)*Math.min(1,dt*7);const c=s.crouch;
   s.ph+=dt*sp*4.3;const sn=Math.sin(s.ph),cs=Math.cos(s.ph),br=Math.sin(time*1.7+s.ph0);
   const aw=G[0]*k*mv,kw=G[1]*k*mv;
   let tL=-aw*sn,tR=aw*sn,kL=kw*Math.pow(Math.max(0,cs),1.5)+0.06,kR=kw*Math.pow(Math.max(0,-cs),1.5)+0.06;
@@ -1272,7 +1405,8 @@ function animSoldier(s,dt,aim){
   s.body.rotation.x=lean+(aim?0.08:0)+0.012*br*(1-mv)-0.14*s.rec;
   s.body.rotation.y=0.13*sn*k*mv;s.body.rotation.z=G[4]*cs*k*mv*0.5;
   s.body.position.y=0.02+0.004*br*(1-mv);
-  s.gun.rotation.x=-0.15*s.rec;
+  if(s.gun)s.gun.rotation.x=-0.15*s.rec;
+  if(s.arms){const sw=0.42*k*mv*(run?1.5:1);if(s.prop!=='phone')s.arms[0].rotation.x=(s.heavy?0.3:1)*sw*sn;s.arms[1].rotation.x=-sw*sn;}
   s.lookT-=dt;if(s.lookT<=0){s.lookT=rnd(1.2,3.5);s.lookTo=aim?0:(mv>0.5?rnd(-0.35,0.35):rnd(-0.9,0.9));}
   s.head.rotation.y+=((aim?0:s.lookTo)-s.head.rotation.y)*Math.min(1,dt*3);
   s.head.rotation.x=(aim?0.1:0.03)-0.8*lean;
@@ -1318,7 +1452,8 @@ function update(dt){
     for(const v of c.vehicles)if(!v.dead){v.g.position.x+=c.speed*wdt;for(const w of v.wheels)w.rotation.y+=c.speed*wdt*2;}
     if(play&&!M.alert&&c.vehicles[0].g.position.x>140&&aliveCount()>0)endMission(false,'Saattue pääsi pakoon');}
   const frz=M.bc&&M.bc.ph===0?M.bc.s:null;
-  for(const s of M.soldiers){if(s!==frz)updSoldier(s,wdt);if(s.alive&&s!==frz){s.arrow.visible=!M.bc;const hid=s.mode==='cover'&&!s.up&&!s.tower;s.arrow.material.color.setHex(hid?0x8a8a8a:0xff2a1a);s.arrow.material.opacity=hid?0.6:(s.mode==='cover'?0.75+0.25*Math.sin(time*12):1);s.arrow.position.set(s.g.position.x,s.g.position.y+2.35+Math.sin(time*4)*0.08,s.g.position.z);}}
+  for(const c of M.civs)updSoldier(c,wdt);
+  for(const s of M.soldiers){if(s!==frz)updSoldier(s,wdt);if(s.alive&&s!==frz){s.arrow.visible=!M.bc&&!s.noArrow;const hid=s.mode==='cover'&&!s.up&&!s.tower;s.arrow.material.color.setHex(hid?0x8a8a8a:0xff2a1a);s.arrow.material.opacity=hid?0.6:(s.mode==='cover'?0.75+0.25*Math.sin(time*12):1);s.arrow.position.set(s.g.position.x,s.g.position.y+2.35+Math.sin(time*4)*0.08,s.g.position.z);}}
   if(M.tank&&M.tank.arrow)M.tank.arrow.visible=!M.tank.dead&&!M.bc;
   if(M.tank){updTank(M.tank,wdt);if(M.tank.arrow&&!M.tank.dead)M.tank.arrow.position.set(M.tank.pos.x,M.tank.pos.y+5.2+Math.sin(time*4)*0.1,M.tank.pos.z);}
   const arS=0.045*Math.tan(camera.fov*Math.PI/360)/Math.tan(30*Math.PI/180);
@@ -1333,12 +1468,13 @@ function update(dt){
     const gh=H(o.position.x,o.position.z)+0.05;if(o.position.y<gh){o.position.y=gh;d.v.y=Math.abs(d.v.y)*0.25;d.v.x*=0.5;d.v.z*=0.5;d.sp.multiplyScalar(0.4);if(d.v.lengthSq()<0.2)d.rest=true;}}
   for(const p of M.pools){if(p.t>3)continue;p.t+=wdt;const r=p.r*Math.sqrt(Math.min(1,p.t/3));p.m.scale.set(r,r,1);}
   if(M.snow){const a=M.snow.geometry.attributes.position;for(let i=0;i<a.count;i++){let y=a.getY(i)-wdt*rnd(1.5,2.5);if(y<-10)y=50;a.setY(i,y);a.setX(i,a.getX(i)+Math.sin(time+i)*0.01*(wdt/dt||0));}a.needsUpdate=true;M.snow.position.set(camera.position.x,camera.position.y-20,camera.position.z);}
+  if(M.mg>0&&play){M.mg-=dt;M.mgCd=Math.max(0,M.mgCd-dt);if(M.fireHeld)fire();if(M.mg<=0){M.mg=0;M.fireHeld=false;msg('Konekivääri loppui',1200);}const q=Math.ceil(M.mg);if(q!==M.mgQ){M.mgQ=q;updHud();}}
   if(play){checkWin();if(M.endT>=0){M.endT+=dt;if(M.endT>1.8)endMission(true);}}
   // oma kivääri
   rifle.visible=play&&M.zoom<0.85;
   const z=M.zoom;let px=0.2*(1-z),py=-0.23+0.12*z,pz=-0.46+0.1*z,rx=0,rz=0;
   bolt.rotation.x=0;bolt.position.z=-0.03;
-  if(M.cycleT>0){const p=1-M.cycleT/cycT();const rot=p<0.2?p/0.2:p<0.7?1:Math.max(0,1-(p-0.7)/0.2);const back=p<0.2?0:p<0.45?(p-0.2)/0.25:p<0.7?1-(p-0.45)/0.25:0;
+  if(M.cycleT>0&&!isSemi()){const p=1-M.cycleT/cycT();const rot=p<0.2?p/0.2:p<0.7?1:Math.max(0,1-(p-0.7)/0.2);const back=p<0.2?0:p<0.45?(p-0.2)/0.25:p<0.7?1-(p-0.45)/0.25:0;
     bolt.rotation.z=rot*1.3;bolt.position.z=-0.03+back*0.1;rz+=0.28*Math.sin(Math.PI*Math.min(1,p*1.1));py-=0.02*Math.sin(Math.PI*p);}
   else bolt.rotation.z=0;
   if(M.reloadT>0){const p=1-M.reloadT/relT(),s=Math.sin(Math.PI*p);py-=0.2*s;rz+=0.55*s;rx+=0.35*s;}
@@ -1351,7 +1487,7 @@ const edgeEls=[];
 function updEdge(){
   const box=$('edge');let n=0;
   if(M.state==='play'){const W=innerWidth,Hh=innerHeight,v=v3();
-    const list=M.soldiers.filter(s=>s.alive).map(s=>s.g.position);if(M.tank&&!M.tank.dead)list.push(M.tank.pos);
+    const list=M.soldiers.filter(s=>s.alive&&!s.noArrow).map(s=>s.g.position);if(M.tank&&!M.tank.dead)list.push(M.tank.pos);
     for(const p of list){v.set(p.x,p.y+1.2,p.z).project(camera);const behind=v.z>1;let x=v.x,y=v.y;
       if(!behind&&Math.abs(x)<0.97&&Math.abs(y)<0.95)continue;
       if(behind){x=-x;y=-y;if(Math.abs(x)<0.01&&Math.abs(y)<0.01)y=-1;}
@@ -1368,7 +1504,7 @@ function loop(now){
   if(rifle.visible){renderer.clearDepth();renderer.render(rScene,rCam);}
   requestAnimationFrame(loop);
 }
-window.__peli={bulletTex(){return bulletMats().mapCanvas.toDataURL();},testDecal(x,y,z,nx,ny,nz){const o=new T.Object3D();decal({point:new T.Vector3(x,y,z),face:{normal:new T.Vector3(nx,ny,nz)},object:o});return M.decals.length;},eject:()=>ejectCase(),get M(){return M;},get cam(){return camera;},get scene(){return scene;},get T(){return T;},fire,toggleZoom,setZt,startMission,pauseGame,resumeGame,toMenu,setLook(y,p){yaw=y;pitch=p;},
+window.__peli={mgOn:()=>activateMG(),bulletTex(){return bulletMats().mapCanvas.toDataURL();},testDecal(x,y,z,nx,ny,nz){const o=new T.Object3D();decal({point:new T.Vector3(x,y,z),face:{normal:new T.Vector3(nx,ny,nz)},object:o});return M.decals.length;},eject:()=>ejectCase(),get M(){return M;},get cam(){return camera;},get scene(){return scene;},get T(){return T;},fire,toggleZoom,setZt,startMission,pauseGame,resumeGame,toMenu,setLook(y,p){yaw=y;pitch=p;},
   testShot(i,part){const s=M.soldiers[i];if(!s||!s.alive)return false;let me=null;s.g.traverse(m=>{if(!me&&m.isMesh&&m.userData&&m.userData.part===(part||'body'))me=m;});
     const p=new T.Vector3();me.getWorldPosition(p);M.cycleT=0;M.reloadT=0;if(M.mag<=0)M.mag=magSize();fire({object:me,point:p,distance:camera.position.distanceTo(p)});return true;}};
 /* ---------- asepaja: parannukset pisteillä ---------- */
@@ -1378,15 +1514,21 @@ const UPG=[
   {k:'rel',ic:'⚡',n:'Nopeampi lataus',max:3,cost:[900,1800,3200],d:l=>'Lipas vaihtuu '+String(RELT[l]).replace('.',',')+' s'+(l<3?' → '+String(RELT[l+1]).replace('.',',')+' s':'')},
   {k:'stab',ic:'🎯',n:'Vakaampi tähtäys',max:3,cost:[600,1300,2500],d:l=>'Kiikarin huojunta '+Math.round(STAB[l]*100)+' %'+(l<3?' → '+Math.round(STAB[l+1]*100)+' %':'')},
   {k:'armor',ic:'🦺',n:'Luotiliivi',max:3,cost:[800,1700,3000],d:l=>'Osumista vahinkoa '+Math.round(ARM[l]*100)+' %'+(l<3?' → '+Math.round(ARM[l+1]*100)+' %':'')},
+  {k:'semi',ic:'🔫',n:'Puoliautomaattinen kivääri',type:'wpn',cost:[4500],d:()=>'Isompi lipas (10+), ei lukon vetoa laukausten välissä'},
+  {k:'mg',ic:'💥',n:'Konekivääri 20 s',type:'cons',cost:[1200],d:()=>'Sarjatulta 20 sekuntia, käyttöön KK-napista · varastossa '+SAVE.mg+'/5'},
   {k:'gold',ic:'✨',n:'Kultainen kivääri',max:1,cost:[5000],d:l=>l?'Kiväärin metalliosat kullattu':'Kultaa kiväärin metalliosat'}];
 function refreshShopBtn(){const b=$('bShop');if(b)b.textContent='🔧 Asepaja · '+SAVE.pts+' p';}
 function renderShop(){$('shopPts').textContent=SAVE.pts;
   $('shopList').innerHTML=UPG.map((u,i)=>{const l=lvl(u.k),full=l>=u.max,c=full?0:u.cost[l];
-    let btn;if(u.k==='gold'&&full)btn='<button data-i="'+i+'">'+(SAVE.goldOn?'Käytössä':'Ota käyttöön')+'</button>';
+    let btn;if(u.type==='wpn')btn=SAVE.semi?'<button data-i="'+i+'">'+(SAVE.wpn==='semi'?'Käytössä':'Ota käyttöön')+'</button>':'<button data-i="'+i+'"'+(SAVE.pts<u.cost[0]?' disabled':'')+'>Osta '+u.cost[0]+' p</button>';
+    else if(u.type==='cons')btn='<button data-i="'+i+'"'+(SAVE.pts<u.cost[0]||SAVE.mg>=5?' disabled':'')+'>'+(SAVE.mg>=5?'Täynnä':'Osta '+u.cost[0]+' p')+'</button>';
+    else if(u.k==='gold'&&full)btn='<button data-i="'+i+'">'+(SAVE.goldOn?'Käytössä':'Ota käyttöön')+'</button>';
     else btn='<button data-i="'+i+'"'+(full||SAVE.pts<c?' disabled':'')+'>'+(full?'Täysi':'Osta '+c+' p')+'</button>';
     return '<div class="up"><div class="ic">'+u.ic+'</div><div class="tx"><b>'+u.n+'</b><span>'+u.d(l)+'</span>'+(u.max>1?'<span class="pips">'+'●'.repeat(l)+'○'.repeat(u.max-l)+'</span>':'')+'</div>'+btn+'</div>';}).join('');
   $('shopList').querySelectorAll('button').forEach(b=>b.onclick=()=>buyUp(+b.dataset.i));}
 function buyUp(i){const u=UPG[i],l=lvl(u.k);initAudio();
+  if(u.type==='wpn'){if(SAVE.semi){SAVE.wpn=SAVE.wpn==='semi'?'bolt':'semi';saveSave();snd.click();}else{if(SAVE.pts<u.cost[0])return;SAVE.pts-=u.cost[0];SAVE.semi=1;SAVE.wpn='semi';saveSave();snd.buy();}renderShop();refreshShopBtn();return;}
+  if(u.type==='cons'){if(SAVE.pts<u.cost[0]||SAVE.mg>=5)return;SAVE.pts-=u.cost[0];SAVE.mg++;saveSave();snd.buy();renderShop();refreshShopBtn();return;}
   if(u.k==='gold'&&l>=1){SAVE.goldOn=!SAVE.goldOn;saveSave();applySkin();snd.click();renderShop();return;}
   if(l>=u.max||SAVE.pts<u.cost[l])return;SAVE.pts-=u.cost[l];SAVE.up[u.k]=l+1;if(u.k==='gold')SAVE.goldOn=true;saveSave();applySkin();snd.buy();renderShop();refreshShopBtn();}
 /* kultaus: metalliosat kullaksi, tukki tummaksi pähkinäpuuksi */
