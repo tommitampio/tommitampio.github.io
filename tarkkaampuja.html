@@ -218,6 +218,17 @@ body.bc #hud,body.bc .btn,body.bc #zoomBar,body.bc #btnReload,body.bc #hint,body
 #mBtns #bShop small{font-size:15px;background:rgba(0,0,0,.25);border-radius:12px;padding:2px 10px;font-weight:800}
 
 @media (max-height:460px){.card.mc{height:92px}}
+
+#coach{position:fixed;left:50%;top:17%;transform:translateX(-50%);width:min(84vw,380px);box-sizing:border-box;z-index:60;background:rgba(10,14,20,.9);border:1px solid rgba(255,170,80,.7);border-radius:14px;padding:12px 18px;color:#fff;font-size:17px;line-height:1.35;max-width:84vw;text-align:center;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+#coach small{display:block;color:#ffcf8a;font-size:12px;letter-spacing:2px;margin-bottom:4px}
+#coachA{position:fixed;z-index:60;font-size:46px;pointer-events:none;filter:drop-shadow(0 3px 6px #000);transition:left .3s,top .3s}
+#coachA.sw{animation:cSw 1.4s ease-in-out infinite}@keyframes cSw{0%,100%{transform:translateX(-60px)}50%{transform:translateX(60px)}}
+#coachA.bob{animation:cBob .8s ease-in-out infinite}@keyframes cBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+#failLbl{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:55;pointer-events:none;text-align:center;color:#fff}
+#failLbl .ring{width:120px;height:120px;border:3px solid #ff3a2a;border-radius:50%;margin:0 auto;animation:fRing .9s ease-out infinite;box-shadow:0 0 18px rgba(255,40,20,.6)}
+@keyframes fRing{0%{transform:scale(1.5);opacity:0}40%{opacity:1}100%{transform:scale(1);opacity:.9}}
+#failLbl .tx{margin-top:14px;background:rgba(0,0,0,.75);border-radius:10px;padding:8px 14px;font-weight:800;font-size:16px;color:#ffb0a0}
+.ftip{color:#ffe3a6!important;font-size:14px;justify-content:center!important;text-align:center;line-height:1.35;margin-top:4px}
 </style>
 </head>
 <body>
@@ -290,6 +301,8 @@ body.bc #hud,body.bc .btn,body.bc #zoomBar,body.bc #btnReload,body.bc #hint,body
   <div class="setrow"><span>🎵 Musiikki</span><button id="tMusic" class="tog">Päällä</button></div>
   <div class="setrow"><span>✨ Grafiikka</span><button id="tGfx" class="tog">Korkea</button></div>
   <div class="setrow"><span>🔊 Äänitehosteet</span><button id="tSfx" class="tog">Päällä</button></div>
+  <div class="setrow"><span>📳 Värinä</span><button id="tVib" class="tog">Päällä</button></div>
+  <div class="setrow"><span>🎓 Opastus</span><button id="bTut" class="tog">Näytä</button></div>
   <div class="setrow"><span>🆕 Uusi peli</span><button id="bNew" class="tog" style="background:linear-gradient(#e04a3a,#a02010)">Aloita</button></div>
   <div id="newInfo" class="howto" style="margin-top:0">Aloittaa koko pelin alusta: pisteet, aseet, omaisuus ja tähdet nollautuvat. Tallennuspaikat ja asetukset säilyvät, joten voit tallentaa nykyisen pelin ensin.</div>
   <div id="godInfo" class="howto" style="margin-top:2px;color:#ffd84a"></div>
@@ -795,7 +808,7 @@ function panic(){const G=M.guard;if(!G)return;
   if(M.def&&M.def.id==='summit'){M.pan=true;return;}
   for(const s of M.soldiers)if(s.alive&&s.kind)s.mode='approach';}
 /* terroristi ehti puhujan luo */
-function detonate(s){const p=s.g.position.clone();s.alive=false;s.g.visible=false;M.boomed=true;
+function detonate(s){const p=s.g.position.clone();M.failAt=p.clone().setY(p.y+1.2);s.alive=false;s.g.visible=false;M.boomed=true;
   explode(p.clone().setY(p.y+1),9,3,true);
   const m0=M;setTimeout(()=>{if(M===m0&&M.state==='play')endMission(false,'Terroristi pääsi puhujan luo');},1300);}
 /* osuma sivulliseen tai suojeltavaan */
@@ -1577,7 +1590,7 @@ function damage(d){
   if(M.state!=='play'||SAVE.god)return;d=Math.max(1,Math.round(d*armK()));M.health=Math.max(0,M.health-d);M.lastDmg=M.time;M.dmgFlash=1;snd.hurt();updHud();
   if(M.health<=0)endMission(false,'Sinut tyrmättiin');
 }
-function enemyShoot(s){
+function enemyShoot(s){M.lastShooter=s;
   const p=v3();s.muzzle.getWorldPosition(p);const d=p.distanceTo(camera.position),n=pick([2,3,3,4]);
   for(let i=0;i<n;i++)M.timers.push({t:i*rnd(0.09,0.12),fn:()=>{if(!s.alive)return;s.rec=1;const q=v3();s.muzzle.getWorldPosition(q);muzzleFlash(q,0.9);snd.enemyShot(q);}});
   const chance=0.065*clamp(55/d,0.5,1.3)*(M.zoom>0.5?1.15:1)*(M.p3?1.8:M.hard?1.5:1);
@@ -1754,7 +1767,7 @@ function checkWin(){
   else win=aliveCount()===0&&M.barrels.filter(b=>b.power>=3).every(b=>b.done);
   if(win){M.endT=0;M.slow=1.8;msg('Tehtävä suoritettu!',2000);}
 }
-function endMission(win,reason){
+function endMission0(win,reason){
   if(M&&M.state!=='over'&&M.state!=='menu'&&M.def){SAVE.fails=SAVE.fails||{};SAVE.fails[M.def.id]=win?0:(SAVE.fails[M.def.id]||0)+1;setTimeout(hintBtn,50);}
   if(M.state!=='play')return;M.state='over';M.zt=1;
   ['btnFire','btnZoom','hint','zoomBar','btnReload','btnMG','btnRkt','btnTh'].forEach(id=>$(id).classList.add('hidden'));
@@ -1770,13 +1783,13 @@ function endMission(win,reason){
     $('resName').textContent=M.def.name;
     $('stars').textContent=win?'★'.repeat(stars)+'☆'.repeat(3-stars):'';
     const row=(a,b)=>'<div><span>'+a+'</span><b>'+b+'</b></div>';
-    $('resStats').innerHTML=(reason?'<div style="color:#ff8a7a;font-weight:700;justify-content:center">'+reason+'</div>':'')+(M.unlocked?'<div style="color:#7dff9a;font-weight:800;justify-content:center">🔓 OSA '+(M.unlocked==='3'?'3':'2')+' AUKESI!</div>':'')+
+    $('resStats').innerHTML=(reason?'<div style="color:#ff8a7a;font-weight:700;justify-content:center">'+reason+'</div>':'')+(!win&&failTip(reason)?'<div class="ftip">💡 '+failTip(reason)+'</div>':'')+(M.unlocked?'<div style="color:#7dff9a;font-weight:800;justify-content:center">🔓 OSA '+(M.unlocked==='3'?'3':'2')+' AUKESI!</div>':'')+
       row('Kaadetut',M.kills+' / '+M.total)+row('Pääosumat',M.heads)+row('Tarkkuus',acc+' %')+
       row('Aika',Math.floor(M.time/60)+':'+String(Math.floor(M.time%60)).padStart(2,'0'))+(win?row('Terveysbonus','+'+hb):'')+(gb?row(M.guard.parade?'Presidentti pelastettu':'Puhuja pelastettu','+'+gb):'')+(pb?row(M.p3?'Osa 3 -bonus':'Osa 2 -bonus','+'+pb):'')+(M.civHits?row('Sivullisiin osuttu',M.civHits):'')+row('Tililläsi nyt','💰 '+fmt(SAVE.pts)+' p')+nxRow();
     $('resTotV').textContent=fmt(M.score)+' p';
     $('bNext').classList.toggle('hidden',!(win&&M.i<MISSIONS.length-1&&partOpen(MISSIONS[M.i+1].part||1)));
     $('result').classList.remove('hidden');
-  },win?(M.bc?250:600):1200);
+  },win?(M.bc?250:600):(M.failAt?2900:1200));
 }
 function bindBtn(id,fn){let last=0,tx=0,ty=0;const el=$(id);el.addEventListener('touchstart',e=>{const t=e.touches[0];tx=t.clientX;ty=t.clientY;},{passive:true});
   const f=e=>{if(e.type==='touchend'){const t=e.changedTouches[0];if(Math.hypot(t.clientX-tx,t.clientY-ty)>12)return;}if(e.cancelable)e.preventDefault();if(Date.now()-last<450)return;last=Date.now();fn();};el.addEventListener('click',f);el.addEventListener('touchend',f,{passive:false});}
@@ -1902,9 +1915,10 @@ function updTank(v,dt){
 function update(dt){
   time+=dt;if(!M||M.paused)return;
   let wdt=M.bc?dt*updBcam(dt):dt;
+  tutUpd();if(M.tut&&M.tut.fz)wdt=0;
   if(M.slow>0){M.slow-=dt;wdt*=0.3;}
   const play=M.state==='play';
-  if(play){M.time+=dt;if(M.time-(M.lastDmg||-99)>5&&M.health<100&&M.health>0){M.health=Math.min(100,M.health+4*dt);if(Math.random()<dt*4)updHud();}}
+  if(play&&!(M.tut&&M.tut.fz)){M.time+=dt;if(M.time-(M.lastDmg||-99)>5&&M.health<100&&M.health>0){M.health=Math.min(100,M.health+4*dt);if(Math.random()<dt*4)updHud();}}
   if(M.state==='menu'){yaw=M.yaw0+Math.sin(time*0.12)*0.35;pitch=M.pitch0;}
   // lataus
   if(M.reloadT>0){M.reloadT-=dt;if(M.reloadT<=0){M.reloadT=0;M.mag=magSize();updHud();}}
@@ -3288,6 +3302,57 @@ bindBtn('bNew',()=>{const b=$('bNew');
   for(const k of Object.keys(SAVE))delete SAVE[k];
   Object.assign(SAVE,{pts:0,up:{},goldOn:false,semi:0,wpn:'bolt',mg:0,heavy:0,sup:0,supOn:true,therm:0,rkt:0,god:false,p2:0,done:{},own:{}},keep);saveSave();
   toast('🆕 Uusi peli alkaa!',1500);setTimeout(()=>location.reload(),900);});
+
+/* ======================= VÄRINÄ, OPASTUS JA "MIKÄ MENI PIELEEN" ======================= */
+function vib(p){try{if(SET.vib!==false&&navigator.vibrate)navigator.vibrate(p);}catch(e){}}
+(function(){const H={shot:18,heavy:40,sup:12,semi:14,mg:8,hit:30,bcHit:70,boom:[50,30,120],hurt:[90,40,90],rocket:60,alarm:[30,60,30]};
+  for(const k in H){const o=snd[k];if(typeof o!=='function')continue;snd[k]=function(){vib(H[k]);return o.apply(this,arguments);};}})();
+bindBtn('tVib',()=>{SET.vib=SET.vib===false;saveSet();vibUI();if(SET.vib!==false)vib(40);});
+function vibUI(){const b=$('tVib');if(!b)return;const on=SET.vib!==false;b.textContent=on?'Päällä':'Pois';b.classList.toggle('on',on);}vibUI();
+bindBtn('bTut',()=>{SAVE.tut=0;saveSave();toast('🎓 Opastus näytetään, kun aloitat tehtävän 1 (Katon reuna)',2600);});
+/* opastus: ensimmäinen minuutti opettaa pelaamalla */
+function coachShow(txt,step,target,cls,arrow){let c=$('coach'),a=$('coachA');
+  if(!c){c=document.createElement('div');c.id='coach';document.body.appendChild(c);a=document.createElement('div');a.id='coachA';document.body.appendChild(a);}
+  c.innerHTML='<small>OPASTUS '+step+'/3</small>'+txt;c.style.display='block';a.className=cls||'';a.textContent=arrow||'👆';a.style.display='block';
+  if(target){const el=$(target);if(el){const r=el.getBoundingClientRect();a.style.left=(r.left+r.width/2-23+(cls==='bob'&&target==='zoomBar'?r.width/2+10:0))+'px';a.style.top=(target==='zoomBar'?r.top+r.height*0.45:r.top-62)+'px';}}
+  else{a.style.left=(innerWidth/2-23)+'px';a.style.top=(innerHeight*0.55)+'px';}}
+function coachHide(){const c=$('coach'),a=$('coachA');if(c)c.style.display='none';if(a)a.style.display='none';}
+function tutUpd(){
+  if(!M||!M.def)return;
+  if(!M.tut){if(M.state==='play'&&M.def.id==='city'&&!SAVE.tut&&!M.tutDone&&!M.bc){M.tut={st:0,fz:true,y0:yaw,t:0};}else return;}
+  const T0=M.tut;if(M.state!=='play'&&M.state!=='bcam'){coachHide();M.tut=null;return;}
+  if(T0.st===0){coachShow('👆 Pyyhkäise ruutua sormella, niin katse kääntyy.<br>Katso ympärillesi!',1,null,'sw','👆');if(Math.abs(yaw-T0.y0)>0.14){T0.st=1;snd.ping&&snd.ping();}}
+  else if(T0.st===1){coachShow('🔭 Vedä vasemman reunan <b>ZOOM</b>-liukua ylöspäin.<br>Kiikari suurentaa kuvan.',2,'zoomBar','bob','👈');if(M.zt>=2.4){T0.st=2;snd.ping&&snd.ping();}}
+  else if(T0.st===2){coachShow('🎯 Etsi sotilas, jonka yllä on punainen nuoli. Aseta hänet ristikon keskelle ja paina valkoista <b>AMMU</b>-nappia.',3,'btnFire','bob','👇');
+    if(M.shots>0){T0.st=3;T0.fz=false;T0.t=0;coachShow('✅ Hienoa! Nyt saattue lähtee liikkeelle.<br>Kaada viholliset ennen kuin se pääsee ruudun reunaan.',3,null,'','⭐');SAVE.tut=1;saveSave();}}
+  else if(T0.st===3){T0.t+=1/60;if(T0.t>4){coachHide();M.tut=null;M.tutDone=true;}}}
+/* mikä meni pieleen: kamera kääntyy syylliseen ja peli antaa vinkin */
+function failTip(r){r=r||'';
+  if(/puhujan luo/.test(r))return 'Etsi terroristit kiikarilla ennen ensimmäistä laukausta: salkku, puhelin korvalla, paksu takki tai pommivyö. Ammu aina se, joka kävelee kohti puhujaa.';
+  if(/presidenttiin/.test(r))return 'Kun punainen laser näkyy, seuraa sitä katolle ja ammu ampuja heti. Sinulla on noin 12 sekuntia.';
+  if(/tyrmättiin/.test(r))return 'Ammu ensin ne viholliset, jotka ampuvat sinua. Punainen välähdys ruudun reunassa näyttää, mistä suunnasta ammutaan. Terveys palautuu, kun et saa osumia hetkeen.';
+  if(/Saattue/.test(r))return 'Älä odota liian kauan: kaada vartijat ja ammu punaisia tynnyreitä, kun saattue on niiden kohdalla.';
+  if(/pakoon/.test(r))return 'Ammu pomo ensimmäisenä, ennen kuin hälytys soi. Jos hän ehtii kulkuneuvoon, ammu sitä useita kertoja.';
+  if(/sivullis|suojeltava|Suojeltava/.test(r))return 'Tähtää rauhassa ja varmista kohde kiikarilla ennen laukausta. Väkijoukossa odota, että sivullinen siirtyy pois edestä.';
+  return '';}
+function failCam(reason){const p=M.failAt;if(!p)return;const cp=camera.position,d=p.clone().sub(cp),dist=d.length();
+  const ty=Math.atan2(-d.x,-d.z),tp=Math.atan2(d.y,Math.hypot(d.x,d.z));let y0=yaw,p0=pitch;while(ty-y0>Math.PI)y0+=TAU;while(ty-y0<-Math.PI)y0-=TAU;
+  const zt=clamp(dist/14,1,maxZ());const t0=performance.now();
+  let lb=$('failLbl');if(!lb){lb=document.createElement('div');lb.id='failLbl';document.body.appendChild(lb);}
+  lb.innerHTML='<div class="ring"></div><div class="tx">⚠️ Tässä se tapahtui</div>';lb.style.display='none';
+  const st=now=>{const e=Math.min(1,(now-t0)/900),k=e*e*(3-2*e);yaw=y0+(ty-y0)*k;pitch=p0+(tp-p0)*k;M.zt=1+(zt-1)*k;
+    if(e>=1)lb.style.display='block';if(now-t0<2800&&M.state==='over')requestAnimationFrame(st);else lb.style.display='none';};
+  requestAnimationFrame(st);}
+function endMission(win,reason){
+  if(!win&&M&&M.state==='play'&&!M.failAt){try{const G=M.guard,r=reason||'';
+    const P=o=>o&&o.g?o.g.position.clone().setY(o.g.position.y+1.3):null;
+    if(/tyrmättiin/.test(r)&&M.lastShooter)M.failAt=P(M.lastShooter);
+    else if(/presidenttiin|puhujan|uojeltava/.test(r)&&G&&G.vip)M.failAt=P(G.vip);
+    else if(/Saattue/.test(r)&&M.convoy)M.failAt=P(M.convoy.vehicles[0]);
+    else if(/pakoon/.test(r)){const b=M.boss||M.soldiers.find(s=>s.boss);if(b)M.failAt=P(b);}
+    if(/presidenttiin/.test(r)&&M.snipers){const sn=M.snipers.find(x=>x.aph===2);if(sn)M.failAt=P(sn);}}catch(e){M.failAt=null;}}
+  const was=M&&M.state;endMission0(win,reason);
+  if(!win&&was==='play'&&M.state==='over'&&M.failAt){coachHide();failCam(reason);}}
 
 window.__save=SAVE;window.__music={get vol(){return bgmVol},get paused(){return bgm.paused},get on(){return bgmOn},SET};
 loadThree(initThree);
