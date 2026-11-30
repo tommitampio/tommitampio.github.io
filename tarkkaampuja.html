@@ -775,12 +775,15 @@ function makePerson(x,z,o){
 /* henkilöiden liike: vaeltelu, puhujaa kohti hiipiminen, pako ja suojautuminen */
 function updPerson(s,dt){
   const g=s.g.position,G=M.guard;s.moving=0;
-  if(s.kind==='terror'&&s.mode==='wander'&&(M.alert||M.time>s.goT))s.mode='approach';
+  if(s.kind==='terror'&&s.mode==='wander'){
+    // Huippukokous: hälytys ei lähetä kaikkia terroristeja yhtä aikaa, vaan yksi kerrallaan muutaman sekunnin välein
+    if(M.def&&M.def.id==='summit'){if((M.alert||M.pan)&&s.alT==null){M.alQ=(M.alQ||0)+1;s.alT=M.time+5+M.alQ*7;}if((s.alT!=null&&M.time>s.alT)||M.time>s.goT)s.mode='approach';}
+    else if(M.alert||M.time>s.goT)s.mode='approach';}
   if(s.mode==='wander'){
     if(s.wait>0){s.wait-=dt;if(s.faceStage&&G)turnTo(s,Math.atan2(G.vip.g.position.x-g.x,G.vip.g.position.z-g.z),2,dt);}
     else{if(!s.dst)s.dst=G.pt(s);if(moveTo(s,s.dst[0],s.dst[1],s.spd||1.15,dt)){s.dst=null;s.wait=rnd(2,6)*(G.waitK||1);s.faceStage=Math.random()<0.7;s.lookT=0;}}}
   else if(s.mode==='approach'){const vp=G.vip.g.position,d=Math.hypot(vp.x-g.x,vp.z-g.z);
-    if(d<2.6&&M.state==='play'){detonate(s);return;}moveTo(s,vp.x,vp.z,M.alert?2.2:1.35,dt);}
+    if(d<2.6&&M.state==='play'){detonate(s);return;}moveTo(s,vp.x,vp.z,M.alert?(M.def&&M.def.id==='summit'?1.7:2.2):1.35,dt);}
   else if(s.mode==='flee'){if(!s.dst)s.dst=G.flee(s);if(moveTo(s,s.dst[0],s.dst[1],s.spd2||3.6,dt)){s.mode='cower';s.dst=null;}}
   else if(s.mode==='march'){if(M.time>(s.startT||0)&&moveTo(s,s.endX,-72,0.7,dt)){s.mode='idle';s.faceTo=0;}}
   else if(s.mode==='escort'){const vp=G.vip.g.position,tx=vp.x+s.off[0],tz=vp.z+s.off[1],d=Math.hypot(tx-g.x,tz-g.z);if(d>0.35)moveTo(s,tx,tz,Math.min(2.6,0.7+d*0.6),dt);else turnTo(s,G.vip.g.rotation.y,2,dt);}
@@ -789,6 +792,7 @@ function updPerson(s,dt){
 }
 function panic(){const G=M.guard;if(!G)return;
   for(const c of M.civs)if(c.alive){if(c.kind==='vip')c.mode='cower';else if(c.kind!=='guard'){c.mode='flee';c.dst=null;c.spd2=rnd(3.2,4.2);}}
+  if(M.def&&M.def.id==='summit'){M.pan=true;return;}
   for(const s of M.soldiers)if(s.alive&&s.kind)s.mode='approach';}
 /* terroristi ehti puhujan luo */
 function detonate(s){const p=s.g.position.clone();s.alive=false;s.g.visible=false;M.boomed=true;
@@ -2750,6 +2754,7 @@ function buildSummitContent(){buildParadeContent();const G=M.guard;
   const s2=makeSoldier(sx,-85.4,{extra:{wps:[[sx,-85.4]],tower:true,noAlert:true,noArrow:true}});s2.g.position.y=top;s2.mode='snipe';s2.up=false;
   const lg=new T.BufferGeometry();lg.setAttribute('position',new T.Float32BufferAttribute([0,0,0,0,0,1],3));s2.laser=new T.Line(lg,new T.LineBasicMaterial({color:0xff2a1a,transparent:true,opacity:0.85,depthWrite:false}));s2.laser.visible=false;s2.laser.frustumCulled=false;scene.add(s2.laser);
   M.sniper.laser=M.laser;M.snipers=[M.sniper,s2];M.sniper.snT=M.snT;s2.snT=M.snT+14+rnd(0,6);
+  for(const t of M.soldiers)if(t.kind==='terror')t.goT+=28;M.alQ=0;
   M.goal='Huippukokous: 5 terroristia väkijoukossa ja 2 ampujaa katoilla';M.upd=updSummit;}
 function updSummit(dt){const G=M.guard;for(const sn of M.snipers){const L=sn.laser;
   if(sn.alive&&G.vip.alive&&(M.state==='play'||M.state==='bcam')){
@@ -2771,7 +2776,7 @@ const HINTS={
  bank:'Ryöstäjäpomolla on punainen lakki pankin ovella. Ammu hänet ensimmäisenä. Jos hän ehtii pakettiautoon, ammu autoa viisi kertaa (raskaalla kahdesti), niin se pysähtyy ja pomo juoksee ulos.',
  storm:'Lumisateessa näkee vain lähelle. Käytä isoa zoomia ja lämpökiikaria, jos sinulla on se. Kenraali seisoo kopterikentän vieressä vasemmalla. Ammu hänet heti alussa, ennen muita.',
  harbor2:'Sama kuin Satamassa, mutta pimeässä. Kiikarissa on yönäkö, joten tähtää kiikarilla. Pomo (valkoinen lakki) on laiturin lähellä: ammu hänet ensimmäisenä.',
- summit:'Viisi terroristia: kaksi salkkua, puhelin, paksu takki ja pommivyö. Lämpökiikarissa pommit hehkuvat punaisina. Älä ammu heti. Kun laser näkyy, ammu ampuja katolta. Ampujien puoli vaihtelee: ammu aina se, jonka laser näkyy. Toinen ampuja tulee noin 13 sekuntia ensimmäisen jälkeen.'};
+ summit:'Viisi terroristia: kaksi salkkua, puhelin, paksu takki ja pommivyö. Lämpökiikarissa pommit hehkuvat punaisina. Älä ammu heti. Kun laser näkyy, ammu ampuja katolta. Ampujien puoli vaihtelee: ammu aina se, jonka laser näkyy. Toinen ampuja tulee noin 13 sekuntia ensimmäisen jälkeen. Hälytyksen jälkeen terroristit lähtevät puhujaa kohti yksi kerrallaan: ammu aina se, joka kävelee kohti puhujaa.'};
 function hintCost(id){const p=(MISSIONS.find(m=>m.id===id)||{}).part||1;return p===3?1500:p===2?800:300;}
 function hintShow(id){$('hintTxt').textContent=HINTS[id]||'';$('hintTitle').textContent='💡 Vihje: '+(MISSIONS.find(m=>m.id===id)||{}).name;$('hintBox').classList.remove('hidden');}
 function hintBtn(){const b=$('bHint');if(!b||!M||!M.def)return;const id=M.def.id,own=SAVE.hints&&SAVE.hints[id],f=(SAVE.fails&&SAVE.fails[id])||0;
