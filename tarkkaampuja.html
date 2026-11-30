@@ -41,6 +41,7 @@ canvas{display:block;position:fixed;inset:0;touch-action:none}
 .card em{color:#ffcc33;font-style:normal;font-size:13px;margin-left:4px;letter-spacing:1px}
 .shead{grid-column:1/-1;font-weight:800;color:#ff8a1e;letter-spacing:1px;text-align:left;margin:10px 4px 0}
 .ov .up button.on,.ov .up button.on:disabled{background:linear-gradient(#3ec46d,#1e8a46);color:#fff}
+#flare{position:fixed;inset:0;pointer-events:none;z-index:2;mix-blend-mode:screen;opacity:0}#flare i{position:absolute;border-radius:50%}
 #prop,#slots{z-index:12;background:#070a10}
 #slotList{display:flex;flex-direction:column;gap:6px;width:min(640px,96vw)}
 #slotList .ic{font-size:22px;font-weight:800;color:#ff8a1e}
@@ -173,6 +174,7 @@ body.bc #hud,body.bc .btn,body.bc #zoomBar,body.bc #btnReload,body.bc #hint,body
 </div>
 <div id="pop" class="cf"></div>
 <div id="toast" class="cf"></div>
+<div id="flare"></div>
 <div id="dmg"></div>
 <div id="edge" style="position:fixed;inset:0;pointer-events:none;z-index:4"></div>
 <div id="scope" class="cf"><div class="lens"></div><svg id="ret" viewBox="-100 -100 200 200"></svg><div class="ring"></div><div id="dist"><small>ETÄISYYS</small><b id="distV">–</b></div></div>
@@ -204,6 +206,7 @@ body.bc #hud,body.bc .btn,body.bc #zoomBar,body.bc #btnReload,body.bc #hint,body
 <div id="settings" class="ov hidden cf">
   <h1>Asetukset</h1>
   <div class="setrow"><span>🎵 Musiikki</span><button id="tMusic" class="tog">Päällä</button></div>
+  <div class="setrow"><span>✨ Grafiikka</span><button id="tGfx" class="tog">Korkea</button></div>
   <div class="setrow"><span>🔊 Äänitehosteet</span><button id="tSfx" class="tog">Päällä</button></div>
   <div id="godInfo" class="howto" style="margin-top:2px;color:#ffd84a"></div>
   <div style="margin-top:8px"><button id="bSetDone">Valmis</button></div>
@@ -270,7 +273,7 @@ function loadThree(cb){
 
 /* ---------- ääni: syntetisoidut laukaukset, kaiku, etäisyysviive ja taustaäänet ---------- */
 let ac=null;const AU={};
-const SET={music:true,sfx:true};try{Object.assign(SET,JSON.parse(localStorage.getItem('ta_set')||'{}'));}catch(e){}
+const SET={music:true,sfx:true,gfx:'high'};try{Object.assign(SET,JSON.parse(localStorage.getItem('ta_set')||'{}'));}catch(e){}
 const SAVE={pts:0,up:{},goldOn:false,semi:0,wpn:'bolt',mg:0,heavy:0,sup:0,supOn:true,therm:0,rkt:0,god:false,p2:0,done:{},own:{}};try{const s=JSON.parse(localStorage.getItem('ta_save')||'{}');Object.assign(SAVE,s);SAVE.up=Object.assign({},s.up||{});SAVE.done=Object.assign({},s.done||{});SAVE.own=Object.assign({},s.own||{});SAVE.mig0=!s.done&&!!s.up;}catch(e){}
 function saveSave(){try{localStorage.setItem('ta_save',JSON.stringify(SAVE));}catch(e){}}
 const RELT=[1.8,1.5,1.2,0.9],CYCT=[0.75,0.65,0.55,0.45],STAB=[1,0.7,0.45,0.25],ARM=[1,0.8,0.65,0.5];
@@ -388,7 +391,7 @@ const v3=()=>new T.Vector3();
 
 function mat(c){return matC[c]||(matC[c]=new T.MeshLambertMaterial({color:c}));}
 function canvasTex(w,h,fn){const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);return t;}
-function tile(t,rx,ry){t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry);return t;}
+function tile(t,rx,ry){t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry);return sharpTex(t);}
 const hexS=c=>'#'+c.toString(16).padStart(6,'0');
 /* saumaton kohinapinta (asfaltti, betoni, maa, lumi) */
 function noiseTex(sz,base,amp,deco){return canvasTex(sz,sz,(g,w,h)=>{const id=g.createImageData(w,h),d=id.data;
@@ -425,7 +428,7 @@ function initThree(){
   T=window.THREE;
   vC=new T.Vector3();vT=new T.Vector3();vL=new T.Vector3();vA=new T.Vector3();vB=new T.Vector3();
   renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,SET.gfx==='low'?1:1.5));
   renderer.setSize(innerWidth,innerHeight);
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
   renderer.autoClear=false;
@@ -434,6 +437,7 @@ function initThree(){
   ray=new T.Raycaster();
   makeTextures();buildRifle();applySkin();buildReticle();
   setFov();
+  ppInit();
   addEventListener('resize',onResize);
   bindInput();
   $('load').textContent='';
@@ -441,10 +445,10 @@ function initThree(){
   requestAnimationFrame(loop);
 }
 function setFov(){baseFov=innerWidth<innerHeight?68:52;}
-function onResize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;rCam.aspect=camera.aspect;setFov();camera.updateProjectionMatrix();rCam.updateProjectionMatrix();zoomUI();}
+function onResize(){renderer.setSize(innerWidth,innerHeight);ppResize();camera.aspect=innerWidth/innerHeight;rCam.aspect=camera.aspect;setFov();camera.updateProjectionMatrix();rCam.updateProjectionMatrix();zoomUI();}
 /* kiikarin mil-asteikko (tähtäyspiste on aina keskellä) */
 function buildReticle(){
-  const s=[],L=(x1,y1,x2,y2,w)=>s.push('<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="#000" stroke-width="'+w+'"/>');
+  const s=[],L=(x1,y1,x2,y2,w)=>{const a='<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" ';s.unshift(a+'stroke="rgba(255,255,255,.42)" stroke-width="'+(w+0.9)+'"/>');s.push(a+'stroke="#000" stroke-width="'+w+'"/>');};
   const tx=(x,y,t,a)=>'<text x="'+x+'" y="'+y+'" font-size="6" font-weight="700" text-anchor="'+(a||'middle')+'" fill="#111" stroke="rgba(255,255,255,.4)" stroke-width=".55" paint-order="stroke">'+t+'</text>';
   L(-100,0,100,0,0.45);L(0,-100,0,100,0.45);
   L(-100,0,-58,0,2.6);L(58,0,100,0,2.6);L(0,58,0,100,2.6);L(0,-100,0,-58,2.6);
@@ -503,7 +507,7 @@ function terrain(f,colFn,size,seg,mapT){
   const p=g.attributes.position,cols=[],c=new T.Color();
   for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),y=f(x,z);p.setY(i,y);colFn(c,x,y,z);cols.push(c.r,c.g,c.b);}
   g.setAttribute('color',new T.Float32BufferAttribute(cols,3));g.computeVertexNormals();
-  const m=new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true,map:mapT||null}));m.receiveShadow=true;scene.add(m);M.hitList.push(m);return m;
+  const m=new T.Mesh(g,(gfxHigh()&&mapT?new T.MeshPhongMaterial({vertexColors:true,map:sharpTex(mapT),normalMap:normalTex(),normalScale:new T.Vector2(0.9,0.9),shininess:4,specular:0x0c0c0c}):new T.MeshLambertMaterial({vertexColors:true,map:mapT||null})));m.receiveShadow=true;scene.add(m);M.hitList.push(m);return m;
 }
 function skyDome(top,bot,sunDir,sunCol){
   const g=new T.SphereGeometry(1500,32,16),p=g.attributes.position,cols=[],a=new T.Color(bot),b=new T.Color(top);
@@ -1118,11 +1122,11 @@ let H=()=>0;
 /* ---------- tehtävät ---------- */
 function baseScene(o){
   scene=new T.Scene();scene.fog=new T.Fog(o.fog,o.fogN,o.fogF);
-  const sun=new T.Vector3(o.sun[0],o.sun[1],o.sun[2]).normalize();
+  const sun=new T.Vector3(o.sun[0],o.sun[1],o.sun[2]).normalize();M.sunDir=sun.clone();
   skyDome(o.top,o.bot,sun,o.sunCol);
   scene.add(new T.HemisphereLight(o.hemiS,o.hemiG,o.hemiI));
   const dl=new T.DirectionalLight(o.dirC,o.dirI);const tgt=new T.Object3D();tgt.position.set(0,0,o.focusZ);scene.add(tgt);dl.target=tgt;
-  dl.position.set(sun.x*150,sun.y*150,o.focusZ+sun.z*150);dl.castShadow=true;const big=Math.max(screen.width,screen.height)*(window.devicePixelRatio||1)>1800&&!('ontouchstart' in window);dl.shadow.mapSize.set(big?2048:1024,big?2048:1024);
+  dl.position.set(sun.x*150,sun.y*150,o.focusZ+sun.z*150);dl.castShadow=true;const big=Math.max(screen.width,screen.height)*(window.devicePixelRatio||1)>1800&&!('ontouchstart' in window);const sm=(big||gfxHigh())?2048:1024;dl.shadow.mapSize.set(sm,sm);
   const sc=dl.shadow.camera;sc.left=-80;sc.right=80;sc.top=80;sc.bottom=-80;sc.near=10;sc.far=400;dl.shadow.bias=-0.0008;scene.add(dl);
   M.flashL=new T.PointLight(0xffa050,0,90,2);scene.add(M.flashL);
 }
@@ -1135,6 +1139,9 @@ function buildMission(i,preview){
   const id=MISSIONS[i].id;
   M.hard=(MISSIONS[i].part||1)===2;M.mult=M.hard?2:1;
   if(id==='city')buildCity();else if(id==='field')buildField();else if(id==='guard')buildCity('guard');else if(id==='harbor')buildHarbor();else if(id==='night')buildCity('night');else if(id==='parade')buildCity('parade');else if(id==='heli')buildDesert();else buildSnow();
+  if(id==='field')grass(5000,[0x6a8a3a,0x7a9a42,0x5a7a30,0x8a9a4a],0.55,(x,z)=>Math.hypot(x,z+85)>30);
+  if(id==='heli')grass(1400,[0xb8a060,0xa89050,0xc8b070],0.45,(x,z)=>Math.hypot(x-8,z+92)>14&&Math.hypot(x,z+92)>25);
+  ppGrade(id);
   camera.position.copy(M.camPos);yaw=M.yaw0;pitch=M.pitch0;
   M.total=M.soldiers.length;
 }
@@ -1860,11 +1867,105 @@ function updEdge(){
       el.style.transform='rotate('+(Math.atan2(x,y))+'rad)';n++;}}
   for(let i=n;i<edgeEls.length;i++)edgeEls[i].style.display='none';
 }
+/* ======================= Grafiikka: jälkikäsittely, hehku, kiikarin linssi, ruoho, maaston pinta ======================= */
+const PP={on:false,ok:false,bloomOn:true,slow:0,frames:0,acc:0};
+const PP_VS='precision highp float;attribute vec3 position;attribute vec2 uv;varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.0,1.0);}';
+const PP_BLUR='precision highp float;uniform sampler2D tDiffuse;uniform vec2 uDir;uniform vec2 uTexel;uniform float uThr;uniform float uMode;varying vec2 vUv;\n'+
+'void main(){if(uMode<0.5){vec3 c=texture2D(tDiffuse,vUv+uTexel*vec2(-1.0,-1.0)).rgb+texture2D(tDiffuse,vUv+uTexel*vec2(1.0,-1.0)).rgb+texture2D(tDiffuse,vUv+uTexel*vec2(-1.0,1.0)).rgb+texture2D(tDiffuse,vUv+uTexel*vec2(1.0,1.0)).rgb;c*=0.25;\n'+
+' float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(uThr,uThr+0.22,l),1.0);}\n'+
+' else{vec3 s=texture2D(tDiffuse,vUv).rgb*0.227;s+=(texture2D(tDiffuse,vUv+uDir*1.385).rgb+texture2D(tDiffuse,vUv-uDir*1.385).rgb)*0.316;s+=(texture2D(tDiffuse,vUv+uDir*3.231).rgb+texture2D(tDiffuse,vUv-uDir*3.231).rgb)*0.07;gl_FragColor=vec4(s,1.0);}}';
+const PP_FS='precision highp float;uniform sampler2D tScene;uniform sampler2D tBloom;uniform vec2 uRes;uniform float uTime;uniform float uBloom;uniform float uSat;uniform float uCon;uniform float uVig;uniform float uGrain;uniform float uScope;uniform float uLensR;uniform vec3 uTint;uniform vec3 uLift;varying vec2 vUv;\n'+
+'float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}\n'+
+'void main(){vec2 c=uRes*0.5;vec2 d=vUv*uRes-c;float dl=length(d);float r=dl/uLensR;vec3 col;\n'+
+' if(uScope>0.01){float e=smoothstep(0.5,1.0,r)*uScope;vec2 dir=d/max(dl,1.0);vec2 suv=(c+d*(1.0-0.07*e*e))/uRes;vec2 ca=dir*e*5.0/uRes;vec2 t=vec2(e*3.5)/uRes;\n'+
+'  vec3 a=vec3(texture2D(tScene,suv+ca).r,texture2D(tScene,suv).g,texture2D(tScene,suv-ca).b);\n'+
+'  vec3 b=texture2D(tScene,suv+vec2(t.x,0.0)).rgb+texture2D(tScene,suv-vec2(t.x,0.0)).rgb+texture2D(tScene,suv+vec2(0.0,t.y)).rgb+texture2D(tScene,suv-vec2(0.0,t.y)).rgb;\n'+
+'  col=mix(a,b*0.25,clamp(e,0.0,1.0)*0.65);\n'+
+'  float arc=smoothstep(0.07,0.0,abs(r-0.84))*smoothstep(0.35,0.95,dot(dir,vec2(-0.7071,0.7071)));col+=vec3(0.09,0.1,0.12)*arc*uScope;\n'+
+'  col*=1.0-0.12*uScope*smoothstep(0.0,1.0,r);}\n'+
+' else col=texture2D(tScene,vUv).rgb;\n'+
+' col+=texture2D(tBloom,vUv).rgb*uBloom;\n'+
+' float l=dot(col,vec3(0.299,0.587,0.114));col=mix(vec3(l),col,uSat);col=(col-0.5)*uCon+0.5;col=col*uTint+uLift;\n'+
+' vec2 q=vUv-0.5;col*=1.0-uVig*(1.0-uScope)*dot(q,q)*2.2;\n'+
+' col+=(hash(vUv*uRes+fract(uTime)*91.7)-0.5)*uGrain;\n'+
+' gl_FragColor=vec4(clamp(col,0.0,1.0),1.0);}';
+/* tehtäväkohtaiset värisävyt */
+const GRADE={city:{s:1.08,c:1.06,t:[1.02,1.0,0.97],l:[0,0.004,0.01]},field:{s:1.12,c:1.05,t:[1.04,1.01,0.94],l:[0,0,0]},snow:{s:0.96,c:1.08,t:[0.96,1.0,1.06],l:[0,0.006,0.016],thr:0.93,b:0.18},
+  guard:{s:1.1,c:1.06,t:[1.03,1.0,0.97],l:[0,0,0.006]},harbor:{s:1.05,c:1.07,t:[0.97,1.01,1.04],l:[0,0.004,0.01]},night:{s:0.85,c:1.12,t:[0.92,0.97,1.1],l:[0,0.004,0.014],b:1.0,thr:0.6},
+  parade:{s:1.14,c:1.06,t:[1.03,1.0,0.97],l:[0,0,0.006]},heli:{s:1.1,c:1.1,t:[1.06,1.0,0.9],l:[0.01,0.004,0],thr:0.92,b:0.18}};
+function gfxHigh(){return SET.gfx!=='low';}
+function ppInit(){try{
+  if(!renderer.capabilities||!renderer.capabilities.isWebGL2||!T.WebGLMultisampleRenderTarget||!T.RawShaderMaterial)return;
+  PP.qs=new T.Scene();PP.qc=new T.Camera();
+  PP.quad=new T.Mesh(new T.PlaneGeometry(2,2),null);PP.quad.frustumCulled=false;PP.qs.add(PP.quad);
+  PP.bm=new T.RawShaderMaterial({vertexShader:PP_VS,fragmentShader:PP_BLUR,depthTest:false,depthWrite:false,uniforms:{tDiffuse:{value:null},uDir:{value:new T.Vector2()},uTexel:{value:new T.Vector2()},uThr:{value:0.78},uMode:{value:0}}});
+  PP.cm=new T.RawShaderMaterial({vertexShader:PP_VS,fragmentShader:PP_FS,depthTest:false,depthWrite:false,uniforms:{tScene:{value:null},tBloom:{value:null},uRes:{value:new T.Vector2()},uTime:{value:0},uBloom:{value:0.28},uSat:{value:1},uCon:{value:1},uVig:{value:0.3},uGrain:{value:0.03},uScope:{value:0},uLensR:{value:300},uTint:{value:new T.Vector3(1,1,1)},uLift:{value:new T.Vector3(0,0,0)}}});
+  PP.rt=new T.WebGLMultisampleRenderTarget(4,4,{format:T.RGBAFormat});
+  const o={minFilter:T.LinearFilter,magFilter:T.LinearFilter,format:T.RGBAFormat,depthBuffer:false};PP.b1=new T.WebGLRenderTarget(4,4,o);PP.b2=new T.WebGLRenderTarget(4,4,o);
+  ppResize();
+  for(const m of [PP.bm,PP.cm]){PP.quad.material=m;renderer.compile(PP.qs,PP.qc);}
+  if((renderer.info.programs||[]).some(p=>p.diagnostics&&p.diagnostics.runnable===false))return;
+  PP.ok=true;PP.on=gfxHigh();}catch(e){console.warn('jälkikäsittely pois',e);PP.ok=false;PP.on=false;}}
+function ppResize(){if(!PP.rt)return;const pr=renderer.getPixelRatio(),w=Math.max(4,Math.floor(innerWidth*pr)),h=Math.max(4,Math.floor(innerHeight*pr));PP.w=w;PP.h=h;
+  PP.rt.setSize(w,h);const bw=Math.max(4,w>>2),bh=Math.max(4,h>>2);PP.b1.setSize(bw,bh);PP.b2.setSize(bw,bh);PP.bw=bw;PP.bh=bh;
+  PP.cm.uniforms.uRes.value.set(w,h);PP.cm.uniforms.uLensR.value=0.40*Math.min(w,h);}
+function ppGrade(id){if(!PP.cm)return;const g=GRADE[id]||GRADE.city,u=PP.cm.uniforms;u.uSat.value=g.s;u.uCon.value=g.c;u.uTint.value.set(g.t[0],g.t[1],g.t[2]);u.uLift.value.set(g.l[0],g.l[1],g.l[2]);u.uBloom.value=g.b||0.22;PP.bm.uniforms.uThr.value=g.thr||0.86;}
+function ppRender(){const q=PP.quad,u=PP.cm.uniforms;
+  renderer.setRenderTarget(PP.rt);renderer.clear();renderer.render(scene,camera);if(rifle.visible){renderer.clearDepth();renderer.render(rScene,rCam);}
+  if(PP.bloomOn){const b=PP.bm.uniforms;q.material=PP.bm;
+    b.uMode.value=0;b.tDiffuse.value=PP.rt.texture;b.uTexel.value.set(1/PP.w,1/PP.h);renderer.setRenderTarget(PP.b1);renderer.render(PP.qs,PP.qc);
+    b.uMode.value=1;b.tDiffuse.value=PP.b1.texture;b.uDir.value.set(1/PP.bw,0);renderer.setRenderTarget(PP.b2);renderer.render(PP.qs,PP.qc);
+    b.tDiffuse.value=PP.b2.texture;b.uDir.value.set(0,1/PP.bh);renderer.setRenderTarget(PP.b1);renderer.render(PP.qs,PP.qc);}
+  q.material=PP.cm;u.tScene.value=PP.rt.texture;u.tBloom.value=PP.b1.texture;u.uTime.value=performance.now()/1000;
+  const sc=M?clamp((M.zoom-0.55)/0.4,0,1):0;u.uScope.value=sc;const bl=PP.bloomOn?(GRADE[M&&M.def?M.def.id:'city']||GRADE.city).b||0.22:0;u.uBloom.value=bl;
+  renderer.setRenderTarget(null);renderer.clear();renderer.render(PP.qs,PP.qc);}
+/* jos puhelin ei jaksa, kevennetään: ensin hehku pois, sitten koko jälkikäsittely */
+function ppWatch(dt){if(!PP.on)return;PP.frames++;PP.acc+=dt;if(PP.acc<4)return;const avg=PP.acc/PP.frames;PP.frames=0;PP.acc=0;
+  if(avg>0.042){if(PP.bloomOn){PP.bloomOn=false;}else{PP.on=false;PP.slow=1;}}}
+function drawFrame(){if(PP.on&&PP.ok){try{ppRender();return;}catch(e){console.warn(e);PP.on=false;PP.ok=false;renderer.setRenderTarget(null);}}
+  renderer.clear();renderer.render(scene,camera);if(rifle.visible){renderer.clearDepth();renderer.render(rScene,rCam);}}
+
+/* maaston pinnanmuodot: kohokarttatekstuuri, joka tekee pinnasta rosoisen */
+let NRM=null;
+function normalTex(){if(NRM)return NRM;const N=256,h=new Float32Array(N*N);
+  const grid=(s,a)=>{const g=[];for(let i=0;i<s*s;i++)g.push(Math.random());for(let y=0;y<N;y++)for(let x=0;x<N;x++){const fx=x/N*s,fy=y/N*s,x0=Math.floor(fx),y0=Math.floor(fy),tx=fx-x0,ty=fy-y0,
+      v=(i,j)=>g[((j%s)+s)%s*s+((i%s)+s)%s],sx=tx*tx*(3-2*tx),sy=ty*ty*(3-2*ty);
+      h[y*N+x]+=a*((v(x0,y0)*(1-sx)+v(x0+1,y0)*sx)*(1-sy)+(v(x0,y0+1)*(1-sx)+v(x0+1,y0+1)*sx)*sy);}};
+  grid(8,1);grid(16,0.6);grid(32,0.4);grid(64,0.25);
+  NRM=canvasTex(N,N,(c)=>{const im=c.createImageData(N,N),H2=(x,y)=>h[((y+N)%N)*N+((x+N)%N)];
+    for(let y=0;y<N;y++)for(let x=0;x<N;x++){const dx=(H2(x+1,y)-H2(x-1,y))*3.2,dy=(H2(x,y+1)-H2(x,y-1))*3.2,l=Math.hypot(dx,dy,1),i=(y*N+x)*4;
+      im.data[i]=(-dx/l*0.5+0.5)*255;im.data[i+1]=(dy/l*0.5+0.5)*255;im.data[i+2]=(1/l*0.5+0.5)*255;im.data[i+3]=255;}c.putImageData(im,0,0);});
+  NRM.wrapS=NRM.wrapT=T.RepeatWrapping;return NRM;}
+function sharpTex(t){try{if(t&&renderer&&renderer.capabilities.getMaxAnisotropy)t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());}catch(e){}return t;}
+
+/* ruoho: tuhansia ruohotuppaita yhdellä piirtokutsulla */
+let GRT=null;
+function grassTex(){if(GRT)return GRT;GRT=canvasTex(64,64,(c,w,h)=>{c.clearRect(0,0,w,h);for(let i=0;i<16;i++){const x=6+Math.random()*52,lean=(Math.random()-0.5)*18,g=150+Math.random()*90|0;
+  c.strokeStyle='rgb('+(g*0.75|0)+','+g+','+(g*0.55|0)+')';c.lineWidth=1.6+Math.random()*2.2;c.beginPath();c.moveTo(x,64);c.quadraticCurveTo(x+lean*0.3,40,x+lean,6+Math.random()*24);c.stroke();}});return GRT;}
+function grass(n,cols,hgt,ok){if(!gfxHigh()||!T.InstancedMesh||!T.InstancedBufferAttribute)return;
+  const g=new T.BufferGeometry(),P=[],U=[],I=[];for(let k=0;k<2;k++){const a=k*Math.PI/2,cx=Math.cos(a)*0.5,cz=Math.sin(a)*0.5,b=k*4;
+    P.push(-cx,0,-cz, cx,0,cz, cx,1,cz, -cx,1,-cz);U.push(0,0,1,0,1,1,0,1);I.push(b,b+1,b+2,b,b+2,b+3);}
+  g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.setIndex(I);g.computeVertexNormals();
+  const m=new T.MeshLambertMaterial({map:grassTex(),alphaTest:0.45,side:T.DoubleSide});
+  const im=new T.InstancedMesh(g,m,n),o=new T.Object3D(),c=new T.Color();let k=0;
+  for(let t=0;t<n*3&&k<n;t++){const z=-rnd(10,190),w=30+Math.abs(z)*0.95,x=rnd(-w,w);if(ok&&!ok(x,z))continue;
+    o.position.set(x,H(x,z)-0.03,z);o.rotation.set(0,rnd(0,TAU),0);const s=rnd(0.7,1.3)*hgt;o.scale.set(s*1.3,s,s*1.3);o.updateMatrix();im.setMatrixAt(k,o.matrix);
+    c.setHex(pick(cols));c.multiplyScalar(rnd(0.85,1.1));im.setColorAt(k,c);k++;}
+  im.count=k;im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;im.receiveShadow=true;scene.add(im);}
+
+/* auringon linssiheijastus: kevyet läpikuultavat renkaat ruudun päällä */
+const FLR=[];
+function flareUpd(){const box=$('flare');if(!box)return;if(!FLR.length)for(const [s,a,cl] of [[1.0,0.42,'255,240,200'],[0.5,0.18,'255,200,140'],[0.28,0.22,'160,220,255'],[0.7,0.12,'200,255,200'],[0.4,0.16,'255,180,220']]){const e=document.createElement('i');box.appendChild(e);FLR.push({e,s,a,cl});}
+  let vis=0,x=0,y=0;if(M&&M.sunDir&&M.def.id!=='night'&&M.state!=='menu'&&!M.thApplied&&gfxHigh()){const p=camera.position.clone().addScaledVector(M.sunDir,500).project(camera);
+    if(p.z<1&&Math.abs(p.x)<1.15&&Math.abs(p.y)<1.15){x=p.x;y=p.y;vis=(1-Math.min(1,Math.hypot(p.x,p.y)/1.4))*(1-clamp((M.zoom-0.3)/0.4,0,1));}}
+  box.style.opacity=vis.toFixed(3);if(vis<=0)return;const W=innerWidth,Hh=innerHeight;
+  FLR.forEach((f,i)=>{const t=[0,0.45,0.8,1.25,1.7][i],px=(x*(1-t)+1)/2*W,py=(1-y*(1-t))/2*Hh,sz=Math.min(W,Hh)*f.s*0.35;
+    f.e.style.cssText='left:'+(px-sz/2)+'px;top:'+(py-sz/2)+'px;width:'+sz+'px;height:'+sz+'px;background:radial-gradient(circle,rgba('+f.cl+','+f.a+') 0,rgba('+f.cl+','+(f.a*0.4)+') 45%,rgba('+f.cl+',0) 70%)';});}
+
 function loop(now){
   const dt=Math.min(0.05,(now-lastT)/1000);lastT=now;
   try{update(dt);}catch(e){console.error(e);throw e;}
-  renderer.clear();renderer.render(scene,camera);
-  if(rifle.visible){renderer.clearDepth();renderer.render(rScene,rCam);}
+  drawFrame();ppWatch(dt);flareUpd();
   requestAnimationFrame(loop);
 }
 window.__peli={mgOn:()=>activateMG(),p2:{rocket:()=>activateRkt(),therm:()=>toggleTherm(),god:()=>toggleGod(),vehHit:(v,n)=>vehHit(v,n,null),renderProp:()=>renderProp(),buyOwn:i=>buyOwn(i),renderShop:()=>renderShop(),buyUp:(s,i)=>buyUp(s,i),p2Open:()=>p2Open(),setTherm:on=>setTherm(on)},bulletTex(){return bulletMats().mapCanvas.toDataURL();},testDecal(x,y,z,nx,ny,nz){const o=new T.Object3D();decal({point:new T.Vector3(x,y,z),face:{normal:new T.Vector3(nx,ny,nz)},object:o});return M.decals.length;},eject:()=>ejectCase(),get M(){return M;},get cam(){return camera;},get scene(){return scene;},get T(){return T;},fire,toggleZoom,setZt,startMission,pauseGame,resumeGame,toMenu,setLook(y,p){yaw=y;pitch=p;},
@@ -2157,9 +2258,10 @@ setInterval(()=>{const tg=musicLevel();if(tg>0&&bgm.paused&&bgmOn)bgm.play().cat
 const firstTouch=()=>{if(!bgmOn){initAudio();startMusic();}};
 addEventListener('pointerdown',firstTouch,true);addEventListener('keydown',firstTouch,true);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)bgm.pause();});
-function setUI(){const gi=$('godInfo');if(gi)gi.textContent=SAVE.god?'⚡ Jumal-moodi on päällä. Napauta Äänitehosteet-nappia 20 kertaa, niin se menee pois.':'';$('tMusic').textContent=SET.music?'Päällä':'Pois';$('tMusic').classList.toggle('on',SET.music);$('tSfx').textContent=SET.sfx?'Päällä':'Pois';$('tSfx').classList.toggle('on',SET.sfx);}
+function setUI(){const gi=$('godInfo');if(gi)gi.textContent=SAVE.god?'⚡ Jumal-moodi on päällä. Napauta Äänitehosteet-nappia 20 kertaa, niin se menee pois.':'';$('tGfx').textContent=SET.gfx==='low'?'Kevyt':'Korkea';$('tGfx').classList.toggle('on',SET.gfx!=='low');$('tMusic').textContent=SET.music?'Päällä':'Pois';$('tMusic').classList.toggle('on',SET.music);$('tSfx').textContent=SET.sfx?'Päällä':'Pois';$('tSfx').classList.toggle('on',SET.sfx);}
 const openSet=()=>{setUI();$('settings').classList.remove('hidden');};
 bindBtn('bSet',openSet);bindBtn('bPSet',openSet);bindBtn('bSetDone',()=>$('settings').classList.add('hidden'));
+bindBtn('tGfx',()=>{SET.gfx=SET.gfx==='low'?'high':'low';saveSet();setUI();if(renderer){renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,SET.gfx==='low'?1:1.5));onResize();}PP.on=PP.ok&&gfxHigh();PP.bloomOn=true;toast(SET.gfx==='low'?'Kevyt grafiikka – sujuvampi heikommalla puhelimella':'Korkea grafiikka',1800);});
 bindBtn('tMusic',()=>{SET.music=!SET.music;saveSet();setUI();startMusic();});
 bindBtn('tSfx',()=>{SET.sfx=!SET.sfx;saveSet();setUI();initAudio();applySfx();if(SET.sfx)snd.click();});
 setUI();
