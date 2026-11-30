@@ -63,6 +63,7 @@ canvas{display:block;position:fixed;inset:0;touch-action:none}
 #srHint{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-size:12px;opacity:.55;pointer-events:none}
 @media (max-aspect-ratio:1/1){#show{flex-direction:column}#srInfo{width:auto}}
 .up .look{display:block;color:#ff8a1e;font-size:12px;font-weight:700}
+#slowTap{position:fixed;top:0;right:0;width:110px;height:80px;z-index:7;display:none}#slowB{position:fixed;top:84px;right:10px;z-index:7;background:rgba(20,60,30,.85);border:1px solid #7dff9a;border-radius:8px;padding:2px 8px;font-size:13px;font-weight:700;display:none;pointer-events:none}
 #flare{position:fixed;inset:0;pointer-events:none;z-index:2;mix-blend-mode:screen;opacity:0}#flare i{position:absolute;border-radius:50%}
 #prop,#slots{z-index:12;background:#070a10}
 #slotList{display:flex;flex-direction:column;gap:6px;width:min(640px,96vw)}
@@ -197,6 +198,10 @@ body.bc #hud,body.bc .btn,body.bc #zoomBar,body.bc #btnReload,body.bc #hint,body
 <div id="pop" class="cf"></div>
 <div id="toast" class="cf"></div>
 <div id="flare"></div>
+<div id="slowTap"></div><div id="slowB">🐢 Hidastus ½</div>
+<div id="hintBox" class="ov hidden cf" style="z-index:16;background:rgba(5,8,14,.92)"><div style="max-width:min(560px,90vw);background:#1a1e26;border:2px solid #ffd84a;border-radius:14px;padding:18px 20px">
+  <div id="hintTitle" style="font-weight:800;color:#ffd84a;font-size:20px;margin-bottom:8px"></div><div id="hintTxt" style="font-size:16px;line-height:1.5;text-align:left"></div>
+  <div style="margin-top:12px"><button id="hintOk">Selvä!</button></div></div></div>
 <div id="show" class="hidden cf"><div id="srCv"><div id="srHint">Pyöritä sormella</div></div>
  <div id="srInfo"><div id="srN"></div><div id="srName"></div><div id="srSpec"></div><div id="srDesc"></div><div id="srPrice"></div>
   <button id="srBuy">Osta</button><div class="srNav"><button id="srPrev" class="alt">‹</button><button id="srNext" class="alt">›</button></div><button id="srClose" class="alt">Takaisin</button><div class="srw">Tililläsi 💰 <span id="srPts"></span> p</div></div></div>
@@ -236,6 +241,7 @@ body.bc #hud,body.bc .btn,body.bc #zoomBar,body.bc #btnReload,body.bc #hint,body
 <div id="pause" class="ov hidden cf">
   <h1>Tauko</h1>
   <div><button id="bResume">Jatka</button></div>
+  <div><button id="bPHint" class="alt hidden" style="background:#5a4a10;border:1px solid #ffd84a">💡 Vihje</button></div>
   <div><button id="bPRetry" class="alt">Aloita alusta</button><button id="bPMenu" class="alt">Tehtävät</button></div>
   <div><button id="bPSlots" class="alt">💾 Tallennukset</button><button id="bPSet" class="alt">⚙ Asetukset</button></div>
 </div>
@@ -273,7 +279,7 @@ body.bc #hud,body.bc .btn,body.bc #zoomBar,body.bc #btnReload,body.bc #hint,body
   <div id="stars"></div>
   <div id="resStats"></div>
   <div id="resTotal"><span>YHTEENSÄ</span><b id="resTotV">0</b></div>
-  <div class="rbtns"><button id="bNext">Seuraava</button><div class="row"><button id="bRetry" class="alt">Uudelleen</button><button id="bRShop" class="alt">Asepaja</button><button id="bMenu" class="alt">Tehtävät</button></div></div>
+  <div class="rbtns"><button id="bNext">Seuraava</button><div class="row"><button id="bRetry" class="alt">Uudelleen</button><button id="bRShop" class="alt">Asepaja</button><button id="bMenu" class="alt">Tehtävät</button></div><button id="bHint" class="alt hidden" style="margin-top:6px;background:#5a4a10;border:1px solid #ffd84a">💡 Vihje</button></div>
 </div></div>
 
 <script>
@@ -1673,7 +1679,7 @@ function toMenu(){
   document.body.classList.remove('bc','therm','nv');$('bcFx').style.opacity=0;
   buildMission(M.i,true);$('menu').classList.remove('hidden');snd.stopAmb();
 }
-function pauseGame(){if(!M||M.state!=='play'||M.paused)return;M.paused=true;$('pause').classList.remove('hidden');if(ac)ac.suspend();}
+function pauseGame(){setTimeout(()=>{const b=$('bPHint');if(b&&M&&M.def)b.classList.toggle('hidden',!(SAVE.hints&&SAVE.hints[M.def.id]));},10);if(!M||M.state!=='play'||M.paused)return;M.paused=true;$('pause').classList.remove('hidden');if(ac)ac.suspend();}
 function resumeGame(){if(!M)return;M.paused=false;$('pause').classList.add('hidden');lastT=performance.now();if(ac)ac.resume();}
 function checkWin(){
   if(M.state!=='play'||M.endT>=0)return;
@@ -1686,6 +1692,7 @@ function checkWin(){
   if(win){M.endT=0;M.slow=1.8;msg('Tehtävä suoritettu!',2000);}
 }
 function endMission(win,reason){
+  if(M&&M.state!=='over'&&M.state!=='menu'&&M.def){SAVE.fails=SAVE.fails||{};SAVE.fails[M.def.id]=win?0:(SAVE.fails[M.def.id]||0)+1;setTimeout(hintBtn,50);}
   if(M.state!=='play')return;M.state='over';M.zt=1;
   ['btnFire','btnZoom','hint','zoomBar','btnReload','btnMG','btnRkt','btnTh'].forEach(id=>$(id).classList.add('hidden'));
   const acc=M.shots?Math.round(M.hitsN/M.shots*100):0,hb=win?Math.round(M.health*5):0;
@@ -1848,7 +1855,7 @@ function update(dt){
   $('scope').style.opacity=scoped?1:0;$('cross').style.opacity=M.zoom>0.3||!play?0:1;
   if(scoped){M.distT-=dt;if(M.distT<=0){M.distT=0.15;measure();}}
   const thOn=!!M.therm&&play&&M.zoom>0.5;if(thOn!==!!M.thApplied)setTherm(thOn);
-  const nvOn=(M.def.id==='night'||M.dark)&&play&&M.zoom>0.5&&!M.thApplied;if(nvOn!==!!M.nvOn){M.nvOn=nvOn;document.body.classList.toggle('nv',nvOn);}
+  const nvOn=!!((M.def.id==='night'||M.dark)&&play&&M.zoom>0.5&&!M.thApplied);if(nvOn!==!!M.nvOn){M.nvOn=nvOn;document.body.classList.toggle('nv',nvOn);}
   $('reloadTxt').textContent=M.reloadT>0?'Vaihdetaan lipasta…':M.cycleT>0?'Ladataan…':'';
   M.kick=Math.max(0,M.kick-dt*5);M.shake=Math.max(0,M.shake-dt*1.8);M.flash=Math.max(0,M.flash-dt*14);M.dmgFlash=Math.max(0,M.dmgFlash-dt*2);
   $('dmg').style.opacity=Math.max(M.dmgFlash,play&&M.health<30?0.35+0.15*Math.sin(time*5):0);
@@ -2015,7 +2022,7 @@ function flareUpd(){const box=$('flare');if(!box)return;if(!FLR.length)for(const
     f.e.style.cssText='left:'+(px-sz/2)+'px;top:'+(py-sz/2)+'px;width:'+sz+'px;height:'+sz+'px;background:radial-gradient(circle,rgba('+f.cl+','+f.a+') 0,rgba('+f.cl+','+(f.a*0.4)+') 45%,rgba('+f.cl+',0) 70%)';});}
 
 function loop(now){
-  const dt=Math.min(0.05,(now-lastT)/1000);lastT=now;
+  const dt=Math.min(0.05,(now-lastT)/1000)*(M&&M.half&&M.state==='play'?0.5:1);lastT=now;slowSpot();
   try{update(dt);}catch(e){console.error(e);throw e;}
   if(!SR.open)drawFrame();ppWatch(dt);flareUpd();
   requestAnimationFrame(loop);
@@ -2691,6 +2698,35 @@ function updSummit(dt){const G=M.guard;for(const sn of M.snipers){const L=sn.las
       if(sn.aimT<=0&&M.state==='play'){sn.aph=2;L.visible=false;sn.rec=1;muzzleFlash(a,1.2);snd.enemyShot(a);const d=b.clone().sub(a).normalize();killSoldier(G.vip,true,d);blood(b,d);endMission(false,'Ampuja osui presidenttiin');}}}
   else if(L)L.visible=false;}}
 
+/* ======================= Maksulliset vihjeet: tarjolla 3 epäonnistumisen jälkeen ======================= */
+const HINTS={
+ city:'Ammu ensin katolla ja kadulla olevat vartijat, koska he ampuvat sinua tarkimmin. Punaiset tynnyrit räjähtävät ja kaatavat lähellä seisovat. Älä odota liian kauan: saattue ei saa päästä ruudun reunalle.',
+ field:'Panssarivaunua ei kaadeta tavallisilla luodeilla. Ammu sen vieressä olevaa punaista tynnyriä, kun vaunu on lähellä. Raskas kivääri (6 osumaa) tai sinko tuhoaa sen myös.',
+ snow:'Polttoainevarikko räjähtää isoista punaisista tynnyreistä. Ammu ensin vartiotornin ampuja ja sitten tynnyrit. Kun hälytys soi, viholliset menevät suojaan. Odota, että ne nousevat esiin, ja ammu silloin.',
+ guard:'Älä ammu heti, vaan etsi ensin terroristit kiikarilla: 💼 salkku, 📱 puhelin korvalla koko ajan ja 🧨 punainen pommivyö. Laukaus säikäyttää väkijoukon, jolloin terroristit juoksevat puhujaa kohti. Ammu lähin ensin.',
+ harbor:'Pomolla on valkoinen lakki, ja hän seisoo laiturin lähellä oikealla. Ammu hänet ENSIMMÄISENÄ. Muuten hän juoksee veneeseen heti hälytyksen tullessa. Jos vene ehtii lähteä, ammu sitä neljä kertaa, niin moottori sammuu.',
+ night:'Komentajalla on punainen lakki, ja hän seisoo esikunnan ovella kahden vartijan välissä. Ammu hänet ensimmäisenä. Jos hän ehtii autoon, ammu autoa neljä kertaa: se pysähtyy, ja komentaja juoksee ulos.',
+ parade:'Etsi rauhassa: 💼 salkku, 📱 puhelin ja 🧥 paksu takki, jonka edessä on punainen johto. Puolen minuutin kohdalla katolle tulee ampuja ja punainen laser. Seuraa laseria ja ammu ampuja 8 sekunnin sisällä.',
+ heli:'Kenraalilla on kultainen lakki. Ammu hänet ennen kuin hän pääsee kopterille. Kopterikentän vieressä on punaisia tynnyreitä, jotka tuhoavat maassa olevan kopterin. Lentävä kopteri putoaa viidestä osumasta, raskaalla kiväärillä kahdesta.',
+ bank:'Ryöstäjäpomolla on punainen lakki pankin ovella. Ammu hänet ensimmäisenä. Jos hän ehtii pakettiautoon, ammu autoa viisi kertaa (raskaalla kahdesti), niin se pysähtyy ja pomo juoksee ulos.',
+ storm:'Lumisateessa näkee vain lähelle. Käytä isoa zoomia ja lämpökiikaria, jos sinulla on se. Kenraali seisoo kopterikentän vieressä vasemmalla. Ammu hänet heti alussa, ennen muita.',
+ harbor2:'Sama kuin Satamassa, mutta pimeässä. Kiikarissa on yönäkö, joten tähtää kiikarilla. Pomo (valkoinen lakki) on laiturin lähellä: ammu hänet ensimmäisenä.',
+ summit:'Viisi terroristia: kaksi salkkua, puhelin, paksu takki ja pommivyö. Lämpökiikarissa pommit hehkuvat punaisina. Älä ammu heti. Kun laser näkyy, ammu ampuja katolta. Toinen ampuja tulee myöhemmin, joten ole valmiina.'};
+function hintCost(id){const p=(MISSIONS.find(m=>m.id===id)||{}).part||1;return p===3?1500:p===2?800:300;}
+function hintShow(id){$('hintTxt').textContent=HINTS[id]||'';$('hintTitle').textContent='💡 Vihje: '+(MISSIONS.find(m=>m.id===id)||{}).name;$('hintBox').classList.remove('hidden');}
+function hintBtn(){const b=$('bHint');if(!b||!M||!M.def)return;const id=M.def.id,own=SAVE.hints&&SAVE.hints[id],f=(SAVE.fails&&SAVE.fails[id])||0;
+  const show=own||f>=3;b.classList.toggle('hidden',!show);if(!show)return;const c=hintCost(id);
+  b.textContent=own||SAVE.god?'💡 Vihje':'💡 Vihje · '+fmt(c)+' p';b.disabled=!own&&!SAVE.god&&SAVE.pts<c;}
+function hintBuy(){if(!M||!M.def)return;const id=M.def.id,c=hintCost(id);SAVE.hints=SAVE.hints||{};initAudio();
+  if(!SAVE.hints[id]){if(!SAVE.god){if(SAVE.pts<c)return;SAVE.pts-=c;}SAVE.hints[id]=1;saveSave();refreshShopBtn();snd.buy();}hintShow(id);hintBtn();}
+bindBtn('bHint',hintBuy);bindBtn('bPHint',hintBuy);bindBtn('hintOk',()=>$('hintBox').classList.add('hidden'));
+
+/* ---------- salainen hidastus Huippukokouksessa: napauta oikeaa yläkulmaa 5 kertaa ---------- */
+let slowTaps=[];
+function slowSpot(){const on=!!(M&&M.def&&M.def.id==='summit'&&M.state==='play');const t=$('slowTap');if(t.style.display!==(on?'block':'none'))t.style.display=on?'block':'none';
+  const b=$('slowB'),bo=on&&M.half;if(b.style.display!==(bo?'block':'none'))b.style.display=bo?'block':'none';}
+$('slowTap').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();const n=Date.now();slowTaps=slowTaps.filter(t=>n-t<2500);slowTaps.push(n);
+  if(slowTaps.length>=5&&M){slowTaps=[];M.half=!M.half;msg(M.half?'Hidastus päällä – peli puolella nopeudella':'Hidastus pois',1500);snd.zoomTick();}});
 /* ---------- taustamusiikki ja asetukset ---------- */
 const bgm=$('bgm');let bgmOn=false,bgmVol=0;
 function musicLevel(){if(!SET.music||!bgmOn||document.hidden)return 0;if(!M||M.state==='menu'||M.state==='over')return 0.55;if(M.paused)return 0.35;return 0.18;}
