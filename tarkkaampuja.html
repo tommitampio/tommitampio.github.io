@@ -2753,7 +2753,7 @@ function buildSummitContent(){buildParadeContent();const G=M.guard;
   M.goal='Huippukokous: 5 terroristia väkijoukossa ja 2 ampujaa katoilla';M.upd=updSummit;}
 function updSummit(dt){const G=M.guard;for(const sn of M.snipers){const L=sn.laser;
   if(sn.alive&&G.vip.alive&&(M.state==='play'||M.state==='bcam')){
-    if(sn.aph==null&&(M.time>sn.snT||(M.alert&&M.time>M.alertT+3+(sn===M.snipers[1]?4:0)))){sn.aph=1;sn.aimT=8;sn.up=true;sn.noArrow=false;if(M.state==='play')msg('Ampuja katolla!',1800);snd.alarm();}
+    if(sn.aph==null&&(M.time>sn.snT||(M.alert&&M.time>M.alertT+5+(sn===M.snipers[1]?13:0)))){sn.aph=1;sn.aimT=12;sn.up=true;sn.noArrow=false;if(M.state==='play'){const sx=sn.g.position.x-camera.position.x;msg('Ampuja katolla '+(sx<0?'VASEMMALLA':'OIKEALLA')+'!',2200);}snd.alarm();}
     if(sn.aph===1){sn.aimT-=dt;const a=new T.Vector3(),b=new T.Vector3();sn.muzzle.getWorldPosition(a);G.vip.hm.getWorldPosition(b);const p=L.geometry.attributes.position;p.setXYZ(0,a.x,a.y,a.z);p.setXYZ(1,b.x,b.y,b.z);p.needsUpdate=true;L.visible=sn.aimT>2.5||Math.sin(time*30)>0;
       if(sn.aimT<=0&&M.state==='play'){sn.aph=2;L.visible=false;sn.rec=1;muzzleFlash(a,1.2);snd.enemyShot(a);const d=b.clone().sub(a).normalize();killSoldier(G.vip,true,d);blood(b,d);endMission(false,'Ampuja osui presidenttiin');}}}
   else if(L)L.visible=false;}}
@@ -2771,7 +2771,7 @@ const HINTS={
  bank:'Ryöstäjäpomolla on punainen lakki pankin ovella. Ammu hänet ensimmäisenä. Jos hän ehtii pakettiautoon, ammu autoa viisi kertaa (raskaalla kahdesti), niin se pysähtyy ja pomo juoksee ulos.',
  storm:'Lumisateessa näkee vain lähelle. Käytä isoa zoomia ja lämpökiikaria, jos sinulla on se. Kenraali seisoo kopterikentän vieressä vasemmalla. Ammu hänet heti alussa, ennen muita.',
  harbor2:'Sama kuin Satamassa, mutta pimeässä. Kiikarissa on yönäkö, joten tähtää kiikarilla. Pomo (valkoinen lakki) on laiturin lähellä: ammu hänet ensimmäisenä.',
- summit:'Viisi terroristia: kaksi salkkua, puhelin, paksu takki ja pommivyö. Lämpökiikarissa pommit hehkuvat punaisina. Älä ammu heti. Kun laser näkyy, ammu ampuja katolta. Toinen ampuja tulee myöhemmin, joten ole valmiina.'};
+ summit:'Viisi terroristia: kaksi salkkua, puhelin, paksu takki ja pommivyö. Lämpökiikarissa pommit hehkuvat punaisina. Älä ammu heti. Kun laser näkyy, ammu ampuja katolta. Ampujien puoli vaihtelee: ammu aina se, jonka laser näkyy. Toinen ampuja tulee noin 13 sekuntia ensimmäisen jälkeen.'};
 function hintCost(id){const p=(MISSIONS.find(m=>m.id===id)||{}).part||1;return p===3?1500:p===2?800:300;}
 function hintShow(id){$('hintTxt').textContent=HINTS[id]||'';$('hintTitle').textContent='💡 Vihje: '+(MISSIONS.find(m=>m.id===id)||{}).name;$('hintBox').classList.remove('hidden');}
 function hintBtn(){const b=$('bHint');if(!b||!M||!M.def)return;const id=M.def.id,own=SAVE.hints&&SAVE.hints[id],f=(SAVE.fails&&SAVE.fails[id])||0;
