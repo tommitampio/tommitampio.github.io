@@ -44,6 +44,16 @@ canvas{display:block;position:fixed;inset:0;touch-action:none}
 #life{position:fixed;inset:0;z-index:35;background:#000;display:flex;align-items:center;justify-content:center}#life canvas{position:relative;inset:auto;width:min(100vw,177.7vh);touch-action:auto}
 #lifeT{position:absolute;bottom:10%;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.6);padding:10px 22px;border-radius:12px;font-weight:700;font-size:clamp(15px,2.6vw,22px);text-align:center;width:max-content;max-width:86vw;color:#fff}
 #life .lh{position:absolute;bottom:3%;opacity:.6;font-size:13px;color:#fff}
+#daily{z-index:13;background:#070a10}
+#dDays{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:6px 0}
+.dd{width:74px;padding:6px 2px;border-radius:10px;background:#1a1e26;border:1px solid rgba(255,255,255,.12);position:relative}
+.dd small{display:block;opacity:.7;font-size:11px}.dd b{font-size:14px;color:#ffd84a}.dd.got{opacity:.5}.dd.now{border:2px solid #ff8a1e;background:#3a2410;transform:scale(1.08)}
+.dd i{position:absolute;top:2px;right:6px;color:#7dff9a;font-style:normal}
+#dStreak{font-size:20px;font-weight:800;color:#ff8a1e}
+#dWheelBox{display:flex;flex-direction:column;align-items:center}
+#dWheel{position:relative;inset:auto;width:200px;height:200px;touch-action:auto}
+#dRes{min-height:22px;margin:4px 0 10px;font-size:15px;line-height:1.5}#dRes b{font-size:26px;color:#ffd84a}
+#dTasks{width:min(420px,92vw);margin:6px 0}.dt{display:flex;justify-content:space-between;padding:5px 10px;border-radius:8px;background:#151922;margin:3px 0;font-size:14px}.dt.ok{opacity:.6}.dt b{color:#ffd84a}
 #flare{position:fixed;inset:0;pointer-events:none;z-index:2;mix-blend-mode:screen;opacity:0}#flare i{position:absolute;border-radius:50%}
 #prop,#slots{z-index:12;background:#070a10}
 #slotList{display:flex;flex-direction:column;gap:6px;width:min(640px,96vw)}
@@ -178,6 +188,16 @@ body.bc #hud,body.bc .btn,body.bc #zoomBar,body.bc #btnReload,body.bc #hint,body
 <div id="pop" class="cf"></div>
 <div id="toast" class="cf"></div>
 <div id="flare"></div>
+<div id="daily" class="ov hidden cf">
+  <h1 style="margin-bottom:2px">Päivän palkinto</h1>
+  <div id="dStreak"></div>
+  <div id="dDays"></div>
+  <div id="dWheelBox"><canvas id="dWheel"></canvas></div>
+  <div id="dRes"></div>
+  <div><button id="dSpin">🎡 Pyöräytä</button><button id="dClose" class="alt">Myöhemmin</button></div>
+  <div class="howto" style="margin-top:8px;font-weight:700">Päivän tehtävät</div>
+  <div id="dTasks"></div>
+</div>
 <div id="life" class="hidden cf"><canvas id="lifeCv"></canvas><div id="lifeT"></div><div class="lh">Napauta jatkaaksesi</div></div>
 <div id="dmg"></div>
 <div id="edge" style="position:fixed;inset:0;pointer-events:none;z-index:4"></div>
@@ -197,7 +217,7 @@ body.bc #hud,body.bc .btn,body.bc #zoomBar,body.bc #btnReload,body.bc #hint,body
   <div class="tag" id="tagL">Valitse tehtävä</div>
   <div id="musHint">🎵 Napauta ruutua, niin musiikki alkaa</div>
   <div id="cards"></div>
-  <div><button id="bShop">🔧 Asepaja</button><button id="bProp" class="alt">🏝️ Omaisuus</button><button id="bSlots" class="alt">💾 Tallennukset</button><button id="bSet" class="alt">⚙ Asetukset</button></div>
+  <div><button id="bShop">🔧 Asepaja</button><button id="bProp" class="alt">🏝️ Omaisuus</button><button id="bDaily" class="alt">📅 Päivän palkinto</button><button id="bSlots" class="alt">💾 Tallennukset</button><button id="bSet" class="alt">⚙ Asetukset</button></div>
   <div id="load">Ladataan 3D-moottoria…</div>
   <div class="howto">Pyyhkäise ruutua kääntääksesi katsetta. Vedä vasemman reunan ZOOM-liukua ylös, niin kiikari suurentaa (tai paina 🔭). Valkoinen nappi ampuu. Ammu punaisia tynnyreitä – ne räjähtävät ja vievät lähellä olevat viholliset mukanaan. Viimeinen laukaus näytetään luotikameralla. Konekivääri (KK) ostetaan Asepajasta. Osa 2 aukeaa, kun Osa 1:n neljä tehtävää on läpäisty.</div>
 </div>
@@ -1655,6 +1675,7 @@ function endMission(win,reason){
   let stars=win?1:0;if(win&&acc>=50)stars++;if(win&&M.health>=50)stars++;
   if(win){const was=p2Open();SAVE.done[M.def.id]=Math.max(SAVE.done[M.def.id]||0,stars);if(!was&&p2Open()){SAVE.p2=1;M.unlocked=true;}saveSave();renderCards();}
   if(win)M.lifeK=lifePick();
+  M.stars3=win&&stars===3;try{dailyProg(win);}catch(e){console.warn(e);}
   setTimeout(()=>{
     $('hud').classList.add('hidden');
     const t=$('resTitle');t.innerHTML=win?'Tehtävä<br>suoritettu':'Tehtävä<br>epäonnistui';t.classList.toggle('fail',!win);
@@ -2415,6 +2436,44 @@ function showLife(k,done){const L=LIFE[k],ov=$('life'),cv=$('lifeCv');SAVE.lifeS
     const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);try{L.d(g,W,H,t);}catch(e){console.warn(e);}g.fillStyle='rgba(0,0,0,'+Math.max(0,1-t*2)+')';g.fillRect(0,0,W,H);
     if(t>6.5)fin();else requestAnimationFrame(fr);};fr();}
 function lifeThen(fn){if(M&&M.lifeK){const k=M.lifeK;M.lifeK=null;showLife(k,fn);}else fn();}
+
+/* ======================= Päivän palkinto, putki, onnenpyörä ja päivän tehtävät ======================= */
+const DREW=[500,750,1000,1500,2000,3000,7500];
+const DTASK=[{k:'kills',n:'Kaada 10 vihollista',g:10},{k:'heads',n:'Ammu 3 pääosumaa',g:3},{k:'wins',n:'Voita 2 tehtävää',g:2},{k:'p2',n:'Voita yksi Osa 2:n tehtävä',g:1},{k:'stars',n:'Saa 3 tähteä tehtävästä',g:1},{k:'kills2',n:'Kaada 25 vihollista',g:25}];
+const WHEEL=[{t:'×1',m:1},{t:'+500',a:500},{t:'×1,5',m:1.5},{t:'+1000',a:1000},{t:'×2',m:2},{t:'+250',a:250},{t:'×3',m:3},{t:'+2000',a:2000}];
+function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function dayGap(a,b){return Math.round((new Date(b+'T12:00')-new Date(a+'T12:00'))/864e5);}
+function dState(){if(!SAVE.daily)SAVE.daily={last:null,streak:0,tasks:null};const D=SAVE.daily,td=today();
+  if(!D.tasks||D.tasks.date!==td){const pool=DTASK.filter(t=>t.k!=='p2'||p2Open()).sort(()=>Math.random()-0.5).slice(0,3);D.tasks={date:td,list:pool.map(t=>({k:t.k,n:t.n,g:t.g,p:0,ok:false})),all:false};saveSave();}
+  return D;}
+function dailyProg(win){const D=dState();let gained=0;
+  for(const t of D.tasks.list){if(t.ok)continue;const add=t.k==='kills'||t.k==='kills2'?M.kills:t.k==='heads'?M.heads:t.k==='wins'?(win?1:0):t.k==='p2'?(win&&M.hard?1:0):t.k==='stars'?(win&&M.stars3?1:0):0;
+    t.p=Math.min(t.g,t.p+add);if(t.p>=t.g){t.ok=true;gained+=800;}}
+  if(!D.tasks.all&&D.tasks.list.every(t=>t.ok)){D.tasks.all=true;gained+=1500;}
+  if(gained){SAVE.pts+=gained;saveSave();refreshShopBtn();setTimeout(()=>toast('✅ Päivän tehtävä tehty! +'+fmt(gained)+' p',2200),1500);}}
+function renderDaily(claimable){const D=dState(),s=D.streak||1,wk=Math.floor((s-1)/7)*7;
+  $('dStreak').textContent='🔥 '+s+'. päivä putkeen';
+  $('dDays').innerHTML=DREW.map((r,i)=>{const day=wk+i+1,st=day<s?'got':day===s?'now':'';return '<div class="dd '+st+'"><small>Päivä '+day+'</small><b>'+(i===6?'🎁 ':'')+fmt(r)+'</b>'+(day<s?'<i>✓</i>':'')+'</div>';}).join('');
+  $('dTasks').innerHTML=D.tasks.list.map(t=>'<div class="dt'+(t.ok?' ok':'')+'"><span>'+(t.ok?'✅':'⬜')+' '+t.n+'</span><b>'+(t.ok?'+800':t.p+'/'+t.g)+'</b></div>').join('')+'<div class="dt'+(D.tasks.all?' ok':'')+'"><span>'+(D.tasks.all?'✅':'🎯')+' Kaikki kolme tehty</span><b>+1 500</b></div>';
+  $('dSpin').classList.toggle('hidden',!claimable);$('dClose').textContent=claimable?'Myöhemmin':'Valmis';$('dWheelBox').classList.toggle('hidden',!claimable);drawWheel(0);}
+function drawWheel(a){const cv=$('dWheel'),S=220,dpr=Math.min(2,window.devicePixelRatio||1);if(cv.width!==S*dpr){cv.width=cv.height=S*dpr;}const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,S,S);
+  const n=WHEEL.length,c=S/2,r=S/2-8,cols=['#ff8a1e','#2f6fd6','#3fae5a','#d63a2f','#f2c21a','#7a3a9a','#1fa8a8','#e85a8a'];
+  for(let i=0;i<n;i++){const a0=a+i*TAU/n-Math.PI/2-Math.PI/n,a1=a0+TAU/n;g.fillStyle=cols[i];g.beginPath();g.moveTo(c,c);g.arc(c,c,r,a0,a1);g.closePath();g.fill();
+    g.save();g.translate(c,c);g.rotate((a0+a1)/2);g.fillStyle='#fff';g.font='bold 15px system-ui,sans-serif';g.textAlign='right';g.fillText(WHEEL[i].t,r-10,5);g.restore();}
+  g.strokeStyle='#fff';g.lineWidth=4;g.beginPath();g.arc(c,c,r,0,TAU);g.stroke();g.fillStyle='#fff';g.beginPath();g.arc(c,c,14,0,TAU);g.fill();
+  g.fillStyle='#fff';g.beginPath();g.moveTo(c-11,2);g.lineTo(c+11,2);g.lineTo(c,24);g.closePath();g.fill();}
+let dBusy=false;
+function spinDaily(){if(dBusy)return;dBusy=true;initAudio();const D=dState(),base=DREW[(D.streak-1)%7],k=Math.floor(Math.random()*WHEEL.length),w=WHEEL[k];
+  const n=WHEEL.length,end=TAU*5-k*TAU/n,t0=performance.now(),T=3200;let lastSeg=-1;$('dSpin').classList.add('hidden');
+  const fr=()=>{const u=Math.min(1,(performance.now()-t0)/T),e=1-Math.pow(1-u,3),a=end*e;drawWheel(a);const seg=Math.floor(a/(TAU/n));if(seg!==lastSeg){lastSeg=seg;snd.zoomTick();}
+    if(u<1){requestAnimationFrame(fr);return;}
+    const got=Math.round(w.m?base*w.m:base+w.a);SAVE.pts+=got;D.last=today();saveSave();refreshShopBtn();snd.buy();dBusy=false;
+    $('dRes').innerHTML='Päivän palkinto '+fmt(base)+' p · pyörä '+w.t+'<br><b>+'+fmt(got)+' p</b>';$('dClose').textContent='Jatka';};fr();}
+function checkDaily(force){const D=dState(),td=today();if(D.last===td){if(force){$('dRes').innerHTML='Päivän palkinto on jo haettu. Uusi huomenna!';renderDaily(false);$('daily').classList.remove('hidden');}return;}
+  const gap=D.last?dayGap(D.last,td):1;if(D.pendDay!==td){D.streak=(gap<=2&&D.last)?(D.streak||0)+1:1;D.pendDay=td;}   // yksi väliin jäänyt päivä ei katkaise putkea
+  saveSave();$('dRes').innerHTML=gap===2?'Yksi päivä jäi väliin – putki säilyi silti!':'';renderDaily(true);$('daily').classList.remove('hidden');}
+bindBtn('dSpin',spinDaily);bindBtn('dClose',()=>{if(dBusy)return;$('daily').classList.add('hidden');});bindBtn('bDaily',()=>checkDaily(true));
+setTimeout(()=>{try{checkDaily(false);}catch(e){console.warn(e);}},700);
 
 /* ---------- taustamusiikki ja asetukset ---------- */
 const bgm=$('bgm');let bgmOn=false,bgmVol=0;
