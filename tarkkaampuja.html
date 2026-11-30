@@ -1337,8 +1337,8 @@ function buildSnow(){
   makeSoldier(-30,-76,Object.assign({extra:{wps:[[-30,-76]],tower:true}},uni));
   makeSoldier(14,-96,Object.assign({cap:true,extra:{wps:[[14,-96],[6,-100]]}},uni,{helm:0x3a4a3a}));
   M.soldiers[M.soldiers.length-2].g.position.y=H(-30,-76)+8.15;
-  for(let i=0;i<60;i++){const a=rnd(0,TAU),d=rnd(45,250),x=Math.sin(a)*d,z=-95-Math.cos(a)*d;if(z>-25&&Math.abs(x)<30)continue;if(Math.hypot(x,z+95)<42)continue;pine(x,z,rnd(1,1.8),true);}
-  for(let i=0;i<8;i++){const x=rnd(-25,25),z=rnd(-40,-15);pine(x,z,rnd(0.8,1.3),true);}
+  for(let i=0;i<60;i++){const a=rnd(0,TAU),d=rnd(45,250),x=Math.sin(a)*d,z=-95-Math.cos(a)*d;if(z>-25&&Math.abs(x)<30)continue;if(Math.hypot(x,z+95)<42)continue;if(z>-140&&Math.abs(x)<(4-z)*0.48+6)continue;pine(x,z,rnd(1,1.8),true);}
+  for(let i=0;i<8;i++){const z=rnd(-40,-15),x=(Math.random()<0.5?-1:1)*rnd((4-z)*0.48+4,(4-z)*0.48+16);pine(x,z,rnd(0.8,1.3),true);}
   // lumisade
   const n=900,pos=new Float32Array(n*3);for(let i=0;i<n;i++){pos[i*3]=rnd(-70,70);pos[i*3+1]=rnd(-10,50);pos[i*3+2]=rnd(-120,10);}
   const pg=new T.BufferGeometry();pg.setAttribute('position',new T.BufferAttribute(pos,3));
@@ -1889,7 +1889,7 @@ function update(dt){
   updRockets(wdt);weatherUpd(wdt);
   const frz=M.bc&&M.bc.ph===0?M.bc.s:null;
   for(const c of M.civs){updSoldier(c,wdt);skUpd(c,wdt);}
-  for(const s of M.soldiers){if(s!==frz){updSoldier(s,wdt);skUpd(s,wdt);}if(s.alive&&s!==frz){s.arrow.visible=!M.bc&&!s.noArrow;const hid=s.mode==='cover'&&!s.up&&!s.tower;s.arrow.material.color.setHex(hid?0x8a8a8a:s.boss?0xffcc33:0xff2a1a);s.arrow.material.opacity=hid?0.6:(s.mode==='cover'?0.75+0.25*Math.sin(time*12):1);s.arrow.position.set(s.g.position.x,s.g.position.y+2.35+Math.sin(time*4)*0.08,s.g.position.z);}}
+  for(const s of M.soldiers){if(s!==frz){updSoldier(s,wdt);skUpd(s,wdt);watchHidden(s,wdt);}if(s.alive&&s!==frz){s.arrow.visible=!M.bc&&!s.noArrow;const hid=s.mode==='cover'&&!s.up&&!s.tower;s.arrow.material.color.setHex(hid?0x8a8a8a:s.boss?0xffcc33:0xff2a1a);s.arrow.material.opacity=hid?0.6:(s.mode==='cover'?0.75+0.25*Math.sin(time*12):1);s.arrow.position.set(s.g.position.x,s.g.position.y+2.35+Math.sin(time*4)*0.08,s.g.position.z);}}
   if(M.tank&&M.tank.arrow)M.tank.arrow.visible=!M.tank.dead&&!M.bc;
   if(M.tank){updTank(M.tank,wdt);if(M.tank.arrow&&!M.tank.dead)M.tank.arrow.position.set(M.tank.pos.x,M.tank.pos.y+5.2+Math.sin(time*4)*0.1,M.tank.pos.z);}
   const arS=0.045*Math.tan(camera.fov*Math.PI/360)/Math.tan(30*Math.PI/180);
@@ -2959,6 +2959,24 @@ function dropGun(s,dir){const gun=s.gun;if(!gun||!gun.parent)return;
   gun.parent.remove(gun);gun.position.copy(p);gun.quaternion.copy(q);gun.scale.copy(sc);scene.add(gun);
   const d=dir||new T.Vector3();
   M.drops.push({o:gun,v:new T.Vector3(d.x*1.5+rnd(-0.8,0.8),rnd(1.2,2.4),d.z*1.5+rnd(-0.8,0.8)),sp:new T.Vector3(rnd(-6,6),rnd(-4,4),rnd(-6,6)),rest:false});}
+
+/* piilovahti: jos vihollinen on ollut kauan piilossa niin, ettei ampuja näe sitä mistään, se siirtyy näkyviin.
+   Näin peli ei jää jumiin, vaikka viimeinen vihollinen jäisi puun, kiven tai talon taakse. */
+function watchHidden(s,dt){
+  if(!s.alive||s.tower||s.custom||s.kind||s.veh||s.boss||s.mode==='snipe'||s.mode==='escort'||!M||M.state!=='play')return;
+  s.wchk=(s.wchk==null?Math.random():s.wchk)-dt;if(s.wchk>0)return;s.wchk=1;
+  const p=s.g.position;
+  if(seenFrom(p.x,p.z,1.6)||seenFrom(p.x,p.z,1.0)){s.hidT=0;return;}
+  s.hidT=(s.hidT||0)+1;
+  const left=M.soldiers.filter(o=>o.alive&&!o.civ).length,lim=left<=2?8:left<=4?14:25;
+  if(s.hidT<lim)return;
+  let sp=openSpot(s);
+  if(!sp){const cp=camera.position,dx=cp.x-p.x,dz=cp.z-p.z,l=Math.hypot(dx,dz)||1;
+    out:for(let d=4;d<Math.min(60,l-8);d+=4)for(const sd of [0,-1,1]){const x=p.x+dx/l*d-dz/l*sd*d*0.4,z=p.z+dz/l*d+dx/l*sd*d*0.4;if(seenFrom(x,z,1.2)){sp={x,z,px:x,pz:z};break out;}}}
+  s.hidT=0;if(!sp)return;
+  if(s.mode==='patrol'){s.wps=[[sp.x,sp.z]];s.wi=0;s.wait=0;s.pause=0;}
+  else{s.mode='run';s.dest=sp;s.up=false;}
+  s.unhid=(s.unhid||0)+1;}
 
 window.__save=SAVE;window.__music={get vol(){return bgmVol},get paused(){return bgm.paused},get on(){return bgmOn},SET};
 loadThree(initThree);
