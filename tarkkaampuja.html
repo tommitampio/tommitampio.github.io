@@ -900,8 +900,8 @@ function makeBoat(x,z,ry){const v={type:'boat',dead:false,hp:4,size:3.2,wheels:[
   P(new T.BoxGeometry(0.6,0.95,0.5),0x111111,-3.65,0.85,0);
   P(new T.BoxGeometry(0.22,1.1,0.18),0x1a1a1a,-3.75,0.0,0);
   g.position.set(x,-0.9,z);g.rotation.y=ry;scene.add(g);v.pos=g.position;M.vehicles.push(v);
-  v.onDisable=()=>{v.go=false;msg('Veneen moottori sammui!',1500);};
-  v.onDestroy=()=>{const b=M.boss;if(b&&b.alive&&b.inside&&b.ride===v)killSoldier(b,false,null,v.pos.clone());};
+  v.onDisable=()=>{v.go=false;const b=M.boss;if(b&&b.alive&&b.inside&&b.ride===v){b.seat=[-2.5,0.78,0];b.seatRy=0;b.g.visible=true;msg('Moottori sammui! Pomo jäi veneeseen – ammu hänet tai upota vene',2600);}else msg('Veneen moottori sammui!',1500);};
+  v.onDestroy=()=>{explode(v.pos.clone().setY(v.pos.y+1.4),6,1.5,true);const b=M.boss;if(b&&b.alive&&b.inside&&b.ride===v)killSoldier(b,false,null,v.pos.clone());};
   return v;}
 function buildHarbor(){
   H=(x,z)=>(z>=-96.5||(Math.abs(x-52)<1.8&&z>-113.5))?0:-3;
@@ -1651,7 +1651,7 @@ function fire(force){
 }
 /* tähtäysapu: jos laukaus menee niukasti ohi näkyvästä vihollisesta, se lasketaan osumaksi */
 function assist(h){const o=ray.ray.origin,d=ray.ray.direction,lim=h?h.distance+0.4:1e9;let best=null,bt=1e9;
-  for(const s of M.soldiers){if(!s.alive||!s.g.visible)continue;for(const [m,r,up] of [[s.hm,0.17,0],[s.bm,0.3,0.35]]){if(!m)continue;m.getWorldPosition(vA);vA.y+=up*s.g.scale.y;
+  for(const s of M.soldiers){if(!s.alive||!s.g.visible)continue;for(const [m,r0,up] of [[s.hm,0.17,0],[s.bm,0.3,0.35]]){const r=r0*(SAVE.sgod?3:1);if(!m)continue;m.getWorldPosition(vA);vA.y+=up*s.g.scale.y;
     const t=vB.copy(vA).sub(o).dot(d);if(t<=0||t>lim)continue;const perp=vB.copy(o).addScaledVector(d,t).distanceTo(vA);if(perp<r&&t<bt){bt=t;best={object:m,point:o.clone().addScaledVector(d,t),distance:t};}}}
   return best;}
 function activateMG(){if(!M||M.state!=='play'||M.paused||M.mg>0||(SAVE.mg<=0&&!SAVE.god))return;if(!SAVE.god)SAVE.mg--;saveSave();M.mg=20;M.reloadT=0;M.cycleT=0;msg('Konekivääri 20 s',1400);snd.zoomTick();updHud();}
@@ -2253,7 +2253,7 @@ function thinObj(o){const g=o.geometry;if(o.userData&&o.userData.veh)return true
 function penHit(x){puff(x.point,0xb0a490,0.6,0.7,0.4,1,0.6);decal(x);const u=x.object.userData||{};
   if(u.veh&&!u.veh.dead){if(u.veh.explosive){M.hitsN++;destroyVeh(u.veh);}else if(u.veh.hp!=null&&u.veh.hp>0)vehHit(u.veh,3,x.point);}}
 /* osuma ajoneuvoon, jolla on kestävyys (vene, auto, kopteri) */
-function vehHit(v,n,pt){if(v.dead||v.hp==null||v.hp<=0)return;v.hp-=n;snd.ping(pt);if(pt){puff(pt,0x9a9a9a,0.7,0.6,0.5,1.2,0.7);for(let i=0;i<4;i++)muzzleFlash(pt.clone().add(new T.Vector3(rnd(-0.2,0.2),rnd(-0.2,0.2),rnd(-0.2,0.2))),0.3);}
+function vehHit(v,n,pt){if(v.dead||v.hp==null)return;if(v.hp<=0){if(v.type==='boat'){v.hp2=(v.hp2==null?3:v.hp2)-n;snd.ping(pt);if(v.hp2<=0)destroyVeh(v);else sub('Osuma savuavaan veneeseen · vielä '+v.hp2,800);}return;}v.hp-=n;snd.ping(pt);if(pt){puff(pt,0x9a9a9a,0.7,0.6,0.5,1.2,0.7);for(let i=0;i<4;i++)muzzleFlash(pt.clone().add(new T.Vector3(rnd(-0.2,0.2),rnd(-0.2,0.2),rnd(-0.2,0.2))),0.3);}
   if(v.hp<=0){v.hp=0;v.disabled=true;const p=100*(M.mult||1);M.score+=p;pop('+'+p,'#ffb030');if(v.onDisable)v.onDisable();updHud();}
   else sub((v.hitTxt||'Osuma')+' · vielä '+v.hp,800);}
 function splash(p){for(let i=0;i<3;i++)puff(new T.Vector3(p.x+rnd(-0.3,0.3),p.y+0.15,p.z+rnd(-0.3,0.3)),0xf2f6f8,rnd(0.5,0.9),rnd(0.8,1.3),rnd(0.8,1.6),0.9,0.8);}
@@ -2315,7 +2315,10 @@ function toggleGod(){SAVE.god=!SAVE.god;
   toast(SAVE.god?'⚡ JUMAL-MOODI PÄÄLLÄ ⚡<br><small>Kaikki varusteet, 9 999 999 p, Osa 2 auki ja kuolemattomuus</small>':'Jumal-moodi pois päältä<br><small>Varusteet ja rahat jäävät sinulle</small>',3400);}
 let mus0=null;const godTap=()=>{const now=Date.now();if(!godTaps.length||now-godTaps[godTaps.length-1]>2500){godTaps=[];sfx0=SET.sfx;mus0=SET.music;}godTaps.push(now);
   const n=godTaps.length;if(n>=8&&n<20)toast((SAVE.god?'Jumal-moodin poistoon':'Jumal-moodiin')+' vielä '+(20-n)+' napautusta',900);
-  if(n>=20){godTaps=[];const s0=sfx0,m0=mus0;setTimeout(()=>{SET.sfx=s0;SET.music=m0;saveSet();setUI();applySfx();toggleGod();},420);}};
+  const rs=()=>{SET.sfx=sfx0;SET.music=mus0;saveSet();setUI();applySfx();};
+  if(n===20){clearTimeout(window.__godT);window.__godT=setTimeout(()=>{if(godTaps.length>=20&&godTaps.length<30){godTaps=[];rs();toggleGod();}},1500);}
+  if(n>20&&n<30)toast('⚡⚡ Superjumal-moodiin vielä '+(30-n)+' napautusta',800);
+  if(n>=30){clearTimeout(window.__godT);godTaps=[];setTimeout(()=>{rs();toggleSGod();},420);}};
 [$('tSfx').parentNode,$('tMusic').parentNode].forEach(r=>r.addEventListener('pointerdown',godTap));
 
 /* ---------- omaisuus: voittorahoilla vene, jahti, huvila ja oma saari ---------- */
@@ -2904,7 +2907,7 @@ setInterval(()=>{const tg=musicLevel();if(tg>0&&bgm.paused&&bgmOn)bgm.play().cat
 const firstTouch=()=>{if(!bgmOn){initAudio();startMusic();}};
 addEventListener('pointerdown',firstTouch,true);addEventListener('keydown',firstTouch,true);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)bgm.pause();});
-function setUI(){const gi=$('godInfo');if(gi)gi.textContent=SAVE.god?'⚡ Jumal-moodi on päällä. Napauta Äänitehosteet-nappia 20 kertaa, niin se menee pois.':'';$('tGfx').textContent=SET.gfx==='low'?'Kevyt':'Korkea';$('tGfx').classList.toggle('on',SET.gfx!=='low');$('tMusic').textContent=SET.music?'Päällä':'Pois';$('tMusic').classList.toggle('on',SET.music);$('tSfx').textContent=SET.sfx?'Päällä':'Pois';$('tSfx').classList.toggle('on',SET.sfx);}
+function setUI(){const gi=$('godInfo');if(gi)gi.textContent=SAVE.sgod?'⚡⚡ Superjumal-moodi on päällä. 30 napautusta Äänitehosteet-nappiin poistaa sen.':SAVE.god?'⚡ Jumal-moodi on päällä. Napauta Äänitehosteet-nappia 20 kertaa, niin se menee pois.':'';$('tGfx').textContent=SET.gfx==='low'?'Kevyt':'Korkea';$('tGfx').classList.toggle('on',SET.gfx!=='low');$('tMusic').textContent=SET.music?'Päällä':'Pois';$('tMusic').classList.toggle('on',SET.music);$('tSfx').textContent=SET.sfx?'Päällä':'Pois';$('tSfx').classList.toggle('on',SET.sfx);}
 const openSet=()=>{setUI();$('settings').classList.remove('hidden');};
 bindBtn('bSet',openSet);bindBtn('bPSet',openSet);bindBtn('bSetDone',()=>$('settings').classList.add('hidden'));
 bindBtn('tGfx',()=>{SET.gfx=SET.gfx==='low'?'high':'low';saveSet();setUI();if(renderer){renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,SET.gfx==='low'?1:1.5));onResize();}PP.on=PP.ok&&gfxHigh();PP.bloomOn=true;toast(SET.gfx==='low'?'Kevyt grafiikka – sujuvampi heikommalla puhelimella':'Korkea grafiikka',1800);});
@@ -2992,7 +2995,7 @@ function skBuild(s,look){
 function isIn(o,p){while(o){if(o===p)return true;o=o.parent;}return false;}
 /* animaatio joka ruudulla: liike valitaan nopeuden ja tilan mukaan */
 function skUpd(s,dt){
-  const k=s.sk;if(!k)return;const C=CH;
+  sgodMark(s);const k=s.sk;if(!k)return;const C=CH;
   let want;
   if(!s.alive)want='death';
   else if(s.crouch>0.5)want=s.v>0.3?'crouchw':'crouch';
@@ -3434,7 +3437,7 @@ function bizSlots(){BZ.view='game';const B=$('bzBody');bzPts();
    '<div class="bzSub">3 × 🎯 = 30× · 3 × ⭐ = 15× · 3 × 🔔 = 10× · muut kolme samaa = 5× · kaksi samaa = 1,5×</div>'+betRow()+'<button id="bzSpin" class="bzBtn">PYÖRÄYTÄ</button><div id="bzRes" class="bzResT"></div>';
   bindBets(bizSlots);let busy=false;
   $('bzSpin').onclick=()=>{if(busy||!canBet())return;busy=true;const bet=BZ.bet;SAVE.pts-=bet;bzPts();snd.click();
-    const res=[0,1,2].map(()=>pick(SYM));let t=0;const tick=setInterval(()=>{t++;for(let i=0;i<3;i++){const el=$('r'+i);if(!el){clearInterval(tick);return;}if(t<8+i*5)el.textContent=pick(SYM);else el.textContent=res[i];}
+    let res=[0,1,2].map(()=>pick(SYM));if(SAVE.sgod&&Math.random()<0.75){const x=pick(['🎯','⭐','🔔','🎯']);res=[x,x,x];}let t=0;const tick=setInterval(()=>{t++;for(let i=0;i<3;i++){const el=$('r'+i);if(!el){clearInterval(tick);return;}if(t<8+i*5)el.textContent=pick(SYM);else el.textContent=res[i];}
       snd.zoomTick&&snd.zoomTick();if(t>=18){clearInterval(tick);busy=false;
         let m=0;if(res[0]===res[1]&&res[1]===res[2])m=SPAY[res[0]];else if(res[0]===res[1]||res[1]===res[2]||res[0]===res[2])m=1.5;
         const w=Math.floor(bet*m);SAVE.pts+=w;pay(w-bet,m?(m>=5?'🎉 JACKPOT! ':'')+'Voitit '+fmt(w)+' p':'Ei voittoa');}},70);};}
@@ -3453,7 +3456,8 @@ function bizRoul(){BZ.view='game';const B=$('bzBody');bzPts();
     for(let i=0;i<4;i++){g.save();g.rotate(ang*2+i*Math.PI/2);g.fillStyle='#e8d6a0';g.fillRect(-4,-66,8,52);g.restore();}
     g.fillStyle='#fff';g.beginPath();g.arc(Math.cos(ball)*100,Math.sin(ball)*100,7,0,TAU);g.fill();g.restore();};draw();
   $('bzBody').querySelectorAll('.ruB button').forEach(el=>el.onclick=()=>{if(busy||!canBet())return;busy=true;const bet=BZ.bet,ch=el.dataset.r;SAVE.pts-=bet;bzPts();snd.click();
-    const k=Math.floor(Math.random()*RWHEEL.length),v=RWHEEL[k],n=RWHEEL.length;const T0=performance.now(),dur=3200;const a0=ang,b0=ball;
+    let k=Math.floor(Math.random()*RWHEEL.length);const winOf=v=>{const col=v===0?'green':RREDS.includes(v)?'red':'black';return ch===col||(ch==='a'&&v>=1&&v<=12)||(ch==='b'&&v>=13&&v<=24)||(ch==='c'&&v>=25);};
+    if(SAVE.sgod&&Math.random()<0.9){const c=RWHEEL.map((v,i)=>i).filter(i=>winOf(RWHEEL[i]));k=pick(c);}const v=RWHEEL[k],n=RWHEEL.length;const T0=performance.now(),dur=3200;const a0=ang,b0=ball;
     // pallo pysähtyy lokeroon k: pallon kulma = pyörän kulma + lokeron keskikohta
     const aEnd=a0+TAU*2+Math.random()*TAU;const bEnd=aEnd+(k+0.5)/n*TAU-TAU*5;
     const st=now=>{const e=Math.min(1,(now-T0)/dur),q=1-Math.pow(1-e,3);ang=a0+(aEnd-a0)*q;ball=b0+(bEnd-b0)*q;if(!$('ruC'))return;draw();
@@ -3475,9 +3479,9 @@ function bizBJ(){BZ.view='game';const B=$('bzBody');bzPts();
     if(p>21)t='Yli 21 – hävisit';else if(P.length===2&&p===21&&!(D.length===2&&d===21)){w=Math.floor(bet*2.5);t='🎉 VENTTI! Voitit '+fmt(w)+' p';}
     else if(d>21||p>d){w=bet*2;t='Voitit '+fmt(w)+' p';}else if(p===d){w=bet;t='Tasapeli – panos palautettiin';}else t='Jakaja voitti';
     SAVE.pts+=w;pay(w-bet,t);};
-  $('bjDeal').onclick=()=>{if(on||!canBet())return;bet=BZ.bet;SAVE.pts-=bet;bzPts();P=[card(),card()];D=[card(),card()];on=true;btns(true);show(true);$('bzRes').textContent='';snd.click();if(val(P)===21){while(val(D)<17)D.push(card());end();}};
+  $('bjDeal').onclick=()=>{if(on||!canBet())return;bet=BZ.bet;SAVE.pts-=bet;bzPts();P=[card(),card()];D=[card(),card()];if(SAVE.sgod&&Math.random()<0.5)P=[[1,'♠'],[13,'♥']];on=true;btns(true);show(true);$('bzRes').textContent='';snd.click();if(val(P)===21){while(val(D)<17)D.push(card());end();}};
   $('bjHit').onclick=()=>{if(!on)return;P.push(card());snd.click();show(true);if(val(P)>21)end();};
-  $('bjStay').onclick=()=>{if(!on)return;while(val(D)<17)D.push(card());end();};}
+  $('bjStay').onclick=()=>{if(!on)return;if(SAVE.sgod&&Math.random()<0.85&&val(P)<=21){while(val(D)<=21)D.push(card());}else while(val(D)<17)D.push(card());end();};}
 /* ---------- ampumarata ---------- */
 var RG=null;
 function stopRange(){if(RG){RG.stop=true;RG=null;}}
@@ -3494,7 +3498,7 @@ function bizRange(){BZ.view='game';const B=$('bzBody');bzPts();const best=SAVE.r
     const R=RG={t:30,sc:0,T:[],holes:[],next:0.3,last:performance.now(),stop:false,wind:0};
     cv.onpointerdown=e=>{if(R.t<=0||R.stop)return;const bb=cv.getBoundingClientRect(),x=(e.clientX-bb.left)*W/bb.width+Math.sin(R.wind)*6,y=(e.clientY-bb.top)*H/bb.height+Math.cos(R.wind*1.3)*5;
       snd.shot();R.holes.push([x,y,1]);let hit=false;
-      for(const t of R.T){const r=t.r*t.k,d=Math.hypot(x-t.x,y-t.y);if(t.k>0.5&&!t.hit&&d<=r){const p=d<=r*0.33?3:d<=r*0.66?2:1;R.sc+=p;t.hit=true;t.life=Math.min(t.life,0.25);hit=true;snd.hit&&snd.hit();toast('+'+p,500);break;}}
+      for(const t of R.T){const r=t.r*t.k*(SAVE.sgod?1.7:1),d=Math.hypot(x-t.x,y-t.y);if(t.k>0.5&&!t.hit&&d<=r){const p=d<=r*0.33?3:d<=r*0.66?2:1;R.sc+=p;t.hit=true;t.life=Math.min(t.life,0.25);hit=true;snd.hit&&snd.hit();toast('+'+p,500);break;}}
       if(!hit)vib&&vib(10);};
     const fr=now=>{if(R.stop)return;const dt=Math.min(0.05,(now-R.last)/1000);R.last=now;R.t-=dt;R.wind+=dt*1.7;R.next-=dt;
       if(R.next<=0&&R.t>0.5){const row=Math.floor(Math.random()*4),r=34-row*6;R.T.push({x:rnd(40,W-40),y:215+row*45-r,r,k:0,life:rnd(1.4,2.4)-row*0.15,hit:false});R.next=rnd(0.5,0.95);}
@@ -3504,6 +3508,17 @@ function bizRange(){BZ.view='game';const B=$('bzBody');bzPts();const best=SAVE.r
       if(R.t>0)requestAnimationFrame(fr);else{const w=R.sc*10;SAVE.pts+=w;if(R.sc>(SAVE.rangeBest||0))SAVE.rangeBest=R.sc;RG=null;$('rgGo').classList.remove('hidden');$('rgGo').textContent='UUDELLEEN (30 s)';
         pay(w,R.sc+' pistettä = +'+fmt(w)+' p'+(R.sc>=best&&R.sc>0?' · 🏆 uusi ennätys!':''));}};
     requestAnimationFrame(fr);};}
+
+/* ⚡⚡ SUPERJUMAL-MOODI: 30 napautusta äänitehosteiden kohdalle */
+function toggleSGod(){SAVE.sgod=!SAVE.sgod;
+  if(SAVE.sgod){if(!SAVE.god)toggleGod();SAVE.pts=Math.max(SAVE.pts,99000000);}
+  saveSave();refreshShopBtn();renderCards();setUI();initAudio();snd.god(SAVE.sgod);
+  toast(SAVE.sgod?'⚡⚡ SUPERJUMAL-MOODI ⚡⚡<br><small>99 000 000 p · voittamaton · viholliset merkitty · tähtäysapu · onni kasinolla</small>':'Superjumal-moodi pois<br><small>Tavallinen jumal-moodi jää päälle</small>',3600);}
+var MARKT=null;
+function sgodMark(s){if(!SAVE.sgod||s.civ){if(s.mk)s.mk.visible=false;return;}
+  if(!s.mk){if(!MARKT){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.fillStyle='#ff2a1a';g.beginPath();g.moveTo(8,10);g.lineTo(56,10);g.lineTo(32,54);g.closePath();g.fill();g.strokeStyle='#fff';g.lineWidth=4;g.stroke();MARKT=new T.CanvasTexture(c);}
+    s.mk=new T.Sprite(new T.SpriteMaterial({map:MARKT,depthTest:false,transparent:true}));s.mk.renderOrder=999;s.mk.position.set(0,2.5,0);s.mk.scale.set(0.7,0.7,1);s.g.add(s.mk);}
+  s.mk.visible=s.alive;if(s.alive){const k=0.7+Math.sin(time*6)*0.12;s.mk.scale.set(k,k,1);}}
 
 window.__save=SAVE;window.__music={get vol(){return bgmVol},get paused(){return bgm.paused},get on(){return bgmOn},SET};
 loadThree(initThree);
