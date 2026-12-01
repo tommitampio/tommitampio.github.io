@@ -419,7 +419,7 @@ function aInit(){
   const sr=ac.sampleRate;
   AU.noise=ac.createBuffer(1,sr*2,sr);{const d=AU.noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}
   AU.brown=ac.createBuffer(1,sr*2,sr);{const d=AU.brown.getChannelData(0);let l=0;for(let i=0;i<d.length;i++){l=(l+0.02*(Math.random()*2-1))/1.02;d[i]=l*3.5;}}
-  AU.comp=ac.createDynamicsCompressor();AU.comp.threshold.value=-16;AU.comp.knee.value=10;AU.comp.ratio.value=6;AU.comp.attack.value=0.002;AU.comp.release.value=0.3;
+  AU.comp=ac.createDynamicsCompressor();AU.comp.threshold.value=-8;AU.comp.knee.value=12;AU.comp.ratio.value=3;AU.comp.attack.value=0.003;AU.comp.release.value=0.12;
   AU.mlp=ac.createBiquadFilter();AU.mlp.type='lowpass';AU.mlp.frequency.value=20000;AU.mlp.Q.value=0.4;
   AU.master=ac.createGain();AU.master.gain.value=SET.sfx?0.85:0;
   AU.master.connect(AU.mlp);AU.mlp.connect(AU.comp);AU.comp.connect(ac.destination);
@@ -447,7 +447,8 @@ function nb(dst,t,dur,type,f,q,peak,att,buf){const s=ac.createBufferSource();s.b
 function osc(dst,t,f1,f2,dur,peak,type,att){const o=ac.createOscillator();o.type=type||'sine';o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(Math.max(1,f2),t+dur);const g=ac.createGain();
   g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(0.0002,peak),t+(att||0.004));g.gain.exponentialRampToValueAtTime(0.0001,t+dur);o.connect(g);g.connect(dst);o.start(t);o.stop(t+dur+0.05);}
 /* korvat lukossa -vaimennus (osuma, räjähdys, luotikamera) */
-function muffle(f,hold,rel){if(!ac||!AU.mlp)return;const p=AU.mlp.frequency,t=ac.currentTime;p.cancelScheduledValues(t);p.setValueAtTime(Math.max(60,p.value),t);p.exponentialRampToValueAtTime(f,t+0.03);p.setValueAtTime(f,t+0.03+hold);p.exponentialRampToValueAtTime(20000,t+0.03+hold+rel);}
+function muffle(f,hold,rel){if(!ac||!AU.mlp)return;f=Math.max(400,f);hold=Math.min(hold,2.5);const p=AU.mlp.frequency,t=ac.currentTime;p.cancelScheduledValues(t);p.setValueAtTime(clamp(p.value||20000,400,20000),t);
+  clearTimeout(AU.mT);AU.mT=setTimeout(()=>{try{const q=AU.mlp.frequency;q.cancelScheduledValues(ac.currentTime);q.setTargetAtTime(20000,ac.currentTime,0.08);}catch(e){}},(0.2+hold+rel)*1000+250);p.exponentialRampToValueAtTime(f,t+0.03);p.setValueAtTime(f,t+0.03+hold);p.exponentialRampToValueAtTime(20000,t+0.03+hold+rel);}
 /* laukaus: terävä paukahdus + runko + matala jyrähdys + tömähdys */
 function gunshot(t,o){const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=o.lp;lp.Q.value=0.5;lp.connect(chan(t,o.pan,1,o.wet));const v=o.vol,B=o.big;
   nb(lp,t,0.018,'highpass',1600,0.7,1.1*v,0.0006);
@@ -2899,7 +2900,7 @@ function facadeFlush(){const F=M.fac;if(!F||!T.InstancedMesh)return;const o=new 
 
 /* ---------- taustamusiikki ja asetukset ---------- */
 const bgm=$('bgm');let bgmOn=false,bgmVol=0;
-function musicLevel(){if(!SET.music||!bgmOn||document.hidden)return 0;if(!M||M.state==='menu'||M.state==='over')return 0.55;if(M.paused)return 0.35;return 0.18;}
+function musicLevel(){if(!SET.music||!bgmOn||document.hidden)return 0;if(!M||M.state==='menu'||M.state==='over')return 0.55;if(M.paused)return 0.4;return 0.32;}
 function startMusic(){bgmOn=true;$('musHint').style.display='none';if(SET.music&&bgm.paused){try{bgm.volume=bgmVol;}catch(e){}bgm.play().catch(()=>{});}}
 setInterval(()=>{const tg=musicLevel();if(tg>0&&bgm.paused&&bgmOn)bgm.play().catch(()=>{});
   const d=tg-bgmVol;bgmVol=Math.abs(d)<0.02?tg:bgmVol+Math.sign(d)*0.02;try{bgm.volume=clamp(bgmVol,0,1);}catch(e){}
@@ -3519,6 +3520,11 @@ function sgodMark(s){if(!SAVE.sgod||s.civ){if(s.mk)s.mk.visible=false;return;}
   if(!s.mk){if(!MARKT){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.fillStyle='#ff2a1a';g.beginPath();g.moveTo(8,10);g.lineTo(56,10);g.lineTo(32,54);g.closePath();g.fill();g.strokeStyle='#fff';g.lineWidth=4;g.stroke();MARKT=new T.CanvasTexture(c);}
     s.mk=new T.Sprite(new T.SpriteMaterial({map:MARKT,depthTest:false,transparent:true}));s.mk.renderOrder=999;s.mk.position.set(0,2.5,0);s.mk.scale.set(0.7,0.7,1);s.g.add(s.mk);}
   s.mk.visible=s.alive;if(s.alive){const k=0.7+Math.sin(time*6)*0.12;s.mk.scale.set(k,k,1);}}
+
+/* äänet eivät jää pois: Android voi pysäyttää äänet hetkeksi – herätetään ne heti uudelleen */
+function wakeAudio(){try{if(ac&&ac.state!=='running'&&!document.hidden)ac.resume();}catch(e){}}
+addEventListener('pointerdown',wakeAudio,true);setInterval(wakeAudio,1500);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){wakeAudio();if(SET.music&&bgmOn)bgm.play().catch(()=>{});}});
 
 window.__save=SAVE;window.__music={get vol(){return bgmVol},get paused(){return bgm.paused},get on(){return bgmOn},SET};
 loadThree(initThree);
