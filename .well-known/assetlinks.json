@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "io.github.tommitampio.tarkkaampuja",
+    "sha256_cert_fingerprints": ["F9:31:75:1D:86:42:28:33:AE:75:7E:1A:AB:04:89:CD:E6:49:55:95:24:36:4C:35:25:62:E9:49:44:0A:3D:37"]
+  }
+}]
