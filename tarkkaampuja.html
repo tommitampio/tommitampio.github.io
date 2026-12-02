@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Tarkka-ampuja 3D</title>
+<meta name="theme-color" content="#0b0f14">
+<link rel="manifest" href="ta-manifest.webmanifest">
+<link rel="icon" type="image/png" href="ta-kuvake-192.png">
+<link rel="apple-touch-icon" href="ta-kuvake-192.png">
+<meta name="mobile-web-app-capable" content="yes">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;color:#fff}
 .cf{font-family:"Oswald","Roboto Condensed","Arial Narrow",sans-serif-condensed,system-ui,sans-serif;font-stretch:condensed}
@@ -3835,5 +3840,6 @@ window.__save=SAVE;window.__music={get vol(){return bgmVol},get paused(){return 
 loadThree(initThree);
 })();
 </script>
+<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('ta-sw.js',{scope:'./tarkkaampuja'}).catch(()=>{}));</script>
 </body>
 </html>
