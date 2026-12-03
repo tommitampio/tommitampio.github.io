@@ -420,6 +420,7 @@ const MISSIONS=[
   {id:'summit',n:'12',part:3, icon:'🤝', name:'Huippukokous', tgt:'Uhkat', desc:'Viisi terroristia ja kaksi ampujaa katoilla.'},
   {id:'chopper',n:'13',part:4, icon:'🚁', name:'Helikopteri', tgt:'Kattojen ampujat', desc:'Ammu kopterin ovelta katoille ja kadulle. Lopuksi vastaan tulee vihollisen kopteri.'},
   {id:'chase',n:'14',part:4, icon:'🚙', name:'Takaa-ajo', tgt:'Väijyjät', desc:'Istut pakoauton lavalla. Kaada takaa-ajajat ja tien varren väijyjät.'},
+  {id:'train',n:'🎓',part:5, icon:'🎯', name:'Ampumakoulutus', tgt:'Taulut', desc:'Opettele ohjaus rauhassa: pelkkiä maalitauluja, ei kiirettä eikä vihollisia.'},
 ];
 
 /* ---------- valikko ---------- */
@@ -1316,7 +1317,7 @@ function buildMission(i,preview){
   newM(i);if(preview)M.state='menu';
   const id=MISSIONS[i].id;
   const pt=MISSIONS[i].part||1;M.hard=pt>=2;M.p3=pt===3;M.mult=pt>=3?4:pt===2?2:1;M.p4=pt===4;
-  if(id==='chopper'||id==='chase')buildCity(id);else if(id==='city')buildCity();else if(id==='field')buildField();else if(id==='guard')buildCity('guard');else if(id==='harbor')buildHarbor();else if(id==='night')buildCity('night');else if(id==='parade')buildCity('parade');else if(id==='heli')buildDesert();else if(id==='bank')buildCity('bank');else if(id==='storm'){buildSnow();stormExtras();}else if(id==='harbor2'){buildHarbor();harborNight();}else if(id==='summit')buildCity('summit');else buildSnow();
+  if(id==='chopper'||id==='chase')buildCity(id);else if(id==='city')buildCity();else if(id==='field')buildField();else if(id==='guard')buildCity('guard');else if(id==='harbor')buildHarbor();else if(id==='night')buildCity('night');else if(id==='parade')buildCity('parade');else if(id==='heli')buildDesert();else if(id==='bank')buildCity('bank');else if(id==='storm'){buildSnow();stormExtras();}else if(id==='harbor2'){buildHarbor();harborNight();}else if(id==='summit')buildCity('summit');else if(id==='train')buildTrain();else buildSnow();
   if(id==='field')grass(5000,[0x6a8a3a,0x7a9a42,0x5a7a30,0x8a9a4a],0.55,(x,z)=>Math.hypot(x,z+85)>30);
   if(id==='heli')grass(1400,[0xb8a060,0xa89050,0xc8b070],0.45,(x,z)=>Math.hypot(x-8,z+92)>14&&Math.hypot(x,z+92)>25);
   facadeFlush();if(M.sea){const wm=waterMat(!!M.dark);if(wm)M.sea.material=wm;}if(id==='night'||id==='harbor2')rainStart(1400);if(id==='heli')M.dust=0.1;
@@ -1669,7 +1670,7 @@ function fire(force){
   if(force){h=force;dir=force.point.clone().sub(camera.position).normalize();}
   else{const spread=mg?(M.zl>1.5?0.006:0.035):(M.zl>1.5?0:0.03);
     ray.setFromCamera(new T.Vector2(rnd(-spread,spread),rnd(-spread,spread)),camera);ray.far=1200;
-    let pen=(isHeavy()&&!mg)?2:0;for(const x of ray.intersectObjects(M.hitList,false)){const u=x.object.userData||{};if((u.sol&&!u.sol.alive)||(u.civ&&!u.civ.alive))continue;if(pen>0&&!u.sol&&!u.civ&&!u.barrel&&!u.water&&thinObj(x.object)){pen--;penHit(x);continue;}h=x;break;}
+    let pen=(isHeavy()&&!mg)?2:0;for(const x of ray.intersectObjects(M.hitList,false)){const u=x.object.userData||{};if((u.sol&&!u.sol.alive)||(u.civ&&!u.civ.alive))continue;if(pen>0&&!u.sol&&!u.civ&&!u.barrel&&!u.water&&!u.tgt&&thinObj(x.object)){pen--;penHit(x);continue;}h=x;break;}
     if(M.zl>1.5&&!(h&&h.object.userData&&h.object.userData.sol))h=assist(h)||h;
     dir=ray.ray.direction.clone();}
   resolveShot(h,dir);
@@ -1697,6 +1698,7 @@ function resolveShot(h,dir){
     else if(u.veh){puff(h.point,0xffd080,0.4,0.15,0,1,1);decal(h);const v=u.veh;if(v.explosive&&!v.dead){M.hitsN++;destroyVeh(v);marker('#ffb030');}
       else if(v.hp!=null&&v.hp>0&&!v.dead){M.hitsN++;vehHit(v,isHeavy()?3:1,h.point);marker('#ffb030');}
       else if(v.type==='tank'&&isHeavy()&&!v.dead&&!(M.mg>0)){M.hitsN++;v.thp=(v.thp||0)+1;snd.ping(h.point);if(v.thp>=6)destroyVeh(v);else sub('Panssari kestää · vielä '+(6-v.thp),800);marker('#ffb030');}}
+    else if(u.tgt){trainHit(u.tgt,u.part,h.point);}
     else if(u.water){splash(h.point);}
     else{puff(h.point,0xb0a490,0.9,0.9,0.6,1.2,0.7);decal(h);debris(h);}}
   if(!isSup()||M.mg>0||heard(h,hitPt))alertAll(hitPt||camera.position.clone().addScaledVector(dir,80));
@@ -1786,6 +1788,7 @@ function updHud(){
   if(M.guard&&M.guard.parade)o='Uhkia '+aliveCount()+'/'+M.total+' · Sivullisiin osuttu '+M.civHits+'/2\n💼 salkku · 📱 puhelin · 🧥 paksu takki · 🎯 katolla';
   else if(M.guard)o='Terroristeja '+aliveCount()+'/'+M.total+' · Sivullisiin osuttu '+M.civHits+'/2\n💼 salkku · 📱 puhelin korvalla · 🧨 pommivyö';
   if(M.def.id==='snow'){const big=M.barrels.filter(b=>b.power>=3);o+=' · Säiliöt '+big.filter(b=>b.done).length+'/'+big.length;}
+  if(M.def.id==='train'&&M.trn)o='Opastus: vaihe '+Math.min(5,M.trn.st+1)+'/5';
   $('obj').textContent=o;
   $('scoreT').textContent=M.score+' p';
   const ab=$('ammoBox');
@@ -1806,9 +1809,10 @@ function startMission(i){
   if(ac){setReverb(MISSIONS[i].id);snd.ambient(MISSIONS[i].id);}
   PLAY_UI.forEach(id=>$(id).classList.remove('hidden'));
   $('hint').style.opacity=1;setTimeout(()=>$('hint').style.opacity=0,6000);
-  zoomUI();updHud();msg(MISSIONS[i].n+'. '+MISSIONS[i].name,2200);setTimeout(()=>{if(M&&M.state==='play')sub(M.goal,M.guard?6500:2200);},1200);
+  coachHide();zoomUI();updHud();msg((MISSIONS[i].id==='train'?'':MISSIONS[i].n+'. ')+MISSIONS[i].name,2200);setTimeout(()=>{if(M&&M.state==='play')sub(M.goal,M.guard?6500:2200);},1200);
 }
 function toMenu(){
+  coachHide();
   ['result','pause'].forEach(id=>$(id).classList.add('hidden'));
   PLAY_UI.concat(['btnReload','btnMG','btnRkt','btnTh']).forEach(id=>$(id).classList.add('hidden'));
   document.body.classList.remove('bc','therm','nv');$('bcFx').style.opacity=0;
@@ -1819,7 +1823,8 @@ function resumeGame(){if(!M)return;M.paused=false;$('pause').classList.add('hidd
 function checkWin(){
   if(M.state!=='play'||M.endT>=0)return;
   const id=M.def.id;let win=false;
-  if(id==='city')win=aliveCount()===0;
+  if(id==='train')win=!!(M.trn&&M.trn.done);
+  else if(id==='city')win=aliveCount()===0;
   else if(id==='field')win=aliveCount()===0&&M.tank.dead;
   else if(M.guard)win=aliveCount()===0&&M.guard.vip.alive&&!M.boomed;
   else if(id==='chopper')win=aliveCount()===0&&!!(M.ride&&M.ride.done);
@@ -1831,12 +1836,12 @@ function endMission0(win,reason){
   if(M&&M.state!=='over'&&M.state!=='menu'&&M.def){SAVE.fails=SAVE.fails||{};SAVE.fails[M.def.id]=win?0:(SAVE.fails[M.def.id]||0)+1;setTimeout(hintBtn,50);}
   if(M.state!=='play')return;M.state='over';M.zt=1;
   ['btnFire','btnZoom','hint','zoomBar','btnReload','btnMG','btnRkt','btnTh'].forEach(id=>$(id).classList.add('hidden'));
-  const acc=M.shots?Math.round(M.hitsN/M.shots*100):0,hb=win?Math.round(M.health*5):0;
-  const gb=win&&M.guard?1000:0,pb=win&&M.hard?(M.p3?4000:1500):0;M.score+=hb+gb+pb;SAVE.pts=Math.max(0,SAVE.pts+M.score);saveSave();refreshShopBtn();
+  const TR=M.def.id==='train',acc=M.shots?Math.round(M.hitsN/M.shots*100):0,hb=(win&&!TR)?Math.round(M.health*5):0;
+  const gb=win&&M.guard?1000:0,pb=win&&M.hard?(M.p3?4000:1500):0;M.score+=hb+gb+pb;if(TR){if(SAVE.trainDone)M.score=0;else if(win){M.trb=400;M.score+=400;SAVE.trainDone=1;}}SAVE.pts=Math.max(0,SAVE.pts+M.score);saveSave();refreshShopBtn();
   let stars=win?1:0;if(win&&acc>=50)stars++;if(win&&M.health>=50)stars++;
   if(win){const was=p2Open(),was3=p3Open();SAVE.done[M.def.id]=Math.max(SAVE.done[M.def.id]||0,stars);if(!was&&p2Open()){SAVE.p2=1;M.unlocked=true;}if(!was3&&p3Open()){SAVE.p3=1;M.unlocked='3';}saveSave();renderCards();}
   if(win)M.lifeK=lifePick();
-  M.stars3=win&&stars===3;try{dailyProg(win);}catch(e){console.warn(e);}
+  M.stars3=win&&stars===3;try{if(!TR)dailyProg(win);}catch(e){console.warn(e);}
   setTimeout(()=>{
     $('hud').classList.add('hidden');
     const t=$('resTitle');t.innerHTML=win?'Tehtävä<br>suoritettu':'Tehtävä<br>epäonnistui';t.classList.toggle('fail',!win);
@@ -1844,16 +1849,16 @@ function endMission0(win,reason){
     $('stars').textContent=win?'★'.repeat(stars)+'☆'.repeat(3-stars):'';
     const row=(a,b)=>'<div><span>'+a+'</span><b>'+b+'</b></div>';
     $('resStats').innerHTML=(reason?'<div style="color:#ff8a7a;font-weight:700;justify-content:center">'+reason+'</div>':'')+(!win&&failTip(reason)?'<div class="ftip">💡 '+failTip(reason)+'</div>':'')+(M.unlocked?'<div style="color:#7dff9a;font-weight:800;justify-content:center">🔓 OSA '+(M.unlocked==='3'?'3':'2')+' AUKESI!</div>':'')+
-      row('Kaadetut',M.kills+' / '+M.total)+row('Pääosumat',M.heads)+row('Tarkkuus',acc+' %')+
-      row('Aika',Math.floor(M.time/60)+':'+String(Math.floor(M.time%60)).padStart(2,'0'))+(win?row('Terveysbonus','+'+hb):'')+(gb?row(M.guard.parade?'Presidentti pelastettu':'Puhuja pelastettu','+'+gb):'')+(pb?row(M.p3?'Osa 3 -bonus':'Osa 2 -bonus','+'+pb):'')+(M.civHits?row('Sivullisiin osuttu',M.civHits):'')+row('Tililläsi nyt','💰 '+fmt(SAVE.pts)+' p')+nxRow();
+      (TR?row('Osuttuja tauluja',M.kills):row('Kaadetut',M.kills+' / '+M.total))+row('Pääosumat',M.heads)+row('Tarkkuus',acc+' %')+
+      row('Aika',Math.floor(M.time/60)+':'+String(Math.floor(M.time%60)).padStart(2,'0'))+(win&&!TR?row('Terveysbonus','+'+hb):'')+(M.trb?row('Koulutusbonus','+'+M.trb):'')+(gb?row(M.guard.parade?'Presidentti pelastettu':'Puhuja pelastettu','+'+gb):'')+(pb?row(M.p3?'Osa 3 -bonus':'Osa 2 -bonus','+'+pb):'')+(M.civHits?row('Sivullisiin osuttu',M.civHits):'')+row('Tililläsi nyt','💰 '+fmt(SAVE.pts)+' p')+nxRow();
     $('resTotV').textContent=fmt(M.score)+' p';
-    $('bNext').classList.toggle('hidden',!(win&&M.i<MISSIONS.length-1&&partOpen(MISSIONS[M.i+1].part||1)));
+    $('bNext').classList.toggle('hidden',!(win&&(M.def.id==='train'||(M.i<MISSIONS.length-1&&partOpen(MISSIONS[M.i+1].part||1)))));
     $('result').classList.remove('hidden');
   },win?(M.bc?250:600):(M.failAt?2900:1200));
 }
 function bindBtn(id,fn){let last=0,tx=0,ty=0;const el=$(id);el.addEventListener('touchstart',e=>{const t=e.touches[0];tx=t.clientX;ty=t.clientY;},{passive:true});
   const f=e=>{if(e.type==='touchend'){const t=e.changedTouches[0];if(Math.hypot(t.clientX-tx,t.clientY-ty)>12)return;}if(e.cancelable)e.preventDefault();if(Date.now()-last<450)return;last=Date.now();fn();};el.addEventListener('click',f);el.addEventListener('touchend',f,{passive:false});}
-bindBtn('bNext',()=>{initAudio();lifeThen(()=>startMission(M.i+1));});
+bindBtn('bNext',()=>{initAudio();const nx=M.def.id==='train'?0:M.i+1;lifeThen(()=>startMission(nx));});
 bindBtn('bRetry',()=>{initAudio();lifeThen(()=>startMission(M.i));});
 bindBtn('bMenu',()=>lifeThen(toMenu));
 bindBtn('bResume',resumeGame);
@@ -2427,7 +2432,7 @@ let SLOTS=[];try{SLOTS=JSON.parse(localStorage.getItem('ta_slots')||'[]');}catch
 while(SLOTS.length<5)SLOTS.push(null);
 let slotArm=null,slotArmTO=0;
 function saveSlots(){try{localStorage.setItem('ta_slots',JSON.stringify(SLOTS));}catch(e){}}
-function slotInfo(d){const s=d.save,done=Object.keys(s.done||{}).filter(k=>s.done[k]>0).length,st=Object.values(s.done||{}).reduce((a,b)=>a+b,0),own=Object.keys(s.own||{}).length;
+function slotInfo(d){const s=d.save,done=Object.keys(s.done||{}).filter(k=>k!=='train'&&s.done[k]>0).length,st=Object.values(s.done||{}).reduce((a,b)=>a+b,0),own=Object.keys(s.own||{}).length;
   const dt=new Date(d.t),pv=n=>String(n).padStart(2,'0');
   return '<b>'+pv(dt.getDate())+'.'+pv(dt.getMonth()+1)+'.'+dt.getFullYear()+' klo '+pv(dt.getHours())+'.'+pv(dt.getMinutes())+'</b><span>💰 '+fmt(s.pts||0)+' p · Tehtäviä '+done+'/8 · ★ '+st+' · 🏝️ '+own+'/'+OWN2.length+(s.god?' · ⚡':'')+(d.mis!=null?' · Viimeksi: '+MISSIONS[d.mis].name:'')+'</span>';}
 function renderSlots(){$('slotList').innerHTML=SLOTS.map((d,i)=>{const arm=k=>slotArm===k+i?' class="warn"':'';
@@ -3338,12 +3343,22 @@ function thumb(id){if(!THUMB)THUMB={};if(THUMB[id])return THUMB[id];
    case 'summit':sky('#1c2448','#f0905a');glow(240,150,140,'rgba(255,170,90,.6)');skyline(130,'#2a2236',70,120,0.06,17);g.fillStyle='#151320';g.fillRect(0,130,W,70);
      g.fillStyle='#3a3448';g.fillRect(0,150,180,50);g.fillRect(320,140,160,60);people(1,150,90,91,['#0e0e12'],1.2);people(1,140,400,401,['#0e0e12'],1.2);
      for(let i=0;i<4;i++){g.fillStyle='#ddd';g.fillRect(200+i*24,100,2,40);g.fillStyle=pick(['#1f5fbf','#c0392b','#f4d03f','#27ae60']);g.fillRect(202+i*24,102,14,9);}scope(405,128,16);break;
+   case 'train':sky('#4a8fd8','#d6e6f2','#9cc06a');g.fillStyle='#6fa24a';g.fillRect(0,H*0.62,W,H*0.4);for(const [x,y,r] of [[110,118,22],[250,108,30],[380,122,18]]){g.fillStyle='#6a4a2a';g.fillRect(x-2,y,4,H-y-10);for(let k=0;k<5;k++)disc(x,y,r*(1-k*0.2),['#f4f4f0','#161616','#2a6fd0','#d43a2a','#f4d03f'][k]);}break;
    default:sky('#2a3a5a','#8aa0b8');}
   // elokuvamainen viimeistely: vinjetti ja hieno rakeisuus
   g.fillStyle=rg(g,W*0.62,H*0.5,H*0.3,W*0.75,[[0,'rgba(0,0,0,0)'],[1,'rgba(0,0,0,.55)']]);g.fillRect(0,0,W,H);
   for(let i=0;i<900;i++){g.fillStyle='rgba(255,255,255,'+Math.random()*0.05+')';g.fillRect(Math.random()*W,Math.random()*H,1,1);}
   return THUMB[id]=c.toDataURL('image/jpeg',0.82);}
 function renderCards(){const box=$('cards');if(!box)return;box.innerHTML='';
+  {const ti=MISSIONS.findIndex(m=>m.id==='train'),m=MISSIONS[ti],td=!!SAVE.trainDone,fresh=!td&&!Object.keys(SAVE.done||{}).some(k=>SAVE.done[k]>0);
+    const col=document.createElement('div');col.className='part';
+    col.innerHTML='<div class="ph"><span class="pn">OPASTUS</span><span class="pl">harjoittele rauhassa</span><span class="pr">'+(td?'✔':'uusille')+'</span></div>';
+    const d=document.createElement('div');d.className='card mc'+(td?' dn':'')+(fresh?' nxt':'');
+    d.innerHTML='<div class="art" style="background-image:url('+thumb(m.id)+')"></div><div class="tx"><div class="no">🎓</div><b>'+m.name+'</b><span>'+m.desc+'</span></div>'+(td?'<svg class="ck" viewBox="0 0 60 60"><circle cx="30" cy="30" r="25"/><path d="M17 31 L27 41 L44 20"/></svg>':'')+(fresh?'<div class="nx">▶ Aloita tästä</div>':'');
+    let last=0,tx=0,ty=0;
+    d.addEventListener('touchstart',e=>{const t=e.touches[0];tx=t.clientX;ty=t.clientY;},{passive:true});
+    const go=e=>{if(e.type==='touchend'){const t=e.changedTouches[0];if(Math.hypot(t.clientX-tx,t.clientY-ty)>12)return;}if(e.cancelable)e.preventDefault();if(Date.now()-last<500)return;last=Date.now();if(!window.THREE)return;initAudio();startMission(ti);};
+    d.addEventListener('click',go);d.addEventListener('touchend',go,{passive:false});col.appendChild(d);box.appendChild(col);}
   for(const part of [1,2,3,4]){const col=document.createElement('div');col.className='part';const open=partOpen(part);
     const ms=MISSIONS.filter(m=>(m.part||1)===part),done=ms.filter(m=>SAVE.done[m.id]).length;
     col.innerHTML='<div class="ph"><span class="pn">OSA '+part+'</span><span class="pl">'+(part===1?'aloitus':part===2?'vaikeampi':part===3?'vaikein':'liikkeessä')+'</span><span class="pr">'+(open?done+' / '+ms.length:'🔒 lukittu')+'</span></div>';
@@ -3383,9 +3398,9 @@ bindBtn('tVib',()=>{SET.vib=SET.vib===false;saveSet();vibUI();if(SET.vib!==false
 function vibUI(){const b=$('tVib');if(!b)return;const on=SET.vib!==false;b.textContent=on?'Päällä':'Pois';b.classList.toggle('on',on);}vibUI();
 bindBtn('bTut',()=>{SAVE.tut=0;saveSave();toast('🎓 Opastus näytetään, kun aloitat tehtävän 1 (Katon reuna)',2600);});
 /* opastus: ensimmäinen minuutti opettaa pelaamalla */
-function coachShow(txt,step,target,cls,arrow){let c=$('coach'),a=$('coachA');
+function coachShow(txt,step,target,cls,arrow,tot){let c=$('coach'),a=$('coachA');
   if(!c){c=document.createElement('div');c.id='coach';document.body.appendChild(c);a=document.createElement('div');a.id='coachA';document.body.appendChild(a);}
-  c.innerHTML='<small>OPASTUS '+step+'/3</small>'+txt;c.style.display='block';a.className=cls||'';a.textContent=arrow||'👆';a.style.display='block';
+  c.innerHTML='<small>OPASTUS '+step+'/'+(tot||3)+'</small>'+txt;c.style.display='block';a.className=cls||'';a.textContent=arrow||'👆';a.style.display='block';
   if(target){const el=$(target);if(el){const r=el.getBoundingClientRect();a.style.left=(r.left+r.width/2-23+(cls==='bob'&&target==='zoomBar'?r.width/2+10:0))+'px';a.style.top=(target==='zoomBar'?r.top+r.height*0.45:r.top-62)+'px';}}
   else{a.style.left=(innerWidth/2-23)+'px';a.style.top=(innerHeight*0.55)+'px';}}
 function coachHide(){const c=$('coach'),a=$('coachA');if(c)c.style.display='none';if(a)a.style.display='none';}
@@ -3767,6 +3782,125 @@ function giftSimo(){return !!(M&&M.def&&failsOf(M.def.id)>=4&&!(SAVE.done[M.def.
       toast('🎖️ Päämaja huomasi, että tämä tehtävä on poikkeuksellisen vaikea.<br><small>Simo lähetetään avuksesi – maksutta.</small>',6000);}}catch(e){}},4200);}}catch(e){}
   return r;};}
 
+/* ======================= AMPUMAKOULUTUS: pelkkiä maalitauluja =======================
+   Rauhallinen harjoituskenttä ilman vihollisia, kelloa ja epäonnistumista. Viisi vaihetta:
+   1) tähtää ja ammu  2) zoom kaukotaulussa  3) pääosuma  4) lataus  5) räjähtävä tynnyri.
+   Pisteitä kertyy vain ensimmäisellä kerralla (+ koulutusbonus), jotta kenttää ei voi farmata.
+   Poistaminen kokonaan: poista tämä lohko, MISSIONS-rivi id:'train' sekä rivit, joissa lukee 'train' tai trn/trainHit. */
+const TRN_RINGS=['#f4f4f0','#161616','#2a6fd0','#d43a2a','#f4d03f'];
+function trnReg(t,x,z){
+  t.g.position.set(x,0,z);scene.add(t.g);
+  t.g.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;M.hitList.push(m);}});
+  M.trnT.push(t);return t;
+}
+/* pyöreä maalitaulu tolpalla */
+function trnBoard(x,z,r){
+  const t={kind:'bull',hit:false,g:new T.Group(),fall:0};
+  const tx=canvasTex(128,128,(c,w,h)=>{TRN_RINGS.forEach((col,i)=>{c.fillStyle=col;c.beginPath();c.arc(w/2,h/2,w/2*(1-i*0.2),0,TAU);c.fill();});});
+  const wood=mat(0x6a4a2a),yc=Math.max(r+0.5,1.5);
+  const geo=new T.CylinderGeometry(r,r,0.1,40);geo.rotateX(Math.PI/2);
+  const b=new T.Mesh(geo,[wood,new T.MeshLambertMaterial({map:tx}),wood]);b.position.y=yc;b.userData={tgt:t,part:'body'};t.g.add(b);
+  const ph=yc-r*0.5,post=new T.Mesh(new T.BoxGeometry(0.14,ph,0.12),wood);post.position.set(0,ph/2,-0.08);t.g.add(post);
+  return trnReg(t,x,z);
+}
+/* ihmissiluetti: runko + pää (punainen ympyrä) */
+function trnMan(x,z){
+  const t={kind:'man',hit:false,g:new T.Group(),fall:0};
+  const plate=mat(0x3a4a34),wood=mat(0x6a4a2a),red=mat(0xc8352a);
+  const ht=canvasTex(64,64,(c,w,h)=>{c.fillStyle='#c8352a';c.beginPath();c.arc(w/2,h/2,w/2,0,TAU);c.fill();c.fillStyle='#f4f4f0';c.beginPath();c.arc(w/2,h/2,w*0.32,0,TAU);c.fill();c.fillStyle='#c8352a';c.beginPath();c.arc(w/2,h/2,w*0.13,0,TAU);c.fill();});
+  const body=new T.Mesh(new T.BoxGeometry(0.52,0.85,0.05),plate);body.position.y=0.8;body.userData={tgt:t,part:'body'};t.g.add(body);
+  const hg=new T.CylinderGeometry(0.21,0.21,0.05,28);hg.rotateX(Math.PI/2);
+  const head=new T.Mesh(hg,[red,new T.MeshLambertMaterial({map:ht}),red]);head.position.set(0,1.46,0);head.userData={tgt:t,part:'head'};t.g.add(head);
+  const neck=new T.Mesh(new T.BoxGeometry(0.1,0.14,0.05),plate);neck.position.y=1.28;t.g.add(neck);
+  const leg=new T.Mesh(new T.BoxGeometry(0.12,0.38,0.05),wood);leg.position.set(0,0.19,-0.03);t.g.add(leg);
+  return trnReg(t,x,z);
+}
+/* matkamerkki (metriä) */
+function trnSign(x,z,txt){
+  const tx=canvasTex(128,64,(c,w,h)=>{c.fillStyle='#f4f4f0';c.fillRect(0,0,w,h);c.fillStyle='#d43a2a';c.fillRect(0,0,w,6);c.fillRect(0,h-6,w,6);c.font='bold 34px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#161616';c.fillText(txt,w/2,h/2);});
+  const wood=mat(0x6a4a2a),g=new T.Group();
+  const f=new T.Mesh(new T.BoxGeometry(1.5,0.75,0.06),[wood,wood,wood,wood,new T.MeshLambertMaterial({map:tx}),wood]);f.position.y=1.5;g.add(f);
+  for(const sx of [-0.6,0.6]){const p=new T.Mesh(new T.BoxGeometry(0.1,1.5,0.1),wood);p.position.set(sx,0.75,-0.06);g.add(p);}
+  g.position.set(x,0,z);scene.add(g);g.traverse(m=>{if(m.isMesh){m.castShadow=true;M.hitList.push(m);}});
+}
+function buildTrain(){
+  H=()=>0;M.hard=false;M.mult=1;M.p3=false;M.p4=false;
+  baseScene({fog:0xbcd3e3,fogN:120,fogF:560,top:0x2f74c4,bot:0xcfe2ef,sun:[0.5,0.6,-0.5],sunCol:0xfff6d8,hemiS:0xd9ecff,hemiG:0x5a6a3a,hemiI:0.8,dirC:0xfff4dc,dirI:0.95,focusZ:-60});
+  clouds(10,0xffffff,220);
+  terrain(H,(c,x,y,z)=>{const n=0.5+0.5*Math.sin(x*0.3)*Math.cos(z*0.27);c.setRGB(0.28+0.08*n,0.46+0.1*n,0.2);},1000,40,null);
+  const lane=new T.Mesh(new T.PlaneGeometry(16,170),new T.MeshLambertMaterial({color:0xb59a6a}));lane.rotation.x=-Math.PI/2;lane.position.set(0,0.03,-78);lane.receiveShadow=true;scene.add(lane);
+  trnSign(-6,-21,'25 m');trnSign(-6,-46,'50 m');trnSign(-6,-96,'100 m');
+  for(let i=0;i<46;i++){const side=Math.random()<0.5?-1:1,x=side*rnd(14,95),z=rnd(-10,-160);if(Math.random()<0.6)leafTree(x,z,rnd(0.9,1.5));else pine(x,z,rnd(1,1.6));}
+  M.camPos=new T.Vector3(0,1.45,4);M.yaw0=0;M.pitch0=-0.02;M.yawLim=1.2;
+  M.goal='Ammu taulut';M.trnT=[];M.trn={st:0,hits:0,heads:0,done:false,ct:0,cs:''};M.upd=updTrain;
+  trainSpawn(0);
+}
+function trainSpawn(st){
+  const T0=M.trn;
+  if(st===0)trnBoard(0,-20,0.9);
+  else if(st===1)trnBoard(16,-108,1.4);
+  else if(st===2){T0.men=[trnMan(-7,-40),trnMan(3,-54),trnMan(-3,-68)];T0.heads=0;}
+  else if(st===4){T0.bar=barrels(7,-62,3);trnMan(2.6,-64);trnMan(11.4,-60);}
+}
+function trainHit(t,part,pt){
+  if(!M.trn)return;
+  if(t.hit){puff(pt,0xffd080,0.4,0.15,0,1,1);return;}
+  const head=part==='head',T0=M.trn;
+  t.hit=true;t.fall=0.0001;M.hitsN++;M.kills++;if(head){M.heads++;T0.heads=(T0.heads||0)+1;}
+  const p=head?150:100;M.score+=p;marker(head?'#ff4040':'#ffffff');if(head)sub('Pääosuma!',900);
+  snd.hit();pop('+'+p,head?'#ff6a4a':'#ffd84a');T0.hits++;
+}
+function trnAdv(){
+  const T0=M.trn;T0.st++;T0.hits=0;T0.cs='';snd.ping&&snd.ping();
+  if(T0.st===3&&T0.men)for(const m of T0.men)if(!m.hit){m.hit=true;m.fall=0.0001;}
+  if(T0.st>=5){T0.done=true;coachShow('✅ Hienoa! Olet valmis ensimmäiseen tehtävään.',5,null,'','⭐',5);const m0=M;setTimeout(()=>{if(M===m0)coachHide();},2300);}
+  else trainSpawn(T0.st);
+}
+function updTrain(dt){
+  const T0=M.trn;if(!T0||M.state!=='play')return;
+  /* kaatuvat taulut */
+  for(const t of M.trnT){
+    if(t.fall>0&&t.fall<1){t.fall=Math.min(1,t.fall+dt*3.2);const e=t.fall*t.fall*(3-2*t.fall);t.g.rotation.x=-Math.PI/2*e*0.98;}
+    if(t.fall>=1&&!t.gone){t.rm=(t.rm||0)+dt;if(t.rm>1.4){t.gone=true;scene.remove(t.g);const s=new Set();t.g.traverse(m=>s.add(m));M.hitList=M.hitList.filter(m=>!s.has(m));}}
+  }
+  /* tynnyrin räjähdys kaataa lähellä olevat taulut */
+  for(const b of M.barrels)if(b.done&&!b.tseen){b.tseen=true;
+    for(const t of M.trnT)if(t.kind==='man'&&!t.hit&&Math.hypot(t.g.position.x-b.pos.x,t.g.position.z-b.pos.z)<b.R*0.9)trainHit(t,'body',t.g.position.clone().setY(1));}
+  if(T0.done)return;
+  const st=T0.st;let key='',txt='',tg=null,cls='bob',arr='👇';
+  if(st===0){key='0';txt='🎯 Tähtää keskelle taulua ja paina valkoista AMMU-nappia.';tg='btnFire';if(T0.hits>=1)trnAdv();}
+  else if(st===1){key='1';txt='🔭 Tämä taulu on kaukana. Vedä vasemman reunan ZOOM-liukua ylöspäin ja ammu.';tg='zoomBar';arr='👈';if(T0.hits>=1)trnAdv();}
+  else if(st===2){key='2';txt='💀 Osu päähän, eli punaiseen ympyrään. Pääosuma antaa enemmän pisteitä.';cls='';arr='🎯';
+    if(T0.men&&T0.men.every(m=>m.hit)&&!T0.heads){sub('Uudet taulut!',1400);trainSpawn(2);}
+    if(T0.heads>=1)trnAdv();}
+  else if(st===3){const vis=!$('btnReload').classList.contains('hidden');key='3'+vis;txt='🔄 Lipas on vajaa. Paina LATAA-nappia.';tg=vis?'btnReload':null;if(!vis){cls='';arr='🔄';}
+    if(M.reloadT>0)T0.rl=1;
+    if((T0.rl&&M.reloadT<=0&&M.mag>=magSize())||(!T0.rl&&M.mag>=magSize()))trnAdv();}
+  else if(st===4){key='4';txt='🛢️ Ammu punaista tynnyriä. Se räjähtää ja kaataa lähellä olevat taulut.';cls='';arr='🛢️';
+    if(T0.bar&&T0.bar.some(b=>b.done))trnAdv();}
+  if(!T0.done){T0.ct-=dt;if(T0.cs!==key||T0.ct<=0){T0.cs=key;T0.ct=0.4;coachShow(txt,st+1,tg,cls,arr,5);}}
+}
+/* käännökset muille kielille (en, sv, de, fr, es) */
+(function(){const A={
+ 'OPASTUS':['TUTORIAL','GUIDE','ANLEITUNG','TUTORIEL','TUTORIAL'],
+ '▶ Aloita tästä':['▶ Start here','▶ Börja här','▶ Hier starten','▶ Commencer ici','▶ Empieza aquí'],
+ 'Ampumakoulutus':['Shooting Training','Skjutträning','Schießtraining','Entraînement au tir','Entrenamiento de tiro'],
+ 'Opettele ohjaus rauhassa: pelkkiä maalitauluja, ei kiirettä eikä vihollisia.':['Learn the controls at your own pace: just targets, no rush, no enemies.','Lär dig styrningen i lugn och ro: bara måltavlor, ingen brådska och inga fiender.','Lerne die Steuerung in Ruhe: nur Zielscheiben, keine Eile, keine Gegner.','Apprenez les commandes tranquillement : que des cibles, sans hâte et sans ennemis.','Aprende los controles con calma: solo dianas, sin prisa y sin enemigos.'],
+ 'harjoittele rauhassa':['practise in peace','öva i lugn och ro','in Ruhe üben','entraînez-vous au calme','practica con calma'],
+ 'uusille':['for beginners','för nybörjare','für Anfänger','pour débutants','para principiantes'],
+ 'Taulut':['Targets','Måltavlor','Zielscheiben','Cibles','Dianas'],
+ 'Opastus: vaihe #/#':['Training: step #/#','Träning: steg #/#','Training: Schritt #/#','Entraînement : étape #/#','Entrenamiento: paso #/#'],
+ 'Osuttuja tauluja':['Targets hit','Träffade tavlor','Getroffene Scheiben','Cibles touchées','Dianas acertadas'],
+ 'Koulutusbonus':['Training bonus','Träningsbonus','Trainingsbonus','Bonus d’entraînement','Bonus de entrenamiento'],
+ 'Uudet taulut!':['New targets!','Nya måltavlor!','Neue Scheiben!','Nouvelles cibles !','¡Nuevas dianas!'],
+ '🎯 Tähtää keskelle taulua ja paina valkoista AMMU-nappia.':['🎯 Aim at the centre of the target and press the white FIRE button.','🎯 Sikta mot mitten av tavlan och tryck på den vita ELD-knappen.','🎯 Ziele auf die Mitte der Scheibe und drücke den weißen FEUER-Knopf.','🎯 Visez le centre de la cible et appuyez sur le bouton blanc TIR.','🎯 Apunta al centro de la diana y pulsa el botón blanco DISPARAR.'],
+ '🔭 Tämä taulu on kaukana. Vedä vasemman reunan ZOOM-liukua ylöspäin ja ammu.':['🔭 This target is far away. Drag the ZOOM slider on the left edge upwards and shoot.','🔭 Den här tavlan är långt bort. Dra ZOOM-reglaget i vänsterkanten uppåt och skjut.','🔭 Diese Scheibe ist weit weg. Ziehe den ZOOM-Regler am linken Rand nach oben und schieße.','🔭 Cette cible est loin. Faites glisser le curseur ZOOM à gauche vers le haut et tirez.','🔭 Esta diana está lejos. Desliza hacia arriba el control ZOOM del borde izquierdo y dispara.'],
+ '💀 Osu päähän, eli punaiseen ympyrään. Pääosuma antaa enemmän pisteitä.':['💀 Hit the head, the red circle. A headshot gives more points.','💀 Träffa huvudet, den röda cirkeln. Ett huvudskott ger fler poäng.','💀 Triff den Kopf, den roten Kreis. Ein Kopfschuss gibt mehr Punkte.','💀 Touchez la tête, le cercle rouge. Un tir à la tête rapporte plus de points.','💀 Acierta en la cabeza, el círculo rojo. Un disparo a la cabeza da más puntos.'],
+ '🔄 Lipas on vajaa. Paina LATAA-nappia.':['🔄 The magazine is not full. Press the RELOAD button.','🔄 Magasinet är inte fullt. Tryck på LADDA-knappen.','🔄 Das Magazin ist nicht voll. Drücke den NACHLADEN-Knopf.','🔄 Le chargeur n’est pas plein. Appuyez sur le bouton RECHARGER.','🔄 El cargador no está lleno. Pulsa el botón RECARGAR.'],
+ '🛢️ Ammu punaista tynnyriä. Se räjähtää ja kaataa lähellä olevat taulut.':['🛢️ Shoot the red barrel. It explodes and knocks down the targets nearby.','🛢️ Skjut på den röda tunnan. Den exploderar och fäller tavlorna intill.','🛢️ Schieße auf das rote Fass. Es explodiert und wirft die Scheiben daneben um.','🛢️ Tirez sur le baril rouge. Il explose et renverse les cibles voisines.','🛢️ Dispara al barril rojo. Explota y derriba las dianas cercanas.'],
+ '✅ Hienoa! Olet valmis ensimmäiseen tehtävään.':['✅ Great! You are ready for the first mission.','✅ Bra! Du är redo för det första uppdraget.','✅ Super! Du bist bereit für den ersten Einsatz.','✅ Bravo ! Vous êtes prêt pour la première mission.','✅ ¡Genial! Estás listo para la primera misión.']
+};for(const k in A)if(typeof TRD!=='undefined'&&!TRD[k])TRD[k]=A[k];try{if(typeof trAll==='function'&&LANG!=='fi')trAll();}catch(e){}})();
+
 /* ===== SIMO ALKAA =====
    Legendaarinen, vähäsanainen apuri: ostettavissa 6 000 p:llä, kun tehtävä ei onnistu.
    Hän pelaa YHDEN tehtävän puolestasi täydellisesti (ei puhu, ei hukkaa luotia) ja sitten palaa hiljaa pois.
@@ -3778,7 +3912,7 @@ const botWrap=a=>((a+Math.PI)%TAU+TAU)%TAU-Math.PI;
 function botStop(msg,refund){if(refund){if(BOT.pay==='stock')SAVE.simo=(SAVE.simo||0)+1;else if(BOT.pay==='pts')SAVE.pts+=BOT.cost;saveSave();refreshShopBtn();}
   BOT.on=false;BOT.pay=null;BOT.cur=null;if(msg)toast(msg,4200);}
 function botBuy(fromPause){
-  if(BOT.on||!M||!M.def)return;
+  if(BOT.on||!M||!M.def||M.def.id==='train')return;
   const stock=SAVE.simo||0;
   const gift=giftSimo();
   if(!gift&&!SAVE.god&&stock<=0&&SAVE.pts<BOT.cost){toast('Simo maksaa '+fmt(BOT.cost)+' p<br><small>Sinulla on '+fmt(SAVE.pts)+' p</small>',2600);return;}
