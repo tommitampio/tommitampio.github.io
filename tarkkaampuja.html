@@ -210,6 +210,7 @@ body.bc #hud,body.bc .btn,body.bc #zoomBar,body.bc #btnReload,body.bc #hint,body
 .card.mc .art{position:absolute;inset:0;background-size:cover;background-position:right center}
 .card.mc::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(7,9,13,.95) 0%,rgba(7,9,13,.8) 40%,rgba(7,9,13,.15) 72%,rgba(7,9,13,0) 100%);pointer-events:none}
 .card.mc .tx{position:relative;z-index:2;padding:10px 14px;width:64%;box-sizing:border-box}
+.card.mc .tx .rec{display:block;margin-top:4px;color:#ffc24a;font-size:11.5px;font-weight:700}
 .card.mc .no{font-size:11px;font-weight:800;letter-spacing:2px;color:#ff9a3a}
 .card.mc b{font-size:19px;line-height:1.1;margin:1px 0 3px;font-family:"Oswald","Roboto Condensed","Arial Narrow",sans-serif-condensed,sans-serif;letter-spacing:.3px}
 .card.mc span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12.5px;opacity:.82;line-height:1.3}
@@ -412,7 +413,7 @@ const MISSIONS=[
   {id:'guard',n:'4', part:1, icon:'🕴️', name:'Henkivartija', tgt:'Terroristit', desc:'Suojele puhujaa: etsi terroristit väkijoukosta.'},
   {id:'harbor',n:'5',part:2, icon:'⚓', name:'Satama', tgt:'Salakuljettajat', desc:'Kaada salakuljettajat ennen kuin pomo pakenee veneellä.'},
   {id:'night',n:'6', part:2, icon:'🌙', name:'Yöoperaatio', tgt:'Komentaja', desc:'Pimeä kaupunki: kaada komentaja ennen kuin hän pääsee autolle.'},
-  {id:'parade',n:'7',part:2, icon:'🎖️', name:'Paraati', tgt:'Uhkat', desc:'Suojele presidenttiä: terroristit väkijoukossa ja ampuja katolla.'},
+  {id:'parade',n:'7',part:2, icon:'🎖️', name:'Paraati', tgt:'Uhkat', desc:'Suojele presidenttiä: terroristit väkijoukossa ja ampuja katolla.', rec:'🔫 Suositus: osta ensin konekivääri'},
   {id:'heli',n:'8',  part:2, icon:'🚁', name:'Aavikkotukikohta', tgt:'Kenraali', desc:'Pysäytä kenraali ennen kuin helikopteri nousee.'},
   {id:'bank',n:'9',  part:3, icon:'🏦', name:'Pankkiryöstö', tgt:'Ryöstäjät', desc:'Pysäytä ryöstäjät ennen kuin pomo pääsee pakoautolle.'},
   {id:'storm',n:'10',part:3, icon:'🌨️', name:'Lumimyrsky', tgt:'Kenraali', desc:'Sankka lumisade – kenraali pakenee kopterilla.'},
@@ -848,13 +849,13 @@ function updPerson(s,dt){
   const g=s.g.position,G=M.guard;s.moving=0;
   if(s.kind==='terror'&&s.mode==='wander'){
     // Huippukokous: hälytys ei lähetä kaikkia terroristeja yhtä aikaa, vaan yksi kerrallaan muutaman sekunnin välein
-    if(M.def&&M.def.id==='summit'){if((M.alert||M.pan)&&s.alT==null){M.alQ=(M.alQ||0)+1;s.alT=M.time+5+M.alQ*7;}if((s.alT!=null&&M.time>s.alT)||M.time>s.goT)s.mode='approach';}
+    const sm=M.def&&(M.def.id==='summit'||M.def.id==='parade'),pa=M.def&&M.def.id==='parade';if(sm){if((M.alert||M.pan)&&s.alT==null){M.alQ=(M.alQ||0)+1;s.alT=M.time+(pa?8:5)+M.alQ*(pa?8:7);}if((s.alT!=null&&M.time>s.alT)||M.time>s.goT)s.mode='approach';}
     else if(M.alert||M.time>s.goT)s.mode='approach';}
   if(s.mode==='wander'){
     if(s.wait>0){s.wait-=dt;if(s.faceStage&&G)turnTo(s,Math.atan2(G.vip.g.position.x-g.x,G.vip.g.position.z-g.z),2,dt);}
     else{if(!s.dst)s.dst=G.pt(s);if(moveTo(s,s.dst[0],s.dst[1],s.spd||1.15,dt)){s.dst=null;s.wait=rnd(2,6)*(G.waitK||1);s.faceStage=Math.random()<0.7;s.lookT=0;}}}
   else if(s.mode==='approach'){const vp=G.vip.g.position,d=Math.hypot(vp.x-g.x,vp.z-g.z);
-    if(d<2.6&&M.state==='play'){detonate(s);return;}moveTo(s,vp.x,vp.z,M.alert?(M.def&&M.def.id==='summit'?1.7:2.2):1.35,dt);}
+    if(d<2.6&&M.state==='play'){detonate(s);return;}moveTo(s,vp.x,vp.z,M.alert?(M.def&&(M.def.id==='summit'||M.def.id==='parade')?1.7:2.2):1.35,dt);}
   else if(s.mode==='flee'){if(!s.dst)s.dst=G.flee(s);if(moveTo(s,s.dst[0],s.dst[1],s.spd2||3.6,dt)){s.mode='cower';s.dst=null;}}
   else if(s.mode==='march'){if(M.time>(s.startT||0)&&moveTo(s,s.endX,-72,0.7,dt)){s.mode='idle';s.faceTo=0;}}
   else if(s.mode==='escort'){const vp=G.vip.g.position,tx=vp.x+s.off[0],tz=vp.z+s.off[1],d=Math.hypot(tx-g.x,tz-g.z);if(d>0.35)moveTo(s,tx,tz,Math.min(2.6,0.7+d*0.6),dt);else turnTo(s,G.vip.g.rotation.y,2,dt);}
@@ -1067,12 +1068,12 @@ function buildParadeContent(){
   // yleisö aitojen takana
   for(const sz of [-62.4,-81.2])for(let i=0;i<11;i++){const x=-44+i*8.4+rnd(-2,2),z=sz+rnd(-0.8,0.8);const c=makePerson(x,z,{kind:'civ',prop:Math.random()<0.15?'bag':null,ry:sz>-72?Math.PI:0});c.sz=sz;c.wait=rnd(1,12);}
   const props=['case','phone','coat'].sort(()=>Math.random()-0.5);
-  props.forEach((pr,i)=>{const sz=i%2?-62.4:-81.2;const t=makePerson(rnd(-30,30),sz+rnd(-0.6,0.6),{kind:'terror',prop:pr,ry:sz>-72?Math.PI:0});t.sz=sz;t.goT=22+i*11+rnd(0,5);t.wait=rnd(2,8);});
+  props.forEach((pr,i)=>{const sz=i%2?-62.4:-81.2;const t=makePerson(rnd(-30,30),sz+rnd(-0.6,0.6),{kind:'terror',prop:pr,ry:sz>-72?Math.PI:0});t.sz=sz;t.goT=(M.def.id==='parade'?34+i*14+rnd(0,6):22+i*11+rnd(0,5));t.wait=rnd(2,8);});
   // ampuja vastapäisen talon katolla
   if(scene.updateMatrixWorld)scene.updateMatrixWorld(true);
   const sx=Math.round(rnd(-8,16)),rc=new T.Raycaster(new T.Vector3(sx,400,-85.4),new T.Vector3(0,-1,0));let top=14;
   for(const h of rc.intersectObjects(M.hitList,false)){top=h.point.y;break;}
-  const sn=makeSoldier(sx,-85.4,{extra:{wps:[[sx,-85.4]],tower:true,noAlert:true,noArrow:true}});sn.g.position.y=top;sn.mode='snipe';sn.up=false;M.sniper=sn;M.snT=26+rnd(0,8);
+  const sn=makeSoldier(sx,-85.4,{extra:{wps:[[sx,-85.4]],tower:true,noAlert:true,noArrow:true}});sn.g.position.y=top;sn.mode='snipe';sn.up=false;M.sniper=sn;M.snT=(M.def.id==='parade'?40:26)+rnd(0,8);
   const lg=new T.BufferGeometry();lg.setAttribute('position',new T.Float32BufferAttribute([0,0,0,0,0,1],3));
   M.laser=new T.Line(lg,new T.LineBasicMaterial({color:0xff2a1a,transparent:true,opacity:0.85,depthWrite:false}));M.laser.visible=false;M.laser.frustumCulled=false;scene.add(M.laser);
   M.camPos=new T.Vector3(0,21.9,1.2);M.yaw0=0;M.pitch0=-0.36;M.yawLim=1.1;
@@ -1080,7 +1081,7 @@ function buildParadeContent(){
   M.upd=updParade;}
 function updParade(dt){const sn=M.sniper,G=M.guard,L=M.laser;
   if(sn&&sn.alive&&G.vip.alive&&(M.state==='play'||M.state==='bcam')){
-    if(sn.aph==null&&(M.time>M.snT||(M.alert&&M.time>M.alertT+3))){sn.aph=1;sn.aimT=8;sn.up=true;sn.noArrow=false;if(M.state==='play')msg('Ampuja katolla!',1800);snd.alarm();}
+    if(sn.aph==null&&(M.time>M.snT||(M.alert&&M.time>Math.max(M.alertT+9,22)))){sn.aph=1;sn.aimT=11;sn.up=true;sn.noArrow=false;if(M.state==='play')msg('Ampuja katolla!',1800);snd.alarm();}
     if(sn.aph===1){sn.aimT-=dt;const a=new T.Vector3(),b=new T.Vector3();sn.muzzle.getWorldPosition(a);G.vip.hm.getWorldPosition(b);
       const p=L.geometry.attributes.position;p.setXYZ(0,a.x,a.y,a.z);p.setXYZ(1,b.x,b.y,b.z);p.needsUpdate=true;L.visible=sn.aimT>2.5||Math.sin(time*30)>0;
       if(sn.aimT<=0&&M.state==='play'){sn.aph=2;L.visible=false;sn.rec=1;muzzleFlash(a,1.2);snd.enemyShot(a);const d=b.clone().sub(a).normalize();
@@ -2853,7 +2854,7 @@ const HINTS={
  guard:'Älä ammu heti, vaan etsi ensin terroristit kiikarilla: 💼 salkku, 📱 puhelin korvalla koko ajan ja 🧨 punainen pommivyö. Laukaus säikäyttää väkijoukon, jolloin terroristit juoksevat puhujaa kohti. Ammu lähin ensin.',
  harbor:'Pomolla on valkoinen lakki, ja hän seisoo laiturin lähellä oikealla. Ammu hänet ENSIMMÄISENÄ. Muuten hän juoksee veneeseen heti hälytyksen tullessa. Jos vene ehtii lähteä, ammu sitä neljä kertaa, niin moottori sammuu.',
  night:'Komentajalla on punainen lakki, ja hän seisoo esikunnan ovella kahden vartijan välissä. Ammu hänet ensimmäisenä. Jos hän ehtii autoon, ammu autoa neljä kertaa: se pysähtyy, ja komentaja juoksee ulos.',
- parade:'Etsi rauhassa: 💼 salkku, 📱 puhelin ja 🧥 paksu takki, jonka edessä on punainen johto. Puolen minuutin kohdalla katolle tulee ampuja ja punainen laser. Seuraa laseria ja ammu ampuja 8 sekunnin sisällä.',
+ parade:'Etsi rauhassa: 💼 salkku, 📱 puhelin ja 🧥 paksu takki, jonka edessä on punainen johto. Terroristit lähtevät liikkeelle yksi kerrallaan, joten ehdit ampua heidät. Hieman yli 40 sekunnin kohdalla (tai heti ensimmäisen laukauksen jälkeen, kun peliä on kulunut yli 22 sekuntia) katolle tulee ampuja ja punainen laser. Seuraa laseria ja ammu ampuja 11 sekunnin sisällä.',
  heli:'Kenraalilla on kultainen lakki. Ammu hänet ennen kuin hän pääsee kopterille. Kopterikentän vieressä on punaisia tynnyreitä, jotka tuhoavat maassa olevan kopterin. Lentävä kopteri putoaa viidestä osumasta, raskaalla kiväärillä kahdesta.',
  bank:'Ryöstäjäpomolla on punainen lakki pankin ovella. Ammu hänet ensimmäisenä. Jos hän ehtii pakettiautoon, ammu autoa viisi kertaa (raskaalla kahdesti), niin se pysähtyy ja pomo juoksee ulos.',
  storm:'Lumisateessa näkee vain lähelle. Käytä isoa zoomia ja lämpökiikaria, jos sinulla on se. Kenraali seisoo kopterikentän vieressä vasemmalla. Ammu hänet heti alussa, ennen muita.',
@@ -3365,7 +3366,7 @@ function renderCards(){const box=$('cards');if(!box)return;box.innerHTML='';
     MISSIONS.forEach((m,i)=>{if((m.part||1)!==part)return;const d=document.createElement('div');const st=SAVE.done[m.id]||0;
       const nxt=open&&!st&&!box.querySelector('.nxt')&&!(col.querySelector('.nxt'));d.className='card mc'+(open?'':' lock')+(st?' dn':'')+(nxt?' nxt':'');
       let stars='';for(let k=0;k<3;k++)stars+='<i class="'+(k<st?'on':'')+'">★</i>';
-      d.innerHTML='<div class="art" style="background-image:url('+thumb(m.id)+')"></div><div class="tx"><div class="no">'+String(m.n).padStart(2,'0')+'</div><b>'+m.name+'</b><span>'+(open?m.desc:part===2?'Aukeaa, kun Osa 1 on läpäisty ('+p1Done()+'/4)':part===3?'Aukeaa, kun Osa 2 on läpäisty ('+p2Done()+'/4)':'Aukeaa, kun Osa 3 on läpäisty ('+p3Done()+'/4)')+'</span>'+(open?'<div class="sts">'+stars+'</div>':'')+'</div>'+(open?'':'<div class="lk">🔒</div>')+(st?'<svg class="ck" viewBox="0 0 60 60"><circle cx="30" cy="30" r="25"/><path d="M17 31 L27 41 L44 20"/></svg>':'')+(nxt?'<div class="nx">▶ Jatka tästä</div>':'');
+      d.innerHTML='<div class="art" style="background-image:url('+thumb(m.id)+')"></div><div class="tx"><div class="no">'+String(m.n).padStart(2,'0')+'</div><b>'+m.name+'</b><span>'+(open?m.desc:part===2?'Aukeaa, kun Osa 1 on läpäisty ('+p1Done()+'/4)':part===3?'Aukeaa, kun Osa 2 on läpäisty ('+p2Done()+'/4)':'Aukeaa, kun Osa 3 on läpäisty ('+p3Done()+'/4)')+'</span>'+(open&&m.rec&&!(SAVE.mg>0)?'<span class="rec">'+m.rec+'</span>':'')+(open?'<div class="sts">'+stars+'</div>':'')+'</div>'+(open?'':'<div class="lk">🔒</div>')+(st?'<svg class="ck" viewBox="0 0 60 60"><circle cx="30" cy="30" r="25"/><path d="M17 31 L27 41 L44 20"/></svg>':'')+(nxt?'<div class="nx">▶ Jatka tästä</div>':'');
       let last=0,tx=0,ty=0;
       d.addEventListener('touchstart',e=>{const t=e.touches[0];tx=t.clientX;ty=t.clientY;},{passive:true});
       const go=e=>{if(e.type==='touchend'){const t=e.changedTouches[0];if(Math.hypot(t.clientX-tx,t.clientY-ty)>12)return;}
@@ -3892,6 +3893,7 @@ function updTrain(dt){
  'Opastus: vaihe #/#':['Training: step #/#','Träning: steg #/#','Training: Schritt #/#','Entraînement : étape #/#','Entrenamiento: paso #/#'],
  'Osuttuja tauluja':['Targets hit','Träffade tavlor','Getroffene Scheiben','Cibles touchées','Dianas acertadas'],
  'Koulutusbonus':['Training bonus','Träningsbonus','Trainingsbonus','Bonus d’entraînement','Bonus de entrenamiento'],
+ 'Suositus: osta ensin konekivääri':['Tip: buy a machine gun first','Tips: köp en kulspruta först','Tipp: kaufe zuerst ein Maschinengewehr','Conseil : achetez d’abord une mitrailleuse','Consejo: compra primero una ametralladora'],
  'Uudet taulut!':['New targets!','Nya måltavlor!','Neue Scheiben!','Nouvelles cibles !','¡Nuevas dianas!'],
  '🎯 Tähtää keskelle taulua ja paina valkoista AMMU-nappia.':['🎯 Aim at the centre of the target and press the white FIRE button.','🎯 Sikta mot mitten av tavlan och tryck på den vita ELD-knappen.','🎯 Ziele auf die Mitte der Scheibe und drücke den weißen FEUER-Knopf.','🎯 Visez le centre de la cible et appuyez sur le bouton blanc TIR.','🎯 Apunta al centro de la diana y pulsa el botón blanco DISPARAR.'],
  '🔭 Tämä taulu on kaukana. Vedä vasemman reunan ZOOM-liukua ylöspäin ja ammu.':['🔭 This target is far away. Drag the ZOOM slider on the left edge upwards and shoot.','🔭 Den här tavlan är långt bort. Dra ZOOM-reglaget i vänsterkanten uppåt och skjut.','🔭 Diese Scheibe ist weit weg. Ziehe den ZOOM-Regler am linken Rand nach oben und schieße.','🔭 Cette cible est loin. Faites glisser le curseur ZOOM à gauche vers le haut et tirez.','🔭 Esta diana está lejos. Desliza hacia arriba el control ZOOM del borde izquierdo y dispara.'],
