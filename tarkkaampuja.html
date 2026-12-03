@@ -3577,7 +3577,7 @@ function bizRange(){BZ.view='game';const B=$('bzBody');bzPts();const best=SAVE.r
       g.fillStyle='rgba(0,0,0,.55)';g.fillRect(0,0,W,34);g.fillStyle='#fff';g.font='bold 18px sans-serif';g.textAlign='left';g.fillText('⏱ '+Math.max(0,R.t).toFixed(1),10,23);g.textAlign='right';g.fillText(trS('Pisteet:')+' '+R.sc,W-10,23);
       if(R.t>0)requestAnimationFrame(fr);else{const w=R.sc*20;SAVE.pts+=w;if(R.sc>(SAVE.rangeBest||0))SAVE.rangeBest=R.sc;RG=null;$('rgGo').classList.remove('hidden');$('rgGo').textContent='UUDELLEEN (30 s)';
         pay(w,R.sc+' pistettä = +'+fmt(w)+' p'+(R.sc>=best&&R.sc>0?' · 🏆 uusi ennätys!':''));
-        if(BZ.simo&&BZ.simoR!=null){BZ.simoR--;if(BZ.simoR<=0){BZ.simo=false;BZ.simoR=null;toast('🤫 Simo kävi kolme kierrosta ja lähtee. Voit palkata hänet uudelleen.',3200);}if(BZ.simoLab)BZ.simoLab();}}};
+        if(BZ.simo&&BZ.simoR!=null){BZ.simoR--;if(BZ.simoR<=0){BZ.simo=false;BZ.simoR=null;toast('🤫 Simo kävi neljä kierrosta ja lähtee. Voit palkata hänet uudelleen.',3200);}if(BZ.simoLab)BZ.simoLab();}}};
     requestAnimationFrame(fr);};}
 
 /* ⚡⚡ SUPERJUMAL-MOODI: 30 napautusta äänitehosteiden kohdalle */
@@ -3897,7 +3897,7 @@ function updTrain(dt){
  'Suositus: osta ensin konekivääri':['Tip: buy a machine gun first','Tips: köp en kulspruta först','Tipp: kaufe zuerst ein Maschinengewehr','Conseil : achetez d’abord une mitrailleuse','Consejo: compra primero una ametralladora'],
  'Simo pelaa · # kierrosta jäljellä (napauta: pois)':['Simo is playing · # rounds left (tap: stop)','Simo spelar · # rundor kvar (tryck: stopp)','Simo spielt · noch # Runden (tippen: aus)','Simo joue · # tours restants (touchez : arrêt)','Simo juega · quedan # rondas (toca: parar)'],
  'Simo ottaa radan haltuun: # kierrosta':['Simo takes over the range: # rounds','Simo tar över banan: # rundor','Simo übernimmt die Bahn: # Runden','Simo prend le stand : # tours','Simo toma el campo: # rondas'],
- 'Simo kävi kolme kierrosta ja lähtee. Voit palkata hänet uudelleen.':['Simo played three rounds and is leaving. You can hire him again.','Simo spelade tre rundor och går. Du kan anlita honom igen.','Simo hat drei Runden gespielt und geht. Du kannst ihn erneut anheuern.','Simo a joué trois tours et s’en va. Vous pouvez le réengager.','Simo jugó tres rondas y se va. Puedes contratarlo de nuevo.'],
+ 'Simo kävi neljä kierrosta ja lähtee. Voit palkata hänet uudelleen.':['Simo played four rounds and is leaving. You can hire him again.','Simo spelade fyra rundor och går. Du kan anlita honom igen.','Simo hat vier Runden gespielt und geht. Du kannst ihn erneut anheuern.','Simo a joué quatre tours et s’en va. Vous pouvez le réengager.','Simo jugó cuatro rondas y se va. Puedes contratarlo de nuevo.'],
  'Uudet taulut!':['New targets!','Nya måltavlor!','Neue Scheiben!','Nouvelles cibles !','¡Nuevas dianas!'],
  '🎯 Tähtää keskelle taulua ja paina valkoista AMMU-nappia.':['🎯 Aim at the centre of the target and press the white FIRE button.','🎯 Sikta mot mitten av tavlan och tryck på den vita ELD-knappen.','🎯 Ziele auf die Mitte der Scheibe und drücke den weißen FEUER-Knopf.','🎯 Visez le centre de la cible et appuyez sur le bouton blanc TIR.','🎯 Apunta al centro de la diana y pulsa el botón blanco DISPARAR.'],
  '🔭 Tämä taulu on kaukana. Vedä vasemman reunan ZOOM-liukua ylöspäin ja ammu.':['🔭 This target is far away. Drag the ZOOM slider on the left edge upwards and shoot.','🔭 Den här tavlan är långt bort. Dra ZOOM-reglaget i vänsterkanten uppåt och skjut.','🔭 Diese Scheibe ist weit weg. Ziehe den ZOOM-Regler am linken Rand nach oben und schieße.','🔭 Cette cible est loin. Faites glisser le curseur ZOOM à gauche vers le haut et tirez.','🔭 Esta diana está lejos. Desliza hacia arriba el control ZOOM del borde izquierdo y dispara.'],
@@ -4005,7 +4005,7 @@ function simoBar(){const B=$('bzBody');if(!B||$('bzSimo'))return;
   b.onclick=()=>{if(BZ.simo){BZ.simo=false;BZ.simoR=null;lab();return;}
     const st=SAVE.simo||0;if(!SAVE.god&&st<=0&&SAVE.pts<BOT.cost){toast('Simo maksaa '+fmt(BOT.cost)+' p',2200);return;}
     if(!SAVE.god){if(st>0)SAVE.simo=st-1;else SAVE.pts-=BOT.cost;}saveSave();refreshShopBtn();bzPts();
-    BZ.simo=true;BZ.simoR=$('rgGo')?3:null;lab();toast(BZ.simoR!=null?'🤫 Simo ottaa radan haltuun: 3 kierrosta':'🤫 Simo istuu pöytään',2200);
+    BZ.simo=true;BZ.simoR=$('rgGo')?4:null;lab();toast(BZ.simoR!=null?'🤫 Simo ottaa radan haltuun: 3 kierrosta':'🤫 Simo istuu pöytään',2200);
     if(BZ.view==='game'&&$('rgGo')&&!RG)$('rgGo').click();};}
 {const o1=bizSlots,o2=bizRoul,o3=bizBJ,o4=bizRange;bizSlots=function(){o1();simoBar();};bizRoul=function(){o2();simoBar();};bizBJ=function(){o3();simoBar();};bizRange=function(){o4();simoBar();};}
 {const o=bizList;bizList=function(){BZ.simo=false;BZ.simoR=null;o.apply(this,arguments);};}
