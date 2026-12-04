@@ -2658,7 +2658,7 @@ setTimeout(()=>{try{checkDaily(false);}catch(e){console.warn(e);}},700);
 /* ======================= Laatikot (Stick War -tyyliin): voitosta arvotaan laatikko, joka avautuu ajastimella =======================
    4 paikkaa. Laatikon ajastin käy heti. Valmis laatikko avataan napauttamalla ja siitä arvotaan palkinto.
    Kun kaikki paikat ovat täynnä, uusia laatikoita ei tule. */
-const CHBOX=[{k:'w',ic:'📦',n:'Puulaatikko',m:30,p:300},{k:'s',ic:'🧰',n:'Hopealaatikko',m:180,p:900},{k:'g',ic:'🎁',n:'Kultalaatikko',m:480,p:2200},{k:'d',ic:'💎',n:'Timanttiarkku',m:1440,p:6000}];
+const CHBOX=[{k:'w',ic:'📦',n:'Puulaatikko',m:30,p:100,it:1},{k:'s',ic:'🧰',n:'Hopealaatikko',m:180,p:250,it:2},{k:'g',ic:'🎁',n:'Kultalaatikko',m:480,p:600,it:3},{k:'d',ic:'💎',n:'Timanttiarkku',m:1440,p:1500,it:3}];
 const CHSLOTS=4;
 Object.assign(TRD,{
  'Puulaatikko':['Wooden Crate','Trälåda','Holzkiste','Caisse en bois','Caja de madera'],
@@ -2676,6 +2676,20 @@ Object.assign(TRD,{
  'Napauta uudelleen: avaa heti #p':['Tap again: open now for #p','Tryck igen: öppna nu för #p','Nochmal tippen: jetzt öffnen für #P','Touche encore : ouvrir maintenant pour #p','Toca otra vez: abrir ya por #p'],
  'Pisteet eivät riitä':['Not enough points','Inte tillräckligt med poäng','Nicht genug Punkte','Pas assez de points','No hay puntos suficientes'],
  '📦 Laatikko valmis – avaa palkinto!':['📦 A crate is ready – open your reward!','📦 En låda är klar – öppna din belöning!','📦 Eine Kiste ist fertig – öffne deine Belohnung!','📦 Une caisse est prête – ouvre ta récompense !','📦 ¡Una caja está lista – abre tu premio!']});
+[['Raketti',['Rocket','Raket','Rakete','Roquette','Cohete']],['Palanen',['Piece','Bit','Teil','Pièce','Pieza']],['Vihje',['Hint','Tips','Hinweis','Indice','Pista']],['Palaset',['Pieces','Bitar','Teile','Pièces','Piezas']]].forEach(([k,v])=>{if(!TRD[k])TRD[k]=v;});
+const CHITEM={mg:{ic:'🔫',n:'KK',key:'mg',max:5,cv:250},rkt:{ic:'🚀',n:'Raketti',key:'rkt',max:3,cv:350},simo:{ic:'🤫',n:'Simo',key:'simo',max:4,cv:800},hint:{ic:'💡',n:'Vihje',key:'hintTok',max:3,cv:150}};
+const CHPOOL=[['mg',40],['rkt',30],['hint',30]];
+function chNeed(nx){const c=nx?nx.c:0;return c<=3000?3:c<=12000?6:c<=100000?12:25;}   // palasia tarvitaan sitä enemmän, mitä kalliimpi hankinta
+function chPick(){let r=Math.random()*100;for(const [k,w] of CHPOOL){if(r<w)return k;r-=w;}return 'mg';}
+function chLoot(d){const got={},add=k=>{const it=CHITEM[k];const have=SAVE[it.key]||0;if(have>=it.max){SAVE.pts+=it.cv;got.pts=(got.pts||0)+it.cv;}else{SAVE[it.key]=have+1;got[k]=(got[k]||0)+1;}};
+  let n=d.it+(Math.random()<0.1?1:0);const lucky=n>d.it;
+  if(d.k==='d'||(d.k==='g'&&Math.random()<0.25)){add('simo');n=Math.max(0,n-1);}
+  for(let i=0;i<n;i++)add(chPick());
+  let pc=d.k==='d'?2:(d.k==='g'&&Math.random()<0.35?1:0);
+  if(pc){const nx=nextOwn();if(nx){SAVE.pieces=(SAVE.pieces||0)+pc;got.piece=pc;if(SAVE.pieces>=chNeed(nx)){SAVE.pieces-=chNeed(nx);SAVE.own[nx.k]=1;got.prize=nx;try{renderCards();}catch(e){}}}else{SAVE.pts+=pc*2000;got.pts=(got.pts||0)+pc*2000;}}
+  const bp=Math.round(d.p*(0.8+Math.random()*0.45)/10)*10;SAVE.pts+=bp;got.pts=(got.pts||0)+bp;got.lucky=lucky;return got;}
+function chLine(got){const out=[];for(const k of ['mg','rkt','simo','hint']){if(got[k])out.push(CHITEM[k].ic+' '+trS(CHITEM[k].n)+' +'+got[k]);}
+  if(got.piece)out.push('🧩 '+trS('Palanen')+' +'+got.piece);if(got.prize)out.push('🏆 '+got.prize.ic+' '+trS(got.prize.n));if(got.pts)out.push('+'+fmt(got.pts)+' p');return out.join(' · ');}
 function chState(){const now=Date.now();let ch=false;
   if(!SAVE.chests||!Array.isArray(SAVE.chests)){SAVE.chests=[{k:'w',t:now+5*60000},{k:'g',t:now+480*60000},null,null];ch=true;}   // alussa kaksi laatikkoa tikittämässä
   while(SAVE.chests.length<CHSLOTS){SAVE.chests.push(null);ch=true;}
@@ -2687,7 +2701,7 @@ function chDrop(stars){const S=chState(),i=S.findIndex(x=>!x);if(i<0)return 'Pai
 function chMin(ms){const m=Math.max(1,Math.ceil(ms/60000)),h=Math.floor(m/60);return h?h+' h '+(m%60)+' min':m+' min';}
 function chBuild(){let box=$('chests');if(box)return box;box=document.createElement('div');box.id='chests';
   let h='';for(let i=0;i<CHSLOTS;i++)h+='<div class="ch" data-i="'+i+'"><span class="ci"></span><b></b><i class="cb"><u></u></i><small class="ct"></small></div>';
-  box.innerHTML='<div class="chH">Laatikot</div><div class="chRow">'+h+'</div><div class="chN"></div>';
+  box.innerHTML='<div class="chH">Laatikot</div><div class="chRow">'+h+'</div><div class="chP"></div><div class="chN"></div>';
   $('cards').parentNode.insertBefore(box,$('cards'));
   box.addEventListener('click',e=>{const el=e.target.closest('.ch');if(el)chTap(+el.dataset.i);});
   const st=document.createElement('style');st.textContent='#chests{width:min(420px,92vw);margin-top:14px}#chests .chH{font-size:12px;letter-spacing:1.4px;text-transform:uppercase;opacity:.7;margin-bottom:6px}'
@@ -2695,7 +2709,7 @@ function chBuild(){let box=$('chests');if(box)return box;box=document.createElem
    +'#chests .ci{font-size:24px;line-height:1}#chests .ch b{font-size:10.5px;max-width:96%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#chests .cb{display:block;width:80%;height:5px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}#chests .cb u{display:block;height:100%;background:#ffb04a;width:0}'
    +'#chests .ct{font-size:11px;opacity:.85}#chests .ch.emp{background:none;border:1px dashed rgba(255,255,255,.2);cursor:default}#chests .ch.emp .ci{opacity:.25}#chests .ch.emp .cb{visibility:hidden}#chests .ch.emp b,#chests .ch.emp .ct{opacity:.5}'
    +'#chests .ch.rdy{border-color:#ffd84a;background:linear-gradient(#6a5410,#3a2d08);animation:chPulse 1.6s ease-in-out infinite}#chests .ch.rdy .ct{color:#ffd84a;font-weight:800;opacity:1}#chests .ch.rdy .cb u{background:#ffd84a}'
-   +'#chests .chN{font-size:12px;color:#ffd84a;margin-top:6px;min-height:15px}@keyframes chPulse{0%,100%{box-shadow:0 0 0 rgba(255,216,74,0)}50%{box-shadow:0 0 14px rgba(255,216,74,.65)}}';
+   +'#chests .chP{font-size:12px;opacity:.85;margin-top:6px}#chests .chN{font-size:12px;color:#ffd84a;margin-top:6px;min-height:15px}@keyframes chPulse{0%,100%{box-shadow:0 0 0 rgba(255,216,74,0)}50%{box-shadow:0 0 14px rgba(255,216,74,.65)}}';
   document.head.appendChild(st);return box;}
 var chRdy=0,chFree=0,chArm=-1,chArmT=0;
 function chSet(el,sel,v,prop){const n=el.querySelector(sel);if(n.dataset.v!==v){n.dataset.v=v;n[prop||'textContent']=v;}}
@@ -2706,13 +2720,13 @@ function chRender(){const box=chBuild(),S=chState(),now=Date.now();let rd=0,fr=0
     el.classList.remove('emp');el.classList.toggle('rdy',ready);chSet(el,'.ci',d.ic);chSet(el,'b',d.n);
     el.querySelector('u').style.width=(ready?100:Math.max(2,(1-left/(d.m*60000))*100))+'%';chSet(el,'.ct',ready?'Avaa!':chMin(left));});
   const n=box.querySelector('.chN'),msg=!fr?'Kaikki paikat ovat täynnä: uusia laatikoita ei tule, ennen kuin avaat jonkin.':rd?'Valmis laatikko odottaa avaamista!':'';chSet(box,'.chN',msg);
+  const nx=nextOwn();chSet(box,'.chP',nx?'🧩 '+(SAVE.pieces||0)+'/'+chNeed(nx)+' · '+nx.ic+' '+nx.n:'');
   chRdy=rd;chFree=fr;}
 function chTap(i){const S=chState(),s=S[i];if(!s)return;const d=CHBOX.find(c=>c.k===s.k),left=s.t-Date.now();initAudio();
-  if(left>0){const cost=Math.ceil(left/600000)*25;
+  if(left>0){const cost=Math.ceil(left/600000)*50;
     if(chArm===i&&Date.now()-chArmT<3500){if(SAVE.pts<cost){toast('Pisteet eivät riitä',1600);chArm=-1;return;}SAVE.pts-=cost;s.t=Date.now();saveSave();chArm=-1;}
     else{chArm=i;chArmT=Date.now();toast('Napauta uudelleen: avaa heti '+fmt(cost)+' p',2400);return;}}
-  const lucky=Math.random()<0.1,got=Math.round(d.p*(0.8+Math.random()*0.45)*(lucky?2:1)/10)*10;
-  SAVE.pts+=got;S[i]=null;saveSave();refreshShopBtn();snd.buy();toast(d.ic+' '+trS(d.n)+' +'+fmt(got)+' p'+(lucky?' ✨':''),2200);chRender();}
+  S[i]=null;const got=chLoot(d);saveSave();refreshShopBtn();snd.buy();toast(d.ic+' '+trS(d.n)+(got.lucky?' ✨':'')+'<br><small>'+chLine(got)+'</small>',4200);chRender();}
 setInterval(()=>{try{if(!$('menu').classList.contains('hidden'))chRender();}catch(e){}},1000);
 function chNudge(){try{chRender();if(chRdy&&!$('menu').classList.contains('hidden'))toast('📦 Laatikko valmis – avaa palkinto!',2600);}catch(e){console.warn(e);}}
 setTimeout(chNudge,2400);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chNudge();});
@@ -2925,10 +2939,10 @@ const HINTS={
 function hintCost(id){const p=(MISSIONS.find(m=>m.id===id)||{}).part||1;return p===3?1500:p===2?800:300;}
 function hintShow(id){$('hintTxt').textContent=HINTS[id]||'';$('hintTitle').textContent='💡 Vihje: '+(MISSIONS.find(m=>m.id===id)||{}).name;$('hintBox').classList.remove('hidden');}
 function hintBtn(){const b=$('bHint');if(!b||!M||!M.def)return;const id=M.def.id,own=SAVE.hints&&SAVE.hints[id],f=(SAVE.fails&&SAVE.fails[id])||0;
-  const show=own||f>=3;b.classList.toggle('hidden',!show);if(!show)return;const c=hintCost(id);
-  b.textContent=own||SAVE.god?'💡 Vihje':'💡 Vihje · '+fmt(c)+' p';b.disabled=!own&&!SAVE.god&&SAVE.pts<c;}
+  const tk=SAVE.hintTok||0,show=own||f>=3||tk>0;b.classList.toggle('hidden',!show);if(!show)return;const c=hintCost(id);
+  b.textContent=own||SAVE.god?'💡 Vihje':tk>0?'💡 Vihje · ×'+tk:'💡 Vihje · '+fmt(c)+' p';b.disabled=!own&&!SAVE.god&&tk<1&&SAVE.pts<c;}
 function hintBuy(){if(!M||!M.def)return;const id=M.def.id,c=hintCost(id);SAVE.hints=SAVE.hints||{};initAudio();
-  if(!SAVE.hints[id]){if(!SAVE.god){if(SAVE.pts<c)return;SAVE.pts-=c;}SAVE.hints[id]=1;saveSave();refreshShopBtn();snd.buy();}hintShow(id);hintBtn();}
+  if(!SAVE.hints[id]){if(!SAVE.god){if((SAVE.hintTok||0)>0)SAVE.hintTok--;else{if(SAVE.pts<c)return;SAVE.pts-=c;}}SAVE.hints[id]=1;saveSave();refreshShopBtn();snd.buy();}hintShow(id);hintBtn();}
 bindBtn('bHint',hintBuy);bindBtn('bPHint',hintBuy);bindBtn('hintOk',()=>$('hintBox').classList.add('hidden'));
 
 /* ---------- salainen hidastus Huippukokouksessa: napauta oikeaa yläkulmaa 5 kertaa ---------- */
