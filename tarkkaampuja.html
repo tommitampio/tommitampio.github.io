@@ -2351,13 +2351,23 @@ function toggleGod(){SAVE.god=!SAVE.god;
   if(SAVE.god){SAVE.pts=Math.max(SAVE.pts,9999999);for(const u of UPG)if(u.max)SAVE.up[u.k]=u.max;SAVE.goldOn=true;SAVE.semi=1;SAVE.heavy=1;SAVE.sup=1;SAVE.therm=1;SAVE.mg=5;SAVE.rkt=3;SAVE.p2=1;SAVE.p3=1;}
   saveSave();applySkin();refreshShopBtn();renderCards();setUI();initAudio();snd.god(SAVE.god);
   toast(SAVE.god?'⚡ JUMAL-MOODI PÄÄLLÄ ⚡<br><small>Kaikki varusteet, 9 999 999 p, Osa 2 auki ja kuolemattomuus</small>':'Jumal-moodi pois päältä<br><small>Varusteet ja rahat jäävät sinulle</small>',3400);}
+function codeHash(s){let x=2166136261;for(const c of 'ta|'+s+'|3d'){x^=c.charCodeAt(0);x=Math.imul(x,16777619);}return (x>>>0).toString(36);}
+const CODE_OK='1jhecw9';   // vain tiiviste, ei itse koodia
+[['Syötä koodi',['Enter code','Ange kod','Code eingeben','Saisis le code','Introduce el código']],['Väärä koodi',['Wrong code','Fel kod','Falscher Code','Mauvais code','Código incorrecto']],['Peruuta',['Cancel','Avbryt','Abbrechen','Annuler','Cancelar']],['OK',['OK','OK','OK','OK','OK']]].forEach(([k,v])=>{if(!TRD[k])TRD[k]=v;});
+function askCode(kind){let o=$('codeBox');if(!o){o=document.createElement('div');o.id='codeBox';o.className='ov hidden cf';o.style.zIndex=60;
+  o.innerHTML='<h1 style="font-size:24px">Syötä koodi</h1><input id="codeIn" type="tel" inputmode="numeric" autocomplete="off" maxlength="12" style="font-size:28px;text-align:center;width:min(260px,70vw);padding:10px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.5);color:#fff;letter-spacing:4px"><div style="margin-top:14px"><button id="codeOk">OK</button> <button id="codeNo" class="alt">Peruuta</button></div>';
+  document.body.appendChild(o);
+  const close=()=>{o.classList.add('hidden');$('codeIn').value='';};
+  const go=()=>{const v=$('codeIn').value.trim(),k=o.dataset.k;if(codeHash(v)===CODE_OK){close();k==='s'?toggleSGod():toggleGod();}else{toast('Väärä koodi',1400);$('codeIn').value='';}};
+  $('codeOk').onclick=go;$('codeNo').onclick=close;$('codeIn').addEventListener('keydown',e=>{if(e.key==='Enter')go();});}
+  o.dataset.k=kind;o.classList.remove('hidden');$('codeIn').value='';setTimeout(()=>{try{$('codeIn').focus();}catch(e){}},80);}
 let devArm=0,logoTaps=[];
 (function(){const lg=document.querySelector('#menu .logo h1');if(!lg)return;lg.addEventListener('pointerdown',()=>{const n=Date.now();logoTaps=logoTaps.filter(x=>n-x<1200);logoTaps.push(n);if(logoTaps.length>=7){logoTaps=[];devArm=n+90000;try{navigator.vibrate&&navigator.vibrate(40);}catch(e){}}});})();   // salainen ovi: ilman tätä napautukset Äänitehosteisiin eivät tee mitään
 let mus0=null;const godTap=()=>{const now=Date.now();if(now>devArm){godTaps=[];return;}if(!godTaps.length||now-godTaps[godTaps.length-1]>2500){godTaps=[];sfx0=SET.sfx;mus0=SET.music;}godTaps.push(now);
   const n=godTaps.length;if(n>=8&&n<20)toast((SAVE.god?'Jumal-moodin poistoon':'Jumal-moodiin')+' vielä '+(20-n)+' napautusta',900);
   const rs=()=>{SET.sfx=sfx0;SET.music=mus0;saveSet();setUI();applySfx();};
-  if(n===20){clearTimeout(window.__godT);window.__godT=setTimeout(()=>{if(godTaps.length>=20&&godTaps.length<30){godTaps=[];rs();toggleGod();}},2400);}
-  if(n>=30){clearTimeout(window.__godT);godTaps=[];setTimeout(()=>{rs();toggleSGod();},420);}};
+  if(n===20){clearTimeout(window.__godT);window.__godT=setTimeout(()=>{if(godTaps.length>=20&&godTaps.length<30){godTaps=[];rs();SAVE.god?toggleGod():askCode('g');}},2400);}
+  if(n>=30){clearTimeout(window.__godT);godTaps=[];setTimeout(()=>{rs();SAVE.sgod?toggleSGod():askCode('s');},420);}};
 [$('tSfx').parentNode,$('tMusic').parentNode].forEach(r=>r.addEventListener('pointerdown',godTap));
 
 /* ---------- omaisuus: voittorahoilla vene, jahti, huvila ja oma saari ---------- */
