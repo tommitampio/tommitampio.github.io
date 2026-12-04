@@ -2351,7 +2351,9 @@ function toggleGod(){SAVE.god=!SAVE.god;
   if(SAVE.god){SAVE.pts=Math.max(SAVE.pts,9999999);for(const u of UPG)if(u.max)SAVE.up[u.k]=u.max;SAVE.goldOn=true;SAVE.semi=1;SAVE.heavy=1;SAVE.sup=1;SAVE.therm=1;SAVE.mg=5;SAVE.rkt=3;SAVE.p2=1;SAVE.p3=1;}
   saveSave();applySkin();refreshShopBtn();renderCards();setUI();initAudio();snd.god(SAVE.god);
   toast(SAVE.god?'⚡ JUMAL-MOODI PÄÄLLÄ ⚡<br><small>Kaikki varusteet, 9 999 999 p, Osa 2 auki ja kuolemattomuus</small>':'Jumal-moodi pois päältä<br><small>Varusteet ja rahat jäävät sinulle</small>',3400);}
-let mus0=null;const godTap=()=>{const now=Date.now();if(!godTaps.length||now-godTaps[godTaps.length-1]>2500){godTaps=[];sfx0=SET.sfx;mus0=SET.music;}godTaps.push(now);
+let devArm=0,logoTaps=[];
+(function(){const lg=document.querySelector('#menu .logo h1');if(!lg)return;lg.addEventListener('pointerdown',()=>{const n=Date.now();logoTaps=logoTaps.filter(x=>n-x<1200);logoTaps.push(n);if(logoTaps.length>=7){logoTaps=[];devArm=n+90000;try{navigator.vibrate&&navigator.vibrate(40);}catch(e){}}});})();   // salainen ovi: ilman tätä napautukset Äänitehosteisiin eivät tee mitään
+let mus0=null;const godTap=()=>{const now=Date.now();if(now>devArm){godTaps=[];return;}if(!godTaps.length||now-godTaps[godTaps.length-1]>2500){godTaps=[];sfx0=SET.sfx;mus0=SET.music;}godTaps.push(now);
   const n=godTaps.length;if(n>=8&&n<20)toast((SAVE.god?'Jumal-moodin poistoon':'Jumal-moodiin')+' vielä '+(20-n)+' napautusta',900);
   const rs=()=>{SET.sfx=sfx0;SET.music=mus0;saveSet();setUI();applySfx();};
   if(n===20){clearTimeout(window.__godT);window.__godT=setTimeout(()=>{if(godTaps.length>=20&&godTaps.length<30){godTaps=[];rs();toggleGod();}},2400);}
@@ -3461,7 +3463,7 @@ function refreshShopBtn(){const b=$('bShop');if(b)b.innerHTML='<em>🔧</em>Asep
 let newArm=0;
 bindBtn('bNew',()=>{const b=$('bNew');
   if(Date.now()-newArm>3500){newArm=Date.now();b.textContent='Varmasti?';toast('Napauta uudelleen, niin peli alkaa alusta',2600);setTimeout(()=>{if(Date.now()-newArm>=3400)b.textContent='Aloita';},3500);return;}
-  const keep={daily:SAVE.daily,chests:SAVE.chests,mig0:1};
+  const keep={daily:SAVE.daily,chests:SAVE.chests,tBonus:SAVE.tBonus,mig0:1};
   try{localStorage.setItem('ta_save',JSON.stringify(keep));}catch(e){}
   for(const k of Object.keys(SAVE))delete SAVE[k];
   Object.assign(SAVE,{pts:0,up:{},goldOn:false,semi:0,wpn:'bolt',mg:0,heavy:0,sup:0,supOn:true,therm:0,rkt:0,god:false,p2:0,done:{},own:{}},keep);saveSave();
@@ -3704,12 +3706,17 @@ function langPick(){let o=$('langOv');if(!o){o=document.createElement('div');o.i
   o.querySelectorAll('.lgB').forEach(b=>b.onclick=()=>{setLang(b.dataset.l);o.classList.add('hidden');});o.classList.remove('hidden');}
 /* kiitoslista: ensimmäiset testaajat */
 var CREDITS=['Mikko Naakka'];
+Object.assign(TRD,{'🎁 Testaajan bonus!':['🎁 Tester bonus!','🎁 Testarbonus!','🎁 Testerbonus!','🎁 Bonus de testeur !','🎁 ¡Bono de probador!'],'Bonus on jo otettu 🙂':['Bonus already claimed 🙂','Bonusen är redan tagen 🙂','Bonus bereits abgeholt 🙂','Bonus déjà récupéré 🙂','Bonus ya reclamado 🙂']});
+let tbTaps=[];
+function testerBonus(){if(SAVE.tBonus){toast('Bonus on jo otettu 🙂',2200);return;}SAVE.tBonus=1;SAVE.pts+=50000;SAVE.mg=Math.min(5,(SAVE.mg||0)+2);SAVE.rkt=Math.min(3,(SAVE.rkt||0)+2);SAVE.simo=Math.min(4,(SAVE.simo||0)+1);saveSave();refreshShopBtn();try{initAudio();snd.buy();}catch(e){}
+  toast('🎁 Testaajan bonus!<br><small>+50 000 p · 🔫 +2 · 🚀 +2 · 🤫 +1</small>',4200);}
 function showCredits(){toast('🏆 '+'Ensimmäiset testaajat'+'<br><small>'+(CREDITS.length?CREDITS.join(', '):'Tähän tulevat pelin ensimmäisten testaajien nimet. Kiitos!')+'<br><br>Peli: Tommi Tampio<br>Ihmishahmot: Quaternius (CC0) · Pinnat: ambientCG (CC0)</small>',5000);}
 (function(){
   const sr=$('bNew')&&$('bNew').closest('.setrow');
   if(sr){const r=document.createElement('div');r.className='setrow';r.innerHTML='<span>🌐 Kieli</span><button id="tLang" class="tog on" style="min-width:130px">Suomi</button>';sr.parentNode.insertBefore(r,sr);
     const r2=document.createElement('div');r2.className='setrow';r2.innerHTML='<span>🏆 Kiitokset</span><button id="bCred" class="tog">Näytä</button>';sr.parentNode.insertBefore(r2,sr);}
   bindBtn('tLang',langPick);bindBtn('bCred',showCredits);
+  $('bCred').addEventListener('pointerdown',()=>{const n=Date.now();tbTaps=tbTaps.filter(x=>n-x<1200);tbTaps.push(n);if(tbTaps.length>=7){tbTaps=[];setTimeout(testerBonus,60);}});
   const lg=document.querySelector('#menu .logo');if(lg){const f=document.createElement('button');f.id='bFlag';f.className='alt';f.style.cssText='position:absolute;right:-64px;top:4px;margin:0;padding:6px 9px;font-size:22px;border-radius:12px';lg.appendChild(f);bindBtn('bFlag',langPick);}
   langUI();trStart();})();
 
