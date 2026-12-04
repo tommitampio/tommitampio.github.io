@@ -3715,7 +3715,7 @@ function langPick(){let o=$('langOv');if(!o){o=document.createElement('div');o.i
   o.innerHTML='<h1 style="font-size:24px">🌐</h1>'+LANGS.map(([k,n])=>'<button class="lgB'+(k===LANG?' on':'')+'" data-l="'+k+'">'+n+'</button>').join('');
   o.querySelectorAll('.lgB').forEach(b=>b.onclick=()=>{setLang(b.dataset.l);o.classList.add('hidden');});o.classList.remove('hidden');}
 /* kiitoslista: ensimmäiset testaajat */
-var CREDITS=['Mikko Naakka'];
+var CREDITS=['🥇 Mikko Naakka','🥇 Marko Pekkarinen','🥉 Kai'];
 Object.assign(TRD,{'🎁 Testaajan bonus!':['🎁 Tester bonus!','🎁 Testarbonus!','🎁 Testerbonus!','🎁 Bonus de testeur !','🎁 ¡Bono de probador!'],'Bonus on jo otettu 🙂':['Bonus already claimed 🙂','Bonusen är redan tagen 🙂','Bonus bereits abgeholt 🙂','Bonus déjà récupéré 🙂','Bonus ya reclamado 🙂']});
 let tbTaps=[];
 function testerBonus(){if(SAVE.tBonus){toast('Bonus on jo otettu 🙂',2200);return;}SAVE.tBonus=1;SAVE.pts+=50000;SAVE.mg=Math.min(5,(SAVE.mg||0)+2);SAVE.rkt=Math.min(3,(SAVE.rkt||0)+2);SAVE.simo=Math.min(4,(SAVE.simo||0)+1);saveSave();refreshShopBtn();try{initAudio();snd.buy();}catch(e){}
