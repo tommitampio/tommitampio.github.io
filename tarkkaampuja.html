@@ -352,6 +352,13 @@ body.bc #hud,body.bc .btn,body.bc #zoomBar,body.bc #btnReload,body.bc #hint,body
   <div class="setrow"><span>🔊 Äänitehosteet</span><button id="tSfx" class="tog">Päällä</button></div>
   <div class="setrow"><span>📳 Värinä</span><button id="tVib" class="tog">Päällä</button></div>
   <div class="setrow"><span>🎓 Opastus</span><button id="bTut" class="tog">Näytä</button></div>
+  <div class="setrow"><span>📲 Siirrä peli toiselle laitteelle</span><button id="bXfer" class="tog">Avaa</button></div>
+  <div id="xferBox" class="howto" style="display:none;margin-top:0">
+    <div>1) Vanhalla laitteella: paina <b>Hae koodi</b> ja kopioi koodi (lähetä se itsellesi esim. sähköpostilla). 2) Uudella laitteella: liitä koodi tähän ja paina <b>Tuo koodi</b>.</div>
+    <textarea id="xferTxt" rows="4" spellcheck="false" style="width:100%;margin-top:6px;font-size:12px;background:#0b0f16;color:#dfe6f0;border:1px solid #39465a;border-radius:8px;padding:6px;box-sizing:border-box"></textarea>
+    <div style="margin-top:6px"><button id="xferGet" class="alt">Hae koodi</button> <button id="xferPut" class="alt">Tuo koodi</button></div>
+    <div id="xferMsg" style="margin-top:4px;color:#ffd84a"></div>
+  </div>
   <div class="setrow"><span>🆕 Uusi peli</span><button id="bNew" class="tog" style="background:linear-gradient(#e04a3a,#a02010)">Aloita</button></div>
   <div id="newInfo" class="howto" style="margin-top:0">Aloittaa koko pelin alusta: pisteet, aseet, omaisuus ja tähdet nollautuvat. Tallennuspaikat ja asetukset säilyvät, joten voit tallentaa nykyisen pelin ensin.</div>
   <div id="godInfo" class="howto" style="margin-top:2px;color:#ffd84a"></div>
@@ -439,10 +446,10 @@ function loadThree(cb){
 let ac=null;const AU={};
 const SET={music:true,sfx:true,gfx:'high'};try{Object.assign(SET,JSON.parse(localStorage.getItem('ta_set')||'{}'));}catch(e){}
 const SAVE={pts:0,up:{},goldOn:false,semi:0,wpn:'bolt',mg:0,heavy:0,sup:0,supOn:true,therm:0,rkt:0,god:false,p2:0,done:{},own:{}};try{const s=JSON.parse(localStorage.getItem('ta_save')||'{}');Object.assign(SAVE,s);SAVE.up=Object.assign({},s.up||{});SAVE.done=Object.assign({},s.done||{});SAVE.own=Object.assign({},s.own||{});SAVE.mig0=!s.done&&!!s.up;}catch(e){}
-function saveSave(){try{localStorage.setItem('ta_save',JSON.stringify(SAVE));}catch(e){}}
+function saveSave(){if(window.XFER)return;try{localStorage.setItem('ta_save',JSON.stringify(SAVE));}catch(e){}}
 const RELT=[1.8,1.5,1.2,0.9],CYCT=[0.75,0.65,0.55,0.45],STAB=[1,0.7,0.45,0.25],ARM=[1,0.8,0.65,0.5];
 const lvl=k=>SAVE.up[k]||0,isSemi=()=>!!SAVE.semi&&SAVE.wpn==='semi',maxZ=()=>8+2*lvl('zoom'),magSize=()=>(isSemi()?10:5)+lvl('mag'),relT=()=>RELT[lvl('rel')]*(isSemi()?1.15:isHeavy()?1.2:1),cycT=()=>isSemi()?0.22:CYCT[lvl('rel')]*(isHeavy()?1.25:1),stabK=()=>STAB[lvl('stab')]*(isSemi()?1.15:1)*(M&&M.mg>0?1.3:1),armK=()=>ARM[lvl('armor')];
-function saveSet(){try{localStorage.setItem('ta_set',JSON.stringify(SET));}catch(e){}}
+function saveSet(){if(window.XFER)return;try{localStorage.setItem('ta_set',JSON.stringify(SET));}catch(e){}}
 function initAudio(){try{if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();aInit();}if(ac.state==='suspended')ac.resume();}catch(e){}}
 function aInit(){
   const sr=ac.sampleRate;
@@ -2444,7 +2451,7 @@ renderCards();refreshShopBtn();
 let SLOTS=[];try{SLOTS=JSON.parse(localStorage.getItem('ta_slots')||'[]');}catch(e){SLOTS=[];}
 while(SLOTS.length<5)SLOTS.push(null);
 let slotArm=null,slotArmTO=0;
-function saveSlots(){try{localStorage.setItem('ta_slots',JSON.stringify(SLOTS));}catch(e){}}
+function saveSlots(){if(window.XFER)return;try{localStorage.setItem('ta_slots',JSON.stringify(SLOTS));}catch(e){}}
 function slotInfo(d){const s=d.save,done=Object.keys(s.done||{}).filter(k=>k!=='train'&&s.done[k]>0).length,st=Object.values(s.done||{}).reduce((a,b)=>a+b,0),own=Object.keys(s.own||{}).length;
   const dt=new Date(d.t),pv=n=>String(n).padStart(2,'0');
   return '<b>'+pv(dt.getDate())+'.'+pv(dt.getMonth()+1)+'.'+dt.getFullYear()+' klo '+pv(dt.getHours())+'.'+pv(dt.getMinutes())+'</b><span>💰 '+fmt(s.pts||0)+' p · Tehtäviä '+done+'/8 · ★ '+st+' · 🏝️ '+own+'/'+OWN2.length+(s.god?' · ⚡':'')+(d.mis!=null?' · Viimeksi: '+MISSIONS[d.mis].name:'')+'</span>';}
@@ -4103,6 +4110,21 @@ function simoBar(){const B=$('bzBody');if(!B||$('bzSimo'))return;
 {const o1=bizSlots,o2=bizRoul,o3=bizBJ,o4=bizRange;bizSlots=function(){o1();simoBar();};bizRoul=function(){o2();simoBar();};bizBJ=function(){o3();simoBar();};bizRange=function(){o4();simoBar();};}
 {const o=bizList;bizList=function(){BZ.simo=false;BZ.simoR=null;o.apply(this,arguments);};}
 window.__save=SAVE;window.__music={get vol(){return bgmVol},get paused(){return bgm.paused},get on(){return bgmOn},SET};
+
+/* Pelin siirto laitteelta toiselle: koodi sisältää tallennuksen, tallennuspaikat ja asetukset */
+(function(){const K=['ta_save','ta_slots','ta_set'];const g=id=>document.getElementById(id);
+  const enc=o=>'TA1:'+btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+  const dec=t=>{t=(t||'').replace(/\s+/g,'');if(t.slice(0,4)!=='TA1:')throw 0;return JSON.parse(decodeURIComponent(escape(atob(t.slice(4)))));};
+  g('bXfer').addEventListener('click',()=>{const b=g('xferBox');b.style.display=b.style.display==='none'?'block':'none';});
+  g('xferGet').addEventListener('click',()=>{const o={};K.forEach(k=>{try{const v=localStorage.getItem(k);if(v!==null)o[k]=v;}catch(e){}});
+    const c=enc(o),t=g('xferTxt');t.value=c;t.focus();t.select();let ok=false;try{ok=document.execCommand('copy');}catch(e){}
+    if(!ok&&navigator.clipboard)navigator.clipboard.writeText(c).then(()=>{g('xferMsg').textContent='Koodi kopioitu.';}).catch(()=>{});
+    g('xferMsg').textContent=ok?'Koodi kopioitu. Liitä se uudella laitteella.':'Valitse koodi ja kopioi se.';});
+  g('xferPut').addEventListener('click',()=>{let o;try{o=dec(g('xferTxt').value);}catch(e){g('xferMsg').textContent='Koodi ei kelpaa. Kopioi koko koodi alusta loppuun.';return;}
+    if(!confirm('Tämä korvaa tämän laitteen pelin (pisteet, aseet, tallennukset). Jatketaanko?'))return;
+    try{window.XFER=true;K.forEach(k=>{if(typeof o[k]==='string'){JSON.parse(o[k]);localStorage.setItem(k,o[k]);}});}catch(e){g('xferMsg').textContent='Koodi on vioittunut.';return;}
+    g('xferMsg').textContent='Peli tuotu. Ladataan uudelleen…';setTimeout(()=>location.reload(),600);});
+})();
 loadThree(initThree);
 })();
 </script>
