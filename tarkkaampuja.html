@@ -2655,6 +2655,46 @@ function checkDaily(force){const D=dState(),td=today();if(D.last===td){if(force)
 bindBtn('dSpin',spinDaily);bindBtn('dClose',()=>{if(dBusy)return;$('daily').classList.add('hidden');});bindBtn('bDaily',()=>checkDaily(true));
 setTimeout(()=>{try{checkDaily(false);}catch(e){console.warn(e);}},700);
 
+/* ======================= Laatikot: tikittävät palkintolaatikot heti pelin alusta =======================
+   Kolme laatikkoa (3 h, 6 h, 24 h). Valmis laatikko odottaa noutoa, eikä uusi käynnisty ennen sitä. */
+const CRATE=[{k:'a',ic:'📦',n:'Pikkulaatikko',h:3,p:400},{k:'b',ic:'🧰',n:'Laatikko',h:6,p:1000},{k:'c',ic:'🎁',n:'Arkku',h:24,p:3500}];
+Object.assign(TRD,{
+ 'Pikkulaatikko':['Small Crate','Liten låda','Kleine Kiste','Petite caisse','Caja pequeña'],
+ 'Laatikko':['Crate','Låda','Kiste','Caisse','Caja'],
+ 'Arkku':['Chest','Kista','Truhe','Coffre','Cofre'],
+ 'Laatikot':['Crates','Lådor','Kisten','Caisses','Cajas'],
+ 'Valmis – nouda!':['Ready – collect!','Klar – hämta!','Fertig – abholen!','Prêt – récupère !','¡Listo – cógelo!'],
+ 'Valmis laatikko odottaa. Uusi ei käynnisty ennen noutoa!':['A crate is waiting. The next one won\'t start until you collect it!','En låda väntar. Nästa startar inte förrän du hämtar den!','Eine Kiste wartet. Die nächste startet erst, wenn du sie abholst!','Une caisse attend. La suivante ne démarre qu\'après que tu l\'as récupérée !','Hay una caja esperando. ¡La siguiente no empieza hasta que la recojas!'],
+ '📦 Laatikko valmis – nouda palkinto!':['📦 A crate is ready – collect your reward!','📦 En låda är klar – hämta din belöning!','📦 Eine Kiste ist fertig – hol dir die Belohnung!','📦 Une caisse est prête – récupère ta récompense !','📦 ¡Una caja está lista – recoge tu premio!']});
+function crState(){const now=Date.now();let ch=false;if(!SAVE.crates){SAVE.crates={};ch=true;}
+  for(const c of CRATE){const s=SAVE.crates[c.k],dur=c.h*3600000;
+    if(!s){SAVE.crates[c.k]={t:now+(c.k==='a'?300000:dur)};ch=true;}   // ensimmäinen pikkulaatikko valmistuu jo viidessä minuutissa
+    else if(s.t-now>dur){s.t=now+dur;ch=true;}}                          // suoja kellon taaksepäin kääntämistä vastaan
+  if(ch)saveSave();return SAVE.crates;}
+function crMin(ms){const m=Math.max(1,Math.ceil(ms/60000)),h=Math.floor(m/60);return h?h+' h '+(m%60)+' min':m+' min';}
+function crBuild(){let box=$('crates');if(box)return box;box=document.createElement('div');box.id='crates';
+  box.innerHTML='<div class="crH">Laatikot</div><div class="crRow">'+CRATE.map(c=>'<div class="cr" data-k="'+c.k+'"><span class="ci">'+c.ic+'</span><b>'+c.n+'</b><i class="cb"><u></u></i><small class="ct"></small></div>').join('')+'</div><div class="crN"></div>';
+  $('cards').parentNode.insertBefore(box,$('cards'));
+  box.addEventListener('click',e=>{const el=e.target.closest('.cr');if(el)crCollect(el.dataset.k);});
+  const st=document.createElement('style');st.textContent='#crates{width:min(420px,92vw);margin-top:14px}#crates .crH{font-size:12px;letter-spacing:1.4px;text-transform:uppercase;opacity:.7;margin-bottom:6px}'
+   +'#crates .crRow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#crates .cr{background:linear-gradient(rgba(255,255,255,.1),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:9px 4px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;-webkit-tap-highlight-color:transparent}'
+   +'#crates .ci{font-size:26px;line-height:1}#crates b{font-size:12px}#crates .cb{display:block;width:80%;height:5px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}#crates .cb u{display:block;height:100%;background:#ffb04a;width:0}'
+   +'#crates .ct{font-size:12px;opacity:.85}#crates .cr.rdy{border-color:#ffd84a;background:linear-gradient(#6a5410,#3a2d08);animation:crPulse 1.6s ease-in-out infinite}#crates .cr.rdy .ct{color:#ffd84a;font-weight:800;opacity:1}#crates .cr.rdy .cb u{background:#ffd84a}'
+   +'#crates .crN{font-size:12px;color:#ffd84a;margin-top:6px;min-height:15px}@keyframes crPulse{0%,100%{box-shadow:0 0 0 rgba(255,216,74,0)}50%{box-shadow:0 0 14px rgba(255,216,74,.65)}}';
+  document.head.appendChild(st);return box;}
+var crRdy=0;
+function crRender(){const box=crBuild(),S=crState(),now=Date.now();let rd=0;
+  for(const c of CRATE){const el=box.querySelector('.cr[data-k="'+c.k+'"]'),left=S[c.k].t-now,dur=c.h*3600000,ready=left<=0;if(ready)rd++;
+    el.classList.toggle('rdy',ready);el.querySelector('u').style.width=(ready?100:Math.max(2,(1-left/dur)*100))+'%';
+    const t=ready?'Valmis – nouda!':crMin(left),ct=el.querySelector('.ct');if(ct.dataset.v!==t){ct.dataset.v=t;ct.textContent=t;}}
+  const n=box.querySelector('.crN'),msg=rd?'Valmis laatikko odottaa. Uusi ei käynnisty ennen noutoa!':'';if(n.dataset.v!==msg){n.dataset.v=msg;n.textContent=msg;}
+  crRdy=rd;}
+function crCollect(k){const c=CRATE.find(x=>x.k===k),S=crState();if(!c||S[k].t>Date.now())return;initAudio();
+  SAVE.pts+=c.p;S[k].t=Date.now()+c.h*3600000;saveSave();refreshShopBtn();snd.buy();toast(c.ic+' '+trS(c.n)+' +'+fmt(c.p)+' p',1800);crRender();}
+setInterval(()=>{try{if(!$('menu').classList.contains('hidden'))crRender();}catch(e){}},1000);
+setTimeout(()=>{try{crRender();if(crRdy&&!$('menu').classList.contains('hidden'))toast('📦 Laatikko valmis – nouda palkinto!',2600);}catch(e){console.warn(e);}},2400);
+document.addEventListener('visibilitychange',()=>{try{if(!document.hidden){crRender();if(crRdy&&!$('menu').classList.contains('hidden'))toast('📦 Laatikko valmis – nouda palkinto!',2600);}}catch(e){}});
+
 /* ======================= 3D-esittelyhuone: omaisuus kuin nettikaupan tuotekuva ======================= */
 const SPEC={bike:'Alumiinirunko · 21 vaihdetta · nahkasatula',scooter:'Kantama 40 km · 25 km/h · LED-valo',kayak:'Pituus 4,2 m · lasikuitu · kevyt mela',
   guitar:'Kuusikansi · 6 terässielua · kova kotelo',stereo:'CD-soitin · 2 × 40 W · kantokahva',telescope:'Suurennus 200× · alumiinijalusta',cabin:'Punamulta ja valkoiset nurkat · puusauna · terassi',
@@ -3385,7 +3425,7 @@ function refreshShopBtn(){const b=$('bShop');if(b)b.innerHTML='<em>🔧</em>Asep
 let newArm=0;
 bindBtn('bNew',()=>{const b=$('bNew');
   if(Date.now()-newArm>3500){newArm=Date.now();b.textContent='Varmasti?';toast('Napauta uudelleen, niin peli alkaa alusta',2600);setTimeout(()=>{if(Date.now()-newArm>=3400)b.textContent='Aloita';},3500);return;}
-  const keep={daily:SAVE.daily,mig0:1};
+  const keep={daily:SAVE.daily,crates:SAVE.crates,mig0:1};
   try{localStorage.setItem('ta_save',JSON.stringify(keep));}catch(e){}
   for(const k of Object.keys(SAVE))delete SAVE[k];
   Object.assign(SAVE,{pts:0,up:{},goldOn:false,semi:0,wpn:'bolt',mg:0,heavy:0,sup:0,supOn:true,therm:0,rkt:0,god:false,p2:0,done:{},own:{}},keep);saveSave();
