@@ -1842,7 +1842,7 @@ function endMission0(win,reason){
   let stars=win?1:0;if(win&&acc>=50)stars++;if(win&&M.health>=50)stars++;
   if(win){const was=p2Open(),was3=p3Open();SAVE.done[M.def.id]=Math.max(SAVE.done[M.def.id]||0,stars);if(!was&&p2Open()){SAVE.p2=1;M.unlocked=true;}if(!was3&&p3Open()){SAVE.p3=1;M.unlocked='3';}saveSave();renderCards();}
   if(win)M.lifeK=lifePick();
-  M.stars3=win&&stars===3;try{if(!TR)dailyProg(win);}catch(e){console.warn(e);}
+  M.stars3=win&&stars===3;try{if(!TR)dailyProg(win);}catch(e){console.warn(e);}try{M.chest=(win&&!TR)?chDrop(stars):null;}catch(e){M.chest=null;}
   setTimeout(()=>{
     $('hud').classList.add('hidden');
     const t=$('resTitle');t.innerHTML=win?'Tehtävä<br>suoritettu':'Tehtävä<br>epäonnistui';t.classList.toggle('fail',!win);
@@ -1851,7 +1851,7 @@ function endMission0(win,reason){
     const row=(a,b)=>'<div><span>'+a+'</span><b>'+b+'</b></div>';
     $('resStats').innerHTML=(reason?'<div style="color:#ff8a7a;font-weight:700;justify-content:center">'+reason+'</div>':'')+(!win&&failTip(reason)?'<div class="ftip">💡 '+failTip(reason)+'</div>':'')+(M.unlocked?'<div style="color:#7dff9a;font-weight:800;justify-content:center">🔓 OSA '+(M.unlocked==='3'?'3':'2')+' AUKESI!</div>':'')+
       (TR?row('Osuttuja tauluja',M.kills):row('Kaadetut',M.kills+' / '+M.total))+row('Pääosumat',M.heads)+row('Tarkkuus',acc+' %')+
-      row('Aika',Math.floor(M.time/60)+':'+String(Math.floor(M.time%60)).padStart(2,'0'))+(win&&!TR?row('Terveysbonus','+'+hb):'')+(M.trb?row('Koulutusbonus','+'+M.trb):'')+(gb?row(M.guard.parade?'Presidentti pelastettu':'Puhuja pelastettu','+'+gb):'')+(pb?row(M.p3?'Osa 3 -bonus':'Osa 2 -bonus','+'+pb):'')+(M.civHits?row('Sivullisiin osuttu',M.civHits):'')+row('Tililläsi nyt','💰 '+fmt(SAVE.pts)+' p')+nxRow();
+      row('Aika',Math.floor(M.time/60)+':'+String(Math.floor(M.time%60)).padStart(2,'0'))+(win&&!TR?row('Terveysbonus','+'+hb):'')+(M.trb?row('Koulutusbonus','+'+M.trb):'')+(gb?row(M.guard.parade?'Presidentti pelastettu':'Puhuja pelastettu','+'+gb):'')+(pb?row(M.p3?'Osa 3 -bonus':'Osa 2 -bonus','+'+pb):'')+(M.civHits?row('Sivullisiin osuttu',M.civHits):'')+(M.chest?row('🎁 Uusi laatikko',M.chest):'')+row('Tililläsi nyt','💰 '+fmt(SAVE.pts)+' p')+nxRow();
     $('resTotV').textContent=fmt(M.score)+' p';
     $('bNext').classList.toggle('hidden',!(win&&(M.def.id==='train'||(M.i<MISSIONS.length-1&&partOpen(MISSIONS[M.i+1].part||1)))));
     $('result').classList.remove('hidden');
@@ -2655,45 +2655,67 @@ function checkDaily(force){const D=dState(),td=today();if(D.last===td){if(force)
 bindBtn('dSpin',spinDaily);bindBtn('dClose',()=>{if(dBusy)return;$('daily').classList.add('hidden');});bindBtn('bDaily',()=>checkDaily(true));
 setTimeout(()=>{try{checkDaily(false);}catch(e){console.warn(e);}},700);
 
-/* ======================= Laatikot: tikittävät palkintolaatikot heti pelin alusta =======================
-   Kolme laatikkoa (3 h, 6 h, 24 h). Valmis laatikko odottaa noutoa, eikä uusi käynnisty ennen sitä. */
-const CRATE=[{k:'a',ic:'📦',n:'Pikkulaatikko',h:3,p:400},{k:'b',ic:'🧰',n:'Laatikko',h:6,p:1000},{k:'c',ic:'🎁',n:'Arkku',h:24,p:3500}];
+/* ======================= Laatikot (Stick War -tyyliin): voitosta arvotaan laatikko, joka avautuu ajastimella =======================
+   4 paikkaa. Laatikon ajastin käy heti. Valmis laatikko avataan napauttamalla ja siitä arvotaan palkinto.
+   Kun kaikki paikat ovat täynnä, uusia laatikoita ei tule. */
+const CHBOX=[{k:'w',ic:'📦',n:'Puulaatikko',m:30,p:300},{k:'s',ic:'🧰',n:'Hopealaatikko',m:180,p:900},{k:'g',ic:'🎁',n:'Kultalaatikko',m:480,p:2200},{k:'d',ic:'💎',n:'Timanttiarkku',m:1440,p:6000}];
+const CHSLOTS=4;
 Object.assign(TRD,{
- 'Pikkulaatikko':['Small Crate','Liten låda','Kleine Kiste','Petite caisse','Caja pequeña'],
- 'Laatikko':['Crate','Låda','Kiste','Caisse','Caja'],
- 'Arkku':['Chest','Kista','Truhe','Coffre','Cofre'],
+ 'Puulaatikko':['Wooden Crate','Trälåda','Holzkiste','Caisse en bois','Caja de madera'],
+ 'Hopealaatikko':['Silver Crate','Silverlåda','Silberkiste','Caisse d\'argent','Caja de plata'],
+ 'Kultalaatikko':['Gold Crate','Guldlåda','Goldkiste','Caisse en or','Caja de oro'],
+ 'Timanttiarkku':['Diamond Chest','Diamantkista','Diamanttruhe','Coffre en diamant','Cofre de diamante'],
  'Laatikot':['Crates','Lådor','Kisten','Caisses','Cajas'],
- 'Valmis – nouda!':['Ready – collect!','Klar – hämta!','Fertig – abholen!','Prêt – récupère !','¡Listo – cógelo!'],
- 'Valmis laatikko odottaa. Uusi ei käynnisty ennen noutoa!':['A crate is waiting. The next one won\'t start until you collect it!','En låda väntar. Nästa startar inte förrän du hämtar den!','Eine Kiste wartet. Die nächste startet erst, wenn du sie abholst!','Une caisse attend. La suivante ne démarre qu\'après que tu l\'as récupérée !','Hay una caja esperando. ¡La siguiente no empieza hasta que la recojas!'],
- '📦 Laatikko valmis – nouda palkinto!':['📦 A crate is ready – collect your reward!','📦 En låda är klar – hämta din belöning!','📦 Eine Kiste ist fertig – hol dir die Belohnung!','📦 Une caisse est prête – récupère ta récompense !','📦 ¡Una caja está lista – recoge tu premio!']});
-function crState(){const now=Date.now();let ch=false;if(!SAVE.crates){SAVE.crates={};ch=true;}
-  for(const c of CRATE){const s=SAVE.crates[c.k],dur=c.h*3600000;
-    if(!s){SAVE.crates[c.k]={t:now+(c.k==='a'?300000:dur)};ch=true;}   // ensimmäinen pikkulaatikko valmistuu jo viidessä minuutissa
-    else if(s.t-now>dur){s.t=now+dur;ch=true;}}                          // suoja kellon taaksepäin kääntämistä vastaan
-  if(ch)saveSave();return SAVE.crates;}
-function crMin(ms){const m=Math.max(1,Math.ceil(ms/60000)),h=Math.floor(m/60);return h?h+' h '+(m%60)+' min':m+' min';}
-function crBuild(){let box=$('crates');if(box)return box;box=document.createElement('div');box.id='crates';
-  box.innerHTML='<div class="crH">Laatikot</div><div class="crRow">'+CRATE.map(c=>'<div class="cr" data-k="'+c.k+'"><span class="ci">'+c.ic+'</span><b>'+c.n+'</b><i class="cb"><u></u></i><small class="ct"></small></div>').join('')+'</div><div class="crN"></div>';
+ 'Avaa!':['Open!','Öppna!','Öffnen!','Ouvre !','¡Abre!'],
+ 'Tyhjä':['Empty','Tom','Leer','Vide','Vacío'],
+ 'Voita tehtävä':['Win a mission','Vinn ett uppdrag','Gewinne einen Einsatz','Gagne une mission','Gana una misión'],
+ 'Valmis laatikko odottaa avaamista!':['A crate is ready to open!','En låda väntar på att öppnas!','Eine Kiste wartet darauf, geöffnet zu werden!','Une caisse attend d\'être ouverte !','¡Hay una caja lista para abrir!'],
+ 'Kaikki paikat ovat täynnä: uusia laatikoita ei tule, ennen kuin avaat jonkin.':['All slots are full: no new crates until you open one.','Alla platser är fulla: inga nya lådor förrän du öppnar en.','Alle Plätze sind voll: keine neuen Kisten, bis du eine öffnest.','Toutes les places sont pleines : pas de nouvelle caisse tant que tu n\'en ouvres pas une.','Todos los huecos están llenos: no llegarán cajas nuevas hasta que abras una.'],
+ 'Uusi laatikko':['New crate','Ny låda','Neue Kiste','Nouvelle caisse','Caja nueva'],
+ 'Paikat täynnä':['Slots full','Platserna fulla','Plätze voll','Places pleines','Huecos llenos'],
+ 'Napauta uudelleen: avaa heti #p':['Tap again: open now for #p','Tryck igen: öppna nu för #p','Nochmal tippen: jetzt öffnen für #P','Touche encore : ouvrir maintenant pour #p','Toca otra vez: abrir ya por #p'],
+ 'Pisteet eivät riitä':['Not enough points','Inte tillräckligt med poäng','Nicht genug Punkte','Pas assez de points','No hay puntos suficientes'],
+ '📦 Laatikko valmis – avaa palkinto!':['📦 A crate is ready – open your reward!','📦 En låda är klar – öppna din belöning!','📦 Eine Kiste ist fertig – öffne deine Belohnung!','📦 Une caisse est prête – ouvre ta récompense !','📦 ¡Una caja está lista – abre tu premio!']});
+function chState(){const now=Date.now();let ch=false;
+  if(!SAVE.chests||!Array.isArray(SAVE.chests)){SAVE.chests=[{k:'w',t:now+5*60000},{k:'g',t:now+480*60000},null,null];ch=true;}   // alussa kaksi laatikkoa tikittämässä
+  while(SAVE.chests.length<CHSLOTS){SAVE.chests.push(null);ch=true;}
+  for(const s of SAVE.chests){if(!s)continue;const d=CHBOX.find(c=>c.k===s.k);if(!d){s.k='w';ch=true;}const dur=(d||CHBOX[0]).m*60000;if(s.t-now>dur){s.t=now+dur;ch=true;}}   // suoja kellon taaksepäin kääntämistä vastaan
+  if(ch)saveSave();return SAVE.chests;}
+function chDrop(stars){const S=chState(),i=S.findIndex(x=>!x);if(i<0)return 'Paikat täynnä';
+  const w=stars>=3?[35,35,20,10]:[50,30,15,5];let r=Math.random()*100,k=0;for(;k<3;k++){if(r<w[k])break;r-=w[k];}
+  const d=CHBOX[k];S[i]={k:d.k,t:Date.now()+d.m*60000};saveSave();return d.n;}
+function chMin(ms){const m=Math.max(1,Math.ceil(ms/60000)),h=Math.floor(m/60);return h?h+' h '+(m%60)+' min':m+' min';}
+function chBuild(){let box=$('chests');if(box)return box;box=document.createElement('div');box.id='chests';
+  let h='';for(let i=0;i<CHSLOTS;i++)h+='<div class="ch" data-i="'+i+'"><span class="ci"></span><b></b><i class="cb"><u></u></i><small class="ct"></small></div>';
+  box.innerHTML='<div class="chH">Laatikot</div><div class="chRow">'+h+'</div><div class="chN"></div>';
   $('cards').parentNode.insertBefore(box,$('cards'));
-  box.addEventListener('click',e=>{const el=e.target.closest('.cr');if(el)crCollect(el.dataset.k);});
-  const st=document.createElement('style');st.textContent='#crates{width:min(420px,92vw);margin-top:14px}#crates .crH{font-size:12px;letter-spacing:1.4px;text-transform:uppercase;opacity:.7;margin-bottom:6px}'
-   +'#crates .crRow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#crates .cr{background:linear-gradient(rgba(255,255,255,.1),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:9px 4px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;-webkit-tap-highlight-color:transparent}'
-   +'#crates .ci{font-size:26px;line-height:1}#crates b{font-size:12px}#crates .cb{display:block;width:80%;height:5px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}#crates .cb u{display:block;height:100%;background:#ffb04a;width:0}'
-   +'#crates .ct{font-size:12px;opacity:.85}#crates .cr.rdy{border-color:#ffd84a;background:linear-gradient(#6a5410,#3a2d08);animation:crPulse 1.6s ease-in-out infinite}#crates .cr.rdy .ct{color:#ffd84a;font-weight:800;opacity:1}#crates .cr.rdy .cb u{background:#ffd84a}'
-   +'#crates .crN{font-size:12px;color:#ffd84a;margin-top:6px;min-height:15px}@keyframes crPulse{0%,100%{box-shadow:0 0 0 rgba(255,216,74,0)}50%{box-shadow:0 0 14px rgba(255,216,74,.65)}}';
+  box.addEventListener('click',e=>{const el=e.target.closest('.ch');if(el)chTap(+el.dataset.i);});
+  const st=document.createElement('style');st.textContent='#chests{width:min(420px,92vw);margin-top:14px}#chests .chH{font-size:12px;letter-spacing:1.4px;text-transform:uppercase;opacity:.7;margin-bottom:6px}'
+   +'#chests .chRow{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#chests .ch{background:linear-gradient(rgba(255,255,255,.1),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:8px 2px 7px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;min-width:0;-webkit-tap-highlight-color:transparent}'
+   +'#chests .ci{font-size:24px;line-height:1}#chests .ch b{font-size:10.5px;max-width:96%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#chests .cb{display:block;width:80%;height:5px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}#chests .cb u{display:block;height:100%;background:#ffb04a;width:0}'
+   +'#chests .ct{font-size:11px;opacity:.85}#chests .ch.emp{background:none;border:1px dashed rgba(255,255,255,.2);cursor:default}#chests .ch.emp .ci{opacity:.25}#chests .ch.emp .cb{visibility:hidden}#chests .ch.emp b,#chests .ch.emp .ct{opacity:.5}'
+   +'#chests .ch.rdy{border-color:#ffd84a;background:linear-gradient(#6a5410,#3a2d08);animation:chPulse 1.6s ease-in-out infinite}#chests .ch.rdy .ct{color:#ffd84a;font-weight:800;opacity:1}#chests .ch.rdy .cb u{background:#ffd84a}'
+   +'#chests .chN{font-size:12px;color:#ffd84a;margin-top:6px;min-height:15px}@keyframes chPulse{0%,100%{box-shadow:0 0 0 rgba(255,216,74,0)}50%{box-shadow:0 0 14px rgba(255,216,74,.65)}}';
   document.head.appendChild(st);return box;}
-var crRdy=0;
-function crRender(){const box=crBuild(),S=crState(),now=Date.now();let rd=0;
-  for(const c of CRATE){const el=box.querySelector('.cr[data-k="'+c.k+'"]'),left=S[c.k].t-now,dur=c.h*3600000,ready=left<=0;if(ready)rd++;
-    el.classList.toggle('rdy',ready);el.querySelector('u').style.width=(ready?100:Math.max(2,(1-left/dur)*100))+'%';
-    const t=ready?'Valmis – nouda!':crMin(left),ct=el.querySelector('.ct');if(ct.dataset.v!==t){ct.dataset.v=t;ct.textContent=t;}}
-  const n=box.querySelector('.crN'),msg=rd?'Valmis laatikko odottaa. Uusi ei käynnisty ennen noutoa!':'';if(n.dataset.v!==msg){n.dataset.v=msg;n.textContent=msg;}
-  crRdy=rd;}
-function crCollect(k){const c=CRATE.find(x=>x.k===k),S=crState();if(!c||S[k].t>Date.now())return;initAudio();
-  SAVE.pts+=c.p;S[k].t=Date.now()+c.h*3600000;saveSave();refreshShopBtn();snd.buy();toast(c.ic+' '+trS(c.n)+' +'+fmt(c.p)+' p',1800);crRender();}
-setInterval(()=>{try{if(!$('menu').classList.contains('hidden'))crRender();}catch(e){}},1000);
-setTimeout(()=>{try{crRender();if(crRdy&&!$('menu').classList.contains('hidden'))toast('📦 Laatikko valmis – nouda palkinto!',2600);}catch(e){console.warn(e);}},2400);
-document.addEventListener('visibilitychange',()=>{try{if(!document.hidden){crRender();if(crRdy&&!$('menu').classList.contains('hidden'))toast('📦 Laatikko valmis – nouda palkinto!',2600);}}catch(e){}});
+var chRdy=0,chFree=0,chArm=-1,chArmT=0;
+function chSet(el,sel,v,prop){const n=el.querySelector(sel);if(n.dataset.v!==v){n.dataset.v=v;n[prop||'textContent']=v;}}
+function chRender(){const box=chBuild(),S=chState(),now=Date.now();let rd=0,fr=0;
+  S.forEach((s,i)=>{const el=box.querySelector('.ch[data-i="'+i+'"]');
+    if(!s){fr++;el.classList.add('emp');el.classList.remove('rdy');chSet(el,'.ci','📦');chSet(el,'b','Tyhjä');chSet(el,'.ct','Voita tehtävä');el.querySelector('u').style.width='0';return;}
+    const d=CHBOX.find(c=>c.k===s.k),left=s.t-now,ready=left<=0;if(ready)rd++;
+    el.classList.remove('emp');el.classList.toggle('rdy',ready);chSet(el,'.ci',d.ic);chSet(el,'b',d.n);
+    el.querySelector('u').style.width=(ready?100:Math.max(2,(1-left/(d.m*60000))*100))+'%';chSet(el,'.ct',ready?'Avaa!':chMin(left));});
+  const n=box.querySelector('.chN'),msg=!fr?'Kaikki paikat ovat täynnä: uusia laatikoita ei tule, ennen kuin avaat jonkin.':rd?'Valmis laatikko odottaa avaamista!':'';chSet(box,'.chN',msg);
+  chRdy=rd;chFree=fr;}
+function chTap(i){const S=chState(),s=S[i];if(!s)return;const d=CHBOX.find(c=>c.k===s.k),left=s.t-Date.now();initAudio();
+  if(left>0){const cost=Math.ceil(left/600000)*25;
+    if(chArm===i&&Date.now()-chArmT<3500){if(SAVE.pts<cost){toast('Pisteet eivät riitä',1600);chArm=-1;return;}SAVE.pts-=cost;s.t=Date.now();saveSave();chArm=-1;}
+    else{chArm=i;chArmT=Date.now();toast('Napauta uudelleen: avaa heti '+fmt(cost)+' p',2400);return;}}
+  const lucky=Math.random()<0.1,got=Math.round(d.p*(0.8+Math.random()*0.45)*(lucky?2:1)/10)*10;
+  SAVE.pts+=got;S[i]=null;saveSave();refreshShopBtn();snd.buy();toast(d.ic+' '+trS(d.n)+' +'+fmt(got)+' p'+(lucky?' ✨':''),2200);chRender();}
+setInterval(()=>{try{if(!$('menu').classList.contains('hidden'))chRender();}catch(e){}},1000);
+function chNudge(){try{chRender();if(chRdy&&!$('menu').classList.contains('hidden'))toast('📦 Laatikko valmis – avaa palkinto!',2600);}catch(e){console.warn(e);}}
+setTimeout(chNudge,2400);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chNudge();});
 
 /* ======================= 3D-esittelyhuone: omaisuus kuin nettikaupan tuotekuva ======================= */
 const SPEC={bike:'Alumiinirunko · 21 vaihdetta · nahkasatula',scooter:'Kantama 40 km · 25 km/h · LED-valo',kayak:'Pituus 4,2 m · lasikuitu · kevyt mela',
@@ -3425,7 +3447,7 @@ function refreshShopBtn(){const b=$('bShop');if(b)b.innerHTML='<em>🔧</em>Asep
 let newArm=0;
 bindBtn('bNew',()=>{const b=$('bNew');
   if(Date.now()-newArm>3500){newArm=Date.now();b.textContent='Varmasti?';toast('Napauta uudelleen, niin peli alkaa alusta',2600);setTimeout(()=>{if(Date.now()-newArm>=3400)b.textContent='Aloita';},3500);return;}
-  const keep={daily:SAVE.daily,crates:SAVE.crates,mig0:1};
+  const keep={daily:SAVE.daily,chests:SAVE.chests,mig0:1};
   try{localStorage.setItem('ta_save',JSON.stringify(keep));}catch(e){}
   for(const k of Object.keys(SAVE))delete SAVE[k];
   Object.assign(SAVE,{pts:0,up:{},goldOn:false,semi:0,wpn:'bolt',mg:0,heavy:0,sup:0,supOn:true,therm:0,rkt:0,god:false,p2:0,done:{},own:{}},keep);saveSave();
