@@ -3703,7 +3703,7 @@ function langPick(){let o=$('langOv');if(!o){o=document.createElement('div');o.i
   o.innerHTML='<h1 style="font-size:24px">🌐</h1>'+LANGS.map(([k,n])=>'<button class="lgB'+(k===LANG?' on':'')+'" data-l="'+k+'">'+n+'</button>').join('');
   o.querySelectorAll('.lgB').forEach(b=>b.onclick=()=>{setLang(b.dataset.l);o.classList.add('hidden');});o.classList.remove('hidden');}
 /* kiitoslista: ensimmäiset testaajat */
-var CREDITS=[];
+var CREDITS=['Mikko Naakka'];
 function showCredits(){toast('🏆 '+'Ensimmäiset testaajat'+'<br><small>'+(CREDITS.length?CREDITS.join(', '):'Tähän tulevat pelin ensimmäisten testaajien nimet. Kiitos!')+'<br><br>Peli: Tommi Tampio<br>Ihmishahmot: Quaternius (CC0) · Pinnat: ambientCG (CC0)</small>',5000);}
 (function(){
   const sr=$('bNew')&&$('bNew').closest('.setrow');
