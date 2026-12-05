@@ -36,7 +36,16 @@ canvas{display:block;position:fixed;inset:0;touch-action:none}
 #obj{white-space:pre-line}
 #btnMG{right:26px;bottom:126px;width:62px;height:62px;box-sizing:border-box;background:linear-gradient(#7a2a1a,#3a120a);border:2px solid #ff8a1e;font-size:15px;flex-direction:column;box-shadow:0 3px 10px rgba(0,0,0,.6);color:#fff}
 #btnMG span{font-size:11px;color:#ffd84a}
-#btnMG.act{background:linear-gradient(#ff8a1e,#c0501a)}
+#btnMG.act{background:linear-gradient(#3c3c3c,#202020);border-color:#777;opacity:.8}
+#btnFire.mg{background:radial-gradient(circle,rgba(255,110,70,.85),rgba(210,30,20,.65) 70%);border-color:#ff6a48;box-shadow:0 0 0 2px rgba(0,0,0,.35),0 0 20px 5px rgba(255,70,40,.8);animation:mgPulse .6s ease-in-out infinite alternate}
+#btnFire.mg:active,#btnFire.mg.on{background:rgba(255,90,60,.95)}
+@keyframes mgPulse{from{box-shadow:0 0 0 2px rgba(0,0,0,.35),0 0 10px 2px rgba(255,70,40,.6)}to{box-shadow:0 0 0 2px rgba(0,0,0,.35),0 0 24px 7px rgba(255,70,40,.95)}}
+#fuelWrap{margin-top:7px;width:110px}
+#fuelLbl{font-size:13px;font-weight:700;opacity:.92;margin-bottom:3px;letter-spacing:.5px;white-space:nowrap}
+#fuelOuter{height:8px;background:rgba(0,0,0,.45);border-radius:4px;overflow:hidden;border:1px solid rgba(255,255,255,.3)}
+#fuelBar{height:100%;width:100%;background:linear-gradient(90deg,#3a9ad8,#7ac8f0)}
+#fuelWrap.low{animation:fuelBlink .5s steps(2,start) infinite}
+@keyframes fuelBlink{50%{opacity:.25}}
 #toast{position:fixed;left:50%;top:12%;transform:translateX(-50%);z-index:40;background:rgba(18,20,26,.94);border:1px solid #ff8a1e;border-radius:10px;padding:10px 18px;font-weight:700;font-size:16px;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none;max-width:86vw;color:#fff}
 #toast small{display:block;font-weight:500;font-size:13px;opacity:.85;margin-top:3px}
 #cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,92vw),1fr));gap:0 14px;width:min(880px,96vw)}
@@ -284,7 +293,7 @@ body.bc #hud,body.bc .btn,body.bc #zoomBar,body.bc #btnReload,body.bc #hint,body
 <div id="hud" class="hidden cf">
   <div id="topbar">
     <div id="tl"><div id="btnPause" title="Tauko"><i></i><i></i></div>
-      <div id="hpWrap"><div id="hpLbl">TERVEYS <span id="hpTxt">100</span></div><div id="hpOuter"><div id="hpBar"></div></div></div></div>
+      <div id="hpWrap"><div id="hpLbl">TERVEYS <span id="hpTxt">100</span></div><div id="hpOuter"><div id="hpBar"></div></div><div id="fuelWrap" class="hidden"><div id="fuelLbl">⛽ <span id="fuelL">POLTTOAINE</span> <span id="fuelTxt"></span></div><div id="fuelOuter"><div id="fuelBar"></div></div></div></div></div>
     <div id="tr"><div id="tgt">Kohde: <b id="tgtName"></b></div><div id="obj"></div><div id="scoreT">0</div></div>
   </div>
   <div id="ammoBox"><i></i><i></i><i></i><i></i><i></i></div>
@@ -1802,7 +1811,7 @@ function updHud(){
   const ab=$('ammoBox');
   if(M.mg>0){if(!ab.classList.contains('mg')){ab.classList.add('mg');ab.innerHTML='<b>∞</b>';}}
   else{if(ab.classList.contains('mg')){ab.classList.remove('mg');ab.innerHTML='';}if(ab.children.length!==magSize())ab.innerHTML='<i></i>'.repeat(magSize());const bs=ab.children;for(let i=0;i<bs.length;i++)bs[i].className=i<M.mag?'':'s';}
-  $('btnMG').classList.toggle('hidden',!(M.state==='play'&&(SAVE.mg>0||M.mg>0||SAVE.god)));$('mgN').textContent=M.mg>0?Math.ceil(M.mg)+' s':SAVE.god?'∞':'×'+SAVE.mg;$('btnMG').classList.toggle('act',M.mg>0);
+  $('btnMG').classList.toggle('hidden',!(M.state==='play'&&(SAVE.mg>0||M.mg>0||SAVE.god)));$('mgN').textContent=M.mg>0?Math.ceil(M.mg)+' s':SAVE.god?'∞':'×'+SAVE.mg;$('btnMG').classList.toggle('act',M.mg>0);$('btnFire').classList.toggle('mg',M.mg>0);
   $('btnRkt').classList.toggle('hidden',!(M.state==='play'&&(SAVE.rkt>0||SAVE.god||M.rktArmed)));$('rktN').textContent=M.rktArmed?'VALMIS':SAVE.god?'∞':'×'+(SAVE.rkt||0);$('btnRkt').classList.toggle('act',!!M.rktArmed);
   $('btnTh').classList.toggle('hidden',!(M.state==='play'&&SAVE.therm));$('btnTh').classList.toggle('act',!!M.therm);
   $('btnReload').classList.toggle('hidden',!(M.state==='play'&&M.mag<magSize()&&M.reloadT<=0&&!(M.mg>0)));
@@ -1813,6 +1822,7 @@ const PLAY_UI=['hud','btnFire','btnZoom','hint','zoomBar'];
 function startMission(i){
   ['menu','result','pause'].forEach(id=>$(id).classList.add('hidden'));
   document.body.classList.remove('bc','therm','nv');$('bcFx').style.opacity=0;
+  $('fuelWrap').classList.add('hidden');$('fuelWrap').classList.remove('low');
   buildMission(i,false);
   if(ac){setReverb(MISSIONS[i].id);snd.ambient(MISSIONS[i].id);}
   PLAY_UI.forEach(id=>$(id).classList.remove('hidden'));
@@ -3775,6 +3785,16 @@ function buildChopperContent(){
   M.upd=updChopper;}
 function chopperPos(th){const C=M.ride.C,p=new T.Vector3(C.cx+C.R*Math.sin(th),C.Y+Math.sin(time*0.9)*0.35,C.cz+C.R*Math.cos(th));
   const f=M.ride.frame;if(f){f.position.copy(p);f.rotation.y=th;}return p;}
+const FUEL_T=220;
+function fuelHud(R){const w=$('fuelWrap');if(w.classList.contains('hidden'))w.classList.remove('hidden');
+  const left=Math.max(0,FUEL_T-R.t),f=left/FUEL_T,b=$('fuelBar');b.style.width=(f*100).toFixed(1)+'%';
+  b.style.background=f>0.5?'linear-gradient(90deg,#3a9ad8,#7ac8f0)':f>0.25?'linear-gradient(90deg,#e0a020,#f0d040)':'linear-gradient(90deg,#c02020,#ff5040)';
+  const q=Math.ceil(left);if(q!==R.fq){R.fq=q;$('fuelTxt').textContent=Math.floor(q/60)+':'+String(q%60).padStart(2,'0');}
+  w.classList.toggle('low',f<=0.25);
+  if(!R.fw)R.fw={};
+  if(left<=60&&!R.fw[60]){R.fw[60]=1;msg('Polttoaine vähissä!',1800);sub('Noin minuutti jäljellä',2400);snd.zoomTick();}
+  if(left<=30&&!R.fw[30]){R.fw[30]=1;msg('Polttoaine melkein lopussa!',1800);sub('Alle 30 sekuntia jäljellä',2400);snd.zoomTick();}
+  if(left<=10&&!R.fw[10]){R.fw[10]=1;msg('Polttoaine loppuu!',1800);snd.zoomTick();}}
 function updChopper(dt){const R=M.ride,C=R.C;R.t+=dt;
   C.th+=C.w*dt;const p=chopperPos(C.th);M.camPos.copy(p);if(!M.bc)camera.position.copy(p);
   const d=angDiff(C.th,M.yaw0);M.yaw0=C.th;yaw+=d;
@@ -3782,7 +3802,8 @@ function updChopper(dt){const R=M.ride,C=R.C;R.t+=dt;
   M.shake=Math.max(M.shake,0.04);
   if(M.state!=='play')return;
   if(R.t>7&&!M.alert)alertAll(new T.Vector3(C.cx,0,C.cz));
-  if(R.t>220&&M.endT<0){endMission(false,'Kopterin polttoaine loppui');return;}
+  fuelHud(R);
+  if(R.t>FUEL_T&&M.endT<0){endMission(false,'Kopterin polttoaine loppui');return;}
   /* loppuvaihe: vihollisen kopteri */
   if(R.phase===0&&aliveCount()===0){R.phase=1;const a=C.th+Math.PI,eh=makeHeli(C.cx+Math.sin(a)*170,C.cz+Math.cos(a)*170,0);
     eh.g.position.y=70;eh.st='fly';eh.rs=26;eh.ph='in';eh.fireT=4;R.eh=eh;R.ar=rideArrow();
@@ -4128,6 +4149,12 @@ window.__save=SAVE;window.__music={get vol(){return bgmVol},get paused(){return 
  'Koodi on vioittunut.':['The code is damaged.','Koden är skadad.','Der Code ist beschädigt.','Le code est endommagé.','El código está dañado.'],
  'Peli tuotu. Ladataan uudelleen…':['Game imported. Reloading…','Spelet har importerats. Laddar om…','Spiel importiert. Wird neu geladen…','Partie importée. Rechargement…','Partida importada. Recargando…'],
  'Päivän palkinto #p · pyörä ×#':['Daily reward #p · wheel ×#','Dagens belöning #p · hjul ×#','Tagesbelohnung #P · Rad ×#','Récompense du jour #p · roue ×#','Premio diario #p · rueda ×#'],
+ 'POLTTOAINE':['FUEL','BRÄNSLE','KRAFTSTOFF','CARBURANT','COMBUSTIBLE'],
+ 'Polttoaine vähissä!':['Fuel running low!','Bränslet håller på att ta slut!','Kraftstoff wird knapp!','Carburant bientôt épuisé !','¡Queda poco combustible!'],
+ 'Noin minuutti jäljellä':['About a minute left','Ungefär en minut kvar','Noch etwa eine Minute','Environ une minute restante','Queda aproximadamente un minuto'],
+ 'Polttoaine melkein lopussa!':['Fuel almost gone!','Bränslet är nästan slut!','Kraftstoff fast leer!','Presque plus de carburant !','¡Casi sin combustible!'],
+ 'Alle 30 sekuntia jäljellä':['Less than 30 seconds left','Mindre än 30 sekunder kvar','Weniger als 30 Sekunden übrig','Moins de 30 secondes restantes','Quedan menos de 30 segundos'],
+ 'Polttoaine loppuu!':['Out of fuel!','Bränslet tar slut!','Kraftstoff geht aus!','Plus de carburant !','¡Sin combustible!'],
  '#. Helikopteri':['#. Helicopter','#. Helikopter','#. Hubschrauber','#. Hélicoptère','#. Helicóptero'],
  '#. Takaa-ajo':['#. The Chase','#. Biljakten','#. Verfolgungsjagd','#. Course-poursuite','#. Persecución'],
  'Ammu taulut':['Shoot the targets','Skjut måltavlorna','Triff die Scheiben','Tire sur les cibles','Dispara a las dianas'],
