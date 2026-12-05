@@ -1,8 +1,8 @@
 {
- "name": "Tarkka-ampuja 3D",
- "short_name": "Tarkka-ampuja",
+ "name": "Sharpshooter 3D",
+ "short_name": "Sharpshooter",
  "description": "3D-tarkka-ampujapeli: 14 tehtävää kaupungeista satamaan, helikopterista takaa-ajoon.",
- "lang": "fi",
+ "lang": "en",
  "start_url": "./tarkkaampuja.html",
  "scope": "./tarkkaampuja",
  "id": "./tarkkaampuja.html",
