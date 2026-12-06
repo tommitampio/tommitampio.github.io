@@ -37,6 +37,10 @@ canvas{display:block;position:fixed;inset:0;touch-action:none}
 #btnMG{right:26px;bottom:126px;width:62px;height:62px;box-sizing:border-box;background:linear-gradient(#7a2a1a,#3a120a);border:2px solid #ff8a1e;font-size:15px;flex-direction:column;box-shadow:0 3px 10px rgba(0,0,0,.6);color:#fff}
 #btnMG span{font-size:11px;color:#ffd84a}
 #btnMG.act{background:linear-gradient(#3c3c3c,#202020);border-color:#777;opacity:.8}
+#bgList{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px;width:min(680px,94vw);max-height:58vh;overflow:auto;padding:4px}
+.bg{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:10px 6px 8px;text-align:center}
+.bg i{font-style:normal;font-size:34px;display:block;line-height:1.2}.bg b{font-size:13px;display:block;margin-top:4px}.bg small{font-size:11px;opacity:.78;display:block;margin-top:2px}
+.bg.on{border-color:#ffd84a;box-shadow:0 0 12px rgba(255,216,74,.35)}.bg.off{filter:grayscale(1);opacity:.45}
 #btnFire.mg{background:radial-gradient(circle,rgba(255,110,70,.85),rgba(210,30,20,.65) 70%);border-color:#ff6a48;box-shadow:0 0 0 2px rgba(0,0,0,.35),0 0 20px 5px rgba(255,70,40,.8);animation:mgPulse .6s ease-in-out infinite alternate}
 #btnFire.mg:active,#btnFire.mg.on{background:rgba(255,90,60,.95)}
 @keyframes mgPulse{from{box-shadow:0 0 0 2px rgba(0,0,0,.35),0 0 10px 2px rgba(255,70,40,.6)}to{box-shadow:0 0 0 2px rgba(0,0,0,.35),0 0 24px 7px rgba(255,70,40,.95)}}
@@ -354,6 +358,7 @@ body.bc #hud,body.bc .btn,body.bc #zoomBar,body.bc #btnReload,body.bc #hint,body
   <div><button id="bPRetry" class="alt">Aloita alusta</button><button id="bPMenu" class="alt">Tehtävät</button></div>
   <div><button id="bPSlots" class="alt">💾 Tallennukset</button><button id="bPSet" class="alt">⚙ Asetukset</button></div>
 </div>
+<div id="badges" class="ov hidden cf" style="z-index:12"><h1>🏅 Ansiomerkit</h1><div id="bgCount" class="howto"></div><div id="bgList"></div><div style="margin-top:10px"><button id="bgDone" class="alt">Valmis</button></div></div>
 <div id="settings" class="ov hidden cf">
   <h1>Asetukset</h1>
   <div class="setrow"><span>🎵 Musiikki</span><button id="tMusic" class="tog">Päällä</button></div>
@@ -362,6 +367,8 @@ body.bc #hud,body.bc .btn,body.bc #zoomBar,body.bc #btnReload,body.bc #hint,body
   <div class="setrow"><span>📳 Värinä</span><button id="tVib" class="tog">Päällä</button></div>
   <div class="setrow"><span>☝️ Yhden käden tila</span><button id="tOne" class="tog">Pois</button></div>
   <div class="setrow"><span>🤏 Nipistyszoomi</span><button id="tPinch" class="tog">Päällä</button></div>
+  <div class="setrow"><span>🔋 Virransäästö (30 kuvaa/s)</span><button id="tFps" class="tog">Pois</button></div>
+  <div class="setrow"><span>🏅 Ansiomerkit</span><button id="bBadge" class="tog">Avaa</button></div>
   <div class="setrow"><span>🎓 Opastus</span><button id="bTut" class="tog">Näytä</button></div>
   <div class="setrow"><span>📲 Siirrä peli toiselle laitteelle</span><button id="bXfer" class="tog">Avaa</button></div>
   <div id="xferBox" class="howto" style="display:none;margin-top:0">
@@ -2186,7 +2193,9 @@ function flareUpd(){const box=$('flare');if(!box)return;if(!FLR.length)for(const
   FLR.forEach((f,i)=>{const t=[0,0.45,0.8,1.25,1.7][i],px=(x*(1-t)+1)/2*W,py=(1-y*(1-t))/2*Hh,sz=Math.min(W,Hh)*f.s*0.35;
     f.e.style.cssText='left:'+(px-sz/2)+'px;top:'+(py-sz/2)+'px;width:'+sz+'px;height:'+sz+'px;background:radial-gradient(circle,rgba('+f.cl+','+f.a+') 0,rgba('+f.cl+','+(f.a*0.4)+') 45%,rgba('+f.cl+',0) 70%)';});}
 
+let lastDraw=0;
 function loop(now){
+  if(SET.fps30&&now-lastDraw<29){requestAnimationFrame(loop);return;}lastDraw=now;
   const dt=Math.min(0.05,(now-lastT)/1000)*(M&&M.half&&M.state==='play'?0.5:1);lastT=now;slowSpot();
   try{update(dt);}catch(e){console.error(e);throw e;}
   if(!SR.open&&!LF.open)drawFrame();ppWatch(dt);flareUpd();
@@ -3669,6 +3678,10 @@ function bizBJ(){BZ.view='game';const B=$('bzBody');bzPts();
   $('bjStay').onclick=()=>{if(!on)return;if(SAVE.sgod&&Math.random()<0.85&&val(P)<=21){while(val(D)<=21)D.push(card());}else while(val(D)<17)D.push(card());end();};}
 /* ---------- ampumarata ---------- */
 var RG=null;
+function rangeSponsor(sc,rec){if(BZ.simo||sc<25)return;if(Math.random()>(rec?0.6:0.3))return;let line;
+  if(Math.random()<0.2&&(SAVE.rkt||0)<3){SAVE.rkt=(SAVE.rkt||0)+1;line='🚀 '+trS('Raketti')+' +1';}
+  else{const w=sc>=60?1500:sc>=40?1000:500;SAVE.pts+=w;line='+'+fmt(w)+' p';}
+  saveSave();bzPts();setTimeout(()=>{try{snd.buy&&snd.buy();}catch(e){}toast('📡 HQ huomasi, että harjoittelet vapaa-ajalla ja sponsoroi aktiivisuuttasi:<br><b>'+line+'</b>',4600);},900);}
 function stopRange(){if(RG){RG.stop=true;RG=null;}}
 function bizRange(){BZ.view='game';const B=$('bzBody');bzPts();const best=SAVE.rangeBest||0;
   B.innerHTML='<h2 class="bzH">🎯 Ampumarata</h2><div class="bzSub">Napauta tauluja. Keskusta = 3 pistettä, keskikehä = 2, ulkokehä = 1. Tuuli heiluttaa tähtäystä hieman. Jokainen piste = 20 p.</div>'+
@@ -3693,7 +3706,7 @@ function bizRange(){BZ.view='game';const B=$('bzBody');bzPts();const best=SAVE.r
       bg();R.T.slice().sort((a,b)=>a.y-b.y).forEach(drawT);for(const h of R.holes){h[2]-=dt*0.7;if(h[2]>0){g.fillStyle='rgba(20,20,20,'+h[2]+')';g.beginPath();g.arc(h[0],h[1],3,0,TAU);g.fill();}}R.holes=R.holes.filter(h=>h[2]>0);
       g.fillStyle='rgba(0,0,0,.55)';g.fillRect(0,0,W,34);g.fillStyle='#fff';g.font='bold 18px sans-serif';g.textAlign='left';g.fillText('⏱ '+Math.max(0,R.t).toFixed(1),10,23);g.textAlign='right';g.fillText(trS('Pisteet:')+' '+R.sc,W-10,23);
       if(R.t>0)requestAnimationFrame(fr);else{const w=R.sc*20;SAVE.pts+=w;if(R.sc>(SAVE.rangeBest||0))SAVE.rangeBest=R.sc;RG=null;$('rgGo').classList.remove('hidden');$('rgGo').textContent='UUDELLEEN (30 s)';
-        pay(w,R.sc+' pistettä = +'+fmt(w)+' p'+(R.sc>=best&&R.sc>0?' · 🏆 uusi ennätys!':''));
+        pay(w,R.sc+' pistettä = +'+fmt(w)+' p'+(R.sc>=best&&R.sc>0?' · 🏆 uusi ennätys!':''));rangeSponsor(R.sc,R.sc>=best&&R.sc>0);
         if(BZ.simo&&BZ.simoR!=null){BZ.simoR--;if(BZ.simoR<=0){BZ.simo=false;BZ.simoR=null;toast('🤫 Simo kävi neljä kierrosta ja lähtee. Voit palkata hänet uudelleen.',3200);}if(BZ.simoLab)BZ.simoLab();}}};
     requestAnimationFrame(fr);};}
 
@@ -4142,7 +4155,68 @@ function simoBar(){const B=$('bzBody');if(!B||$('bzSimo'))return;
     if(BZ.view==='game'&&$('rgGo')&&!RG)$('rgGo').click();};}
 {const o1=bizSlots,o2=bizRoul,o3=bizBJ,o4=bizRange;bizSlots=function(){o1();simoBar();};bizRoul=function(){o2();simoBar();};bizBJ=function(){o3();simoBar();};bizRange=function(){o4();simoBar();};}
 {const o=bizList;bizList=function(){BZ.simo=false;BZ.simoR=null;o.apply(this,arguments);};}
-window.__save=SAVE;window.__music={get vol(){return bgmVol},get paused(){return bgm.paused},get on(){return bgmOn},SET};
+/* ---------- ansiomerkit, virransäästö ---------- */
+const BADGES=[
+ {k:'first',ic:'🎖️',n:'Ensimmäinen tehtävä',d:'Läpäise ensimmäinen tehtävä',t:()=>Object.keys(SAVE.done||{}).some(k=>k!=='train'&&SAVE.done[k]>0)},
+ {k:'p1',ic:'🏔️',n:'Osa 1 läpäisty',d:'Läpäise kaikki Osa 1:n tehtävät',t:()=>p1Done()>=4},
+ {k:'p2',ic:'🏜️',n:'Osa 2 läpäisty',d:'Läpäise kaikki Osa 2:n tehtävät',t:()=>p2Done()>=4},
+ {k:'p3',ic:'🌃',n:'Osa 3 läpäisty',d:'Läpäise kaikki Osa 3:n tehtävät',t:()=>p3Done()>=4},
+ {k:'all',ic:'🏆',n:'Legenda',d:'Läpäise kaikki tehtävät',t:()=>MISSIONS.filter(m=>m.id!=='train').every(m=>(SAVE.done[m.id]||0)>0)},
+ {k:'r40',ic:'🎯',n:'Radan tähtäin',d:'Ammu ampumaradalla 40 pistettä',t:()=>(SAVE.rangeBest||0)>=40},
+ {k:'r80',ic:'🥇',n:'Radan mestari',d:'Ammu ampumaradalla 80 pistettä',t:()=>(SAVE.rangeBest||0)>=80},
+ {k:'rich',ic:'💰',n:'Rahaa riittää',d:'Kerää 50 000 pistettä',t:()=>!SAVE.god&&SAVE.pts>=50000},
+ {k:'own',ic:'🏠',n:'Omistaja',d:'Osta ensimmäinen omaisuus',t:()=>Object.keys(SAVE.own||{}).length>=1},
+ {k:'s3',ic:'🔥',n:'Kolmen päivän putki',d:'Hae päivän palkinto 3 päivänä putkeen',t:()=>(dState().streak||0)>=3},
+ {k:'s7',ic:'⭐',n:'Viikon putki',d:'Hae päivän palkinto 7 päivänä putkeen',t:()=>(dState().streak||0)>=7},
+ {k:'s14',ic:'🌟',n:'Sitkeä pelaaja',d:'Hae päivän palkinto 14 päivänä putkeen',t:()=>(dState().streak||0)>=14}
+];
+[['🏅 Ansiomerkit',['🏅 Badges','🏅 Märken','🏅 Abzeichen','🏅 Badges','🏅 Insignias']],
+ ['🔋 Virransäästö (30 kuvaa/s)',['🔋 Battery saver (30 fps)','🔋 Batterisparläge (30 bilder/s)','🔋 Energiesparmodus (30 Bilder/s)','🔋 Économie d’énergie (30 i/s)','🔋 Ahorro de batería (30 fps)']],
+ ['Virransäästö pois',['Battery saver off','Batterisparläge av','Energiesparmodus aus','Économie d’énergie désactivée','Ahorro de batería desactivado']],
+ ['Virransäästö päällä: 30 kuvaa sekunnissa',['Battery saver on: 30 frames per second','Batterisparläge på: 30 bilder per sekund','Energiesparmodus an: 30 Bilder pro Sekunde','Économie d’énergie activée : 30 images par seconde','Ahorro de batería activado: 30 fotogramas por segundo']],
+ ['Valmis',['Done','Klar','Fertig','Terminé','Listo']],
+ ['Ensimmäinen tehtävä',['First mission','Första uppdraget','Erster Einsatz','Première mission','Primera misión']],
+ ['Osa 1 läpäisty',['Part 1 complete','Del 1 klar','Teil 1 geschafft','Partie 1 terminée','Parte 1 completada']],
+ ['Osa 2 läpäisty',['Part 2 complete','Del 2 klar','Teil 2 geschafft','Partie 2 terminée','Parte 2 completada']],
+ ['Osa 3 läpäisty',['Part 3 complete','Del 3 klar','Teil 3 geschafft','Partie 3 terminée','Parte 3 completada']],
+ ['Legenda',['Legend','Legend','Legende','Légende','Leyenda']],
+ ['Radan tähtäin',['Range Eye','Banans öga','Bahnauge','Œil du stand','Ojo de campo']],
+ ['Radan mestari',['Range Master','Banmästare','Bahnmeister','Maître du stand','Maestro del campo']],
+ ['Rahaa riittää',['Money to Burn','Pengar på hög','Geld in Hülle und Fülle','L’argent ne manque pas','Dinero de sobra']],
+ ['Omistaja',['Owner','Ägare','Besitzer','Propriétaire','Propietario']],
+ ['Kolmen päivän putki',['Three-Day Streak','Tre dagars svit','Drei-Tage-Serie','Série de trois jours','Racha de tres días']],
+ ['Viikon putki',['Week Streak','Veckosvit','Wochenserie','Série d’une semaine','Racha semanal']],
+ ['Sitkeä pelaaja',['Persistent Player','Uthållig spelare','Ausdauernder Spieler','Joueur tenace','Jugador constante']],
+ ['Läpäise ensimmäinen tehtävä',['Complete your first mission','Klara ditt första uppdrag','Schließe deinen ersten Einsatz ab','Termine ta première mission','Completa tu primera misión']],
+ ['Läpäise kaikki Osa 1:n tehtävät',['Complete all Part 1 missions','Klara alla uppdrag i del 1','Schließe alle Einsätze von Teil 1 ab','Termine toutes les missions de la partie 1','Completa todas las misiones de la parte 1']],
+ ['Läpäise kaikki Osa 2:n tehtävät',['Complete all Part 2 missions','Klara alla uppdrag i del 2','Schließe alle Einsätze von Teil 2 ab','Termine toutes les missions de la partie 2','Completa todas las misiones de la parte 2']],
+ ['Läpäise kaikki Osa 3:n tehtävät',['Complete all Part 3 missions','Klara alla uppdrag i del 3','Schließe alle Einsätze von Teil 3 ab','Termine toutes les missions de la partie 3','Completa todas las misiones de la parte 3']],
+ ['Läpäise kaikki tehtävät',['Complete every mission','Klara alla uppdrag','Schließe alle Einsätze ab','Termine toutes les missions','Completa todas las misiones']],
+ ['Ammu ampumaradalla 40 pistettä',['Score 40 points at the shooting range','Skjut 40 poäng på skjutbanan','Erziele 40 Punkte auf dem Schießstand','Marque 40 points au stand de tir','Consigue 40 puntos en el campo de tiro']],
+ ['Ammu ampumaradalla 80 pistettä',['Score 80 points at the shooting range','Skjut 80 poäng på skjutbanan','Erziele 80 Punkte auf dem Schießstand','Marque 80 points au stand de tir','Consigue 80 puntos en el campo de tiro']],
+ ['Kerää 50 000 pistettä',['Collect 50,000 points','Samla 50 000 poäng','Sammle 50.000 Punkte','Collecte 50 000 points','Reúne 50 000 puntos']],
+ ['Osta ensimmäinen omaisuus',['Buy your first property','Köp din första egendom','Kaufe dein erstes Eigentum','Achète ton premier bien','Compra tu primera propiedad']],
+ ['Hae päivän palkinto 3 päivänä putkeen',['Claim the daily reward 3 days in a row','Hämta dagens belöning 3 dagar i rad','Hole die Tagesbelohnung 3 Tage in Folge','Récupère la récompense du jour 3 jours de suite','Reclama el premio diario 3 días seguidos']],
+ ['Hae päivän palkinto 7 päivänä putkeen',['Claim the daily reward 7 days in a row','Hämta dagens belöning 7 dagar i rad','Hole die Tagesbelohnung 7 Tage in Folge','Récupère la récompense du jour 7 jours de suite','Reclama el premio diario 7 días seguidos']],
+ ['Hae päivän palkinto 14 päivänä putkeen',['Claim the daily reward 14 days in a row','Hämta dagens belöning 14 dagar i rad','Hole die Tagesbelohnung 14 Tage in Folge','Récupère la récompense du jour 14 jours de suite','Reclama el premio diario 14 días seguidos']],
+ ['🏅 Uusi ansiomerkki:',['🏅 New badge:','🏅 Nytt märke:','🏅 Neues Abzeichen:','🏅 Nouveau badge :','🏅 ¡Nueva insignia:']],
+ ['🏅 Uusia ansiomerkkejä! Katso ne asetuksista.',['🏅 New badges! See them in Settings.','🏅 Nya märken! Se dem i inställningarna.','🏅 Neue Abzeichen! Sieh sie dir in den Einstellungen an.','🏅 Nouveaux badges ! Vois-les dans les réglages.','🏅 ¡Nuevas insignias! Míralas en Ajustes.']],
+ ['📡 HQ huomasi, että harjoittelet vapaa-ajalla ja sponsoroi aktiivisuuttasi:',['📡 HQ noticed you practise in your free time and is sponsoring your effort:','📡 Högkvarteret såg att du tränar på fritiden och sponsrar din insats:','📡 Das Hauptquartier hat bemerkt, dass du in deiner Freizeit trainierst, und sponsert dein Engagement:','📡 Le QG a remarqué que tu t’entraînes pendant ton temps libre et sponsorise ton effort :','📡 El cuartel general ha visto que practicas en tu tiempo libre y patrocina tu esfuerzo:']]
+].forEach(([k,v])=>{if(!TRD[k])TRD[k]=v;});
+function badgeCheck(){if(M&&M.state==='play')return;SAVE.badges=SAVE.badges||{};const fresh=[];
+  for(const b of BADGES){if(SAVE.badges[b.k])continue;let ok=false;try{ok=b.t();}catch(e){}if(ok){SAVE.badges[b.k]=Date.now();fresh.push(b);}}
+  if(!fresh.length)return;saveSave();
+  if(fresh.length===1){try{snd.buy&&snd.buy();}catch(e){}toast('🏅 Uusi ansiomerkki:<br><b>'+fresh[0].ic+' '+trS(fresh[0].n)+'</b>',3600);}
+  else toast('🏅 Uusia ansiomerkkejä! Katso ne asetuksista.',3600);}
+function badgeList(){SAVE.badges=SAVE.badges||{};let n=0;
+  $('bgList').innerHTML=BADGES.map(b=>{const on=!!SAVE.badges[b.k];if(on)n++;return '<div class="bg '+(on?'on':'off')+'"><i>'+b.ic+'</i><b>'+b.n+'</b><small>'+b.d+'</small></div>';}).join('');
+  $('bgCount').textContent=n+' / '+BADGES.length;}
+bindBtn('bBadge',()=>{badgeCheck();badgeList();$('badges').classList.remove('hidden');});
+bindBtn('bgDone',()=>$('badges').classList.add('hidden'));
+function fpsUI(){const b=$('tFps');if(!b)return;b.textContent=SET.fps30?'Päällä':'Pois';b.classList.toggle('on',!!SET.fps30);}fpsUI();
+bindBtn('tFps',()=>{SET.fps30=!SET.fps30;saveSet();fpsUI();toast(SET.fps30?'Virransäästö päällä: 30 kuvaa sekunnissa':'Virransäästö pois',2200);});
+setInterval(badgeCheck,3000);
+window.__ta={BADGES,badgeCheck,badgeList,rangeSponsor,fpsUI,SET,BZ,SAVE};window.__save=SAVE;window.__music={get vol(){return bgmVol},get paused(){return bgm.paused},get on(){return bgmOn},SET};
 
 /* Lisäkäännökset (laitesiirto, päiväpalkinnon kerroin, koulutuksen tavoite) ja pelin läpäisyn onnittelu */
 (function(){const A={
