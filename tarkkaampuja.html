@@ -360,6 +360,7 @@ body.bc #hud,body.bc .btn,body.bc #zoomBar,body.bc #btnReload,body.bc #hint,body
   <div class="setrow"><span>✨ Grafiikka</span><button id="tGfx" class="tog">Korkea</button></div>
   <div class="setrow"><span>🔊 Äänitehosteet</span><button id="tSfx" class="tog">Päällä</button></div>
   <div class="setrow"><span>📳 Värinä</span><button id="tVib" class="tog">Päällä</button></div>
+  <div class="setrow"><span>☝️ Yhden käden tila</span><button id="tOne" class="tog">Pois</button></div>
   <div class="setrow"><span>🎓 Opastus</span><button id="bTut" class="tog">Näytä</button></div>
   <div class="setrow"><span>📲 Siirrä peli toiselle laitteelle</span><button id="bXfer" class="tog">Avaa</button></div>
   <div id="xferBox" class="howto" style="display:none;margin-top:0">
@@ -1886,11 +1887,11 @@ bindBtn('bPMenu',toMenu);
 /* ---------- ohjaus ---------- */
 function bindInput(){
   addEventListener('pointerdown',e=>{if(M&&M.bc&&M.bc.mini&&M.state==='bcam'){e.preventDefault();e.stopPropagation();endMiniBc();}},true);
-  const cvs=renderer.domElement;let lookId=null,lx=0,ly=0;
-  cvs.addEventListener('pointerdown',e=>{if(lookId!==null)return;lookId=e.pointerId;lx=e.clientX;ly=e.clientY;try{cvs.setPointerCapture(e.pointerId)}catch(_){}});
+  const cvs=renderer.domElement;let lookId=null,lx=0,ly=0,tapX=0,tapY=0,tapT=0;
+  cvs.addEventListener('pointerdown',e=>{if(lookId!==null)return;lookId=e.pointerId;lx=e.clientX;ly=e.clientY;tapX=e.clientX;tapY=e.clientY;tapT=Date.now();try{cvs.setPointerCapture(e.pointerId)}catch(_){}});
   cvs.addEventListener('pointermove',e=>{if(e.pointerId!==lookId||!M||M.state!=='play'||M.paused)return;const dx=e.clientX-lx,dy=e.clientY-ly;lx=e.clientX;ly=e.clientY;
     const k=0.0048*(camera.fov/baseFov)*(e.pointerType==='mouse'?0.8:1);yaw-=dx*k;pitch-=dy*k;yaw=clamp(yaw,M.yaw0-M.yawLim,M.yaw0+M.yawLim);pitch=clamp(pitch,-1.0,0.45);});
-  const up=e=>{if(e.pointerId===lookId)lookId=null;};cvs.addEventListener('pointerup',up);cvs.addEventListener('pointercancel',up);
+  const up=e=>{if(e.pointerId===lookId){lookId=null;if(e.type==='pointerup'&&SET.one&&e.pointerType!=='mouse'&&Date.now()-tapT<350&&Math.hypot(e.clientX-tapX,e.clientY-tapY)<14){initAudio();fire();}}};cvs.addEventListener('pointerup',up);cvs.addEventListener('pointercancel',up);
   cvs.addEventListener('contextmenu',e=>{e.preventDefault();toggleZoom();});
   cvs.addEventListener('wheel',e=>{if(!M||M.state!=='play'||M.paused)return;e.preventDefault();setZt(M.zt-Math.sign(e.deltaY)*0.5);},{passive:false});
   ['touchstart','touchmove'].forEach(ev=>cvs.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
@@ -2049,7 +2050,7 @@ function update(dt){
     const gh=H(o.position.x,o.position.z)+0.05;if(o.position.y<gh){o.position.y=gh;d.v.y=Math.abs(d.v.y)*0.25;d.v.x*=0.5;d.v.z*=0.5;d.sp.multiplyScalar(0.4);if(d.v.lengthSq()<0.2)d.rest=true;}}
   for(const p of M.pools){if(p.t>3)continue;p.t+=wdt;const r=p.r*Math.sqrt(Math.min(1,p.t/3));p.m.scale.set(r,r,1);}
   if(M.snow){const a=M.snow.geometry.attributes.position;for(let i=0;i<a.count;i++){let y=a.getY(i)-wdt*rnd(1.5,2.5);if(y<-10)y=50;a.setY(i,y);a.setX(i,a.getX(i)+Math.sin(time+i)*0.01*(wdt/dt||0));}a.needsUpdate=true;M.snow.position.set(camera.position.x,camera.position.y-20,camera.position.z);}
-  if(M.mg>0&&play){M.mg-=dt;M.mgCd=Math.max(0,M.mgCd-dt);if(M.fireHeld)fire();if(M.mg<=0){M.mg=0;M.fireHeld=false;msg('Konekivääri loppui',1200);}const q=Math.ceil(M.mg);if(q!==M.mgQ){M.mgQ=q;updHud();}}
+  if(M.mg>0&&play){M.mg-=dt;M.mgCd=Math.max(0,M.mgCd-dt);if(M.fireHeld||SET.one)fire();if(M.mg<=0){M.mg=0;M.fireHeld=false;msg('Konekivääri loppui',1200);}const q=Math.ceil(M.mg);if(q!==M.mgQ){M.mgQ=q;updHud();}}
   if(play){checkWin();if(M.endT>=0){M.endT+=dt;if(M.endT>1.8)endMission(true);}}
   // oma kivääri
   rifle.visible=play&&M.zoom<0.85;
@@ -3505,6 +3506,8 @@ function vib(p){try{if(SET.vib!==false&&navigator.vibrate)navigator.vibrate(p);}
   for(const k in H){const o=snd[k];if(typeof o!=='function')continue;snd[k]=function(){vib(H[k]);return o.apply(this,arguments);};}})();
 bindBtn('tVib',()=>{SET.vib=SET.vib===false;saveSet();vibUI();if(SET.vib!==false)vib(40);});
 function vibUI(){const b=$('tVib');if(!b)return;const on=SET.vib!==false;b.textContent=on?'Päällä':'Pois';b.classList.toggle('on',on);}vibUI();
+function oneUI(){const b=$('tOne');if(!b)return;b.textContent=SET.one?'Päällä':'Pois';b.classList.toggle('on',!!SET.one);}oneUI();
+bindBtn('tOne',()=>{SET.one=!SET.one;saveSet();oneUI();toast(SET.one?'☝️ Yhden käden tila: napauta ruutua ampuaksesi, konekivääri ampuu itse':'Yhden käden tila pois',2600);});
 bindBtn('bTut',()=>{SAVE.tut=0;saveSave();toast('🎓 Opastus näytetään, kun aloitat tehtävän 1 (Katon reuna)',2600);});
 /* opastus: ensimmäinen minuutti opettaa pelaamalla */
 function coachShow(txt,step,target,cls,arrow,tot){let c=$('coach'),a=$('coachA');
@@ -4155,6 +4158,9 @@ window.__save=SAVE;window.__music={get vol(){return bgmVol},get paused(){return 
  'Polttoaine melkein lopussa!':['Fuel almost gone!','Bränslet är nästan slut!','Kraftstoff fast leer!','Presque plus de carburant !','¡Casi sin combustible!'],
  'Alle 30 sekuntia jäljellä':['Less than 30 seconds left','Mindre än 30 sekunder kvar','Weniger als 30 Sekunden übrig','Moins de 30 secondes restantes','Quedan menos de 30 segundos'],
  'Polttoaine loppuu!':['Out of fuel!','Bränslet tar slut!','Kraftstoff geht aus!','Plus de carburant !','¡Sin combustible!'],
+ '☝️ Yhden käden tila':['☝️ One-handed mode','☝️ Enhandsläge','☝️ Einhandmodus','☝️ Mode une main','☝️ Modo a una mano'],
+ '☝️ Yhden käden tila: napauta ruutua ampuaksesi, konekivääri ampuu itse':['☝️ One-handed mode: tap the screen to shoot, the machine gun fires by itself','☝️ Enhandsläge: tryck på skärmen för att skjuta, kulsprutan skjuter själv','☝️ Einhandmodus: Tippe auf den Bildschirm zum Schießen, das MG feuert selbst','☝️ Mode une main : touche l’écran pour tirer, la mitrailleuse tire toute seule','☝️ Modo a una mano: toca la pantalla para disparar, la ametralladora dispara sola'],
+ 'Yhden käden tila pois':['One-handed mode off','Enhandsläget av','Einhandmodus aus','Mode une main désactivé','Modo a una mano desactivado'],
  '#. Helikopteri':['#. Helicopter','#. Helikopter','#. Hubschrauber','#. Hélicoptère','#. Helicóptero'],
  '#. Takaa-ajo':['#. The Chase','#. Biljakten','#. Verfolgungsjagd','#. Course-poursuite','#. Persecución'],
  'Ammu taulut':['Shoot the targets','Skjut måltavlorna','Triff die Scheiben','Tire sur les cibles','Dispara a las dianas'],
