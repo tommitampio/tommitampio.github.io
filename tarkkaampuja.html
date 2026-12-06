@@ -37,6 +37,7 @@ canvas{display:block;position:fixed;inset:0;touch-action:none}
 #btnMG{right:26px;bottom:126px;width:62px;height:62px;box-sizing:border-box;background:linear-gradient(#7a2a1a,#3a120a);border:2px solid #ff8a1e;font-size:15px;flex-direction:column;box-shadow:0 3px 10px rgba(0,0,0,.6);color:#fff}
 #btnMG span{font-size:11px;color:#ffd84a}
 #btnMG.act{background:linear-gradient(#3c3c3c,#202020);border-color:#777;opacity:.8}
+#appBadge{position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:6;background:rgba(20,30,20,.78);border:1px solid #ffd84a;color:#ffd84a;border-radius:14px;padding:3px 12px;font-size:13px;font-weight:700;pointer-events:none}
 #bgList{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px;width:min(680px,94vw);max-height:58vh;overflow:auto;padding:4px}
 .bg{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:10px 6px 8px;text-align:center}
 .bg i{font-style:normal;font-size:34px;display:block;line-height:1.2}.bg b{font-size:13px;display:block;margin-top:4px}.bg small{font-size:11px;opacity:.78;display:block;margin-top:2px}
@@ -354,10 +355,12 @@ body.bc #hud,body.bc .btn,body.bc #zoomBar,body.bc #btnReload,body.bc #hint,body
   <h1>Tauko</h1>
   <div><button id="bResume">Jatka</button></div>
   <div><button id="bPBot" class="alt" style="background:#1c2a1c;border:1px solid #7dff9a">🤫 Simo hoitaa</button></div>
+  <div><button id="bPApp" class="alt" style="background:#1c2a1c;border:1px solid #ffd84a">🎯 Oppipoika</button></div>
   <div><button id="bPHint" class="alt hidden" style="background:#5a4a10;border:1px solid #ffd84a">💡 Vihje</button></div>
   <div><button id="bPRetry" class="alt">Aloita alusta</button><button id="bPMenu" class="alt">Tehtävät</button></div>
   <div><button id="bPSlots" class="alt">💾 Tallennukset</button><button id="bPSet" class="alt">⚙ Asetukset</button></div>
 </div>
+<div id="appBadge" class="hidden"></div>
 <div id="badges" class="ov hidden cf" style="z-index:12"><h1>🏅 Ansiomerkit</h1><div id="bgCount" class="howto"></div><div id="bgList"></div><div style="margin-top:10px"><button id="bgDone" class="alt">Valmis</button></div></div>
 <div id="settings" class="ov hidden cf">
   <h1>Asetukset</h1>
@@ -4155,6 +4158,37 @@ function simoBar(){const B=$('bzBody');if(!B||$('bzSimo'))return;
     if(BZ.view==='game'&&$('rgGo')&&!RG)$('rgGo').click();};}
 {const o1=bizSlots,o2=bizRoul,o3=bizBJ,o4=bizRange;bizSlots=function(){o1();simoBar();};bizRoul=function(){o2();simoBar();};bizBJ=function(){o3();simoBar();};bizRange=function(){o4();simoBar();};}
 {const o=bizList;bizList=function(){BZ.simo=false;BZ.simoR=null;o.apply(this,arguments);};}
+/* ---------- SIMON OPPIPOIKA: apuampuja ampuu vierellä hetken (ei voi ampua viimeistä maalia) ---------- */
+const APP={on:false,t:0,next:2,M:null,cost:1500,dur:45,acc:0.65};
+function appBuy(){
+  if(APP.on||BOT.on||!M||!M.def||M.def.id==='train'||M.state!=='play')return;
+  if(!SAVE.god&&SAVE.pts<APP.cost){toast('Oppipoika maksaa '+fmt(APP.cost)+' p<br><small>Sinulla on '+fmt(SAVE.pts)+' p</small>',2600);return;}
+  if(!SAVE.god)SAVE.pts-=APP.cost;saveSave();refreshShopBtn();
+  APP.on=true;APP.t=APP.dur;APP.next=1.2;APP.M=M;$('pause').classList.add('hidden');resumeGame();
+  toast('🎯 Simon oppipoika asettuu viereesi<br><small>Hän ampuu hetken. Viimeisen maalin jätät sinulle.</small>',3400);}
+function appEnd(msgText){if(!APP.on)return;APP.on=false;APP.M=null;$('appBadge').classList.add('hidden');if(msgText)toast(msgText,2600);}
+bindBtn('bPApp',appBuy);
+setInterval(()=>{const b=$('bPApp');if(b){const ok=SAVE.god||SAVE.pts>=APP.cost;b.textContent=trS('🎯 Oppipoika ampuu vierellä')+' · '+(SAVE.god?'0':fmt(APP.cost))+' p';b.style.opacity=ok?1:0.5;b.classList.toggle('hidden',APP.on||BOT.on||!M||!M.def||M.def.id==='train');}},400);
+setInterval(()=>{if(!APP.on)return;
+  if(!M||M!==APP.M||M.state!=='play'||M.endT>=0){appEnd();return;}
+  if(M.paused||M.bc)return;
+  const dt=0.2;APP.t-=dt;$('appBadge').textContent='🎯 '+trS('Oppipoika')+' '+Math.max(0,Math.ceil(APP.t))+' s';$('appBadge').classList.remove('hidden');
+  if(APP.t<=0){appEnd('🎯 Oppipoika lähti kotiin. Voit palkata hänet uudelleen.');return;}
+  APP.next-=dt;if(APP.next>0)return;APP.next=rnd(1.6,2.8);
+  try{const t=botPick();if(!t||t.k!=='sol'||!t.s.alive||!t.s.g.visible)return;const sol=t.s;
+    if(wouldWin(sol))return;
+    const head=sol.hm,m=head||sol.bm;if(!m)return;const pt=new T.Vector3();m.getWorldPosition(pt);
+    const dir=pt.clone().sub(camera.position).normalize();snd.shot&&snd.shot();
+    if(Math.random()<APP.acc){const hd=Math.random()<0.35;hitSoldier(sol,hd,pt,dir);}
+    else puff(pt.clone().add(new T.Vector3(rnd(-1,1),rnd(-.5,.5),0)),0xb0a490,0.6,0.6,0.5,1,0.6);
+  }catch(e){console.warn('oppipoika',e);}},200);
+[['🎯 Oppipoika ampuu vierellä',['🎯 Apprentice shoots beside you','🎯 Lärlingen skjuter bredvid dig','🎯 Lehrling schießt neben dir','🎯 L’apprenti tire à tes côtés','🎯 El aprendiz dispara a tu lado']],
+ ['Oppipoika',['Apprentice','Lärling','Lehrling','Apprenti','Aprendiz']],
+ ['Oppipoika maksaa #',['The apprentice costs #','Lärlingen kostar #','Der Lehrling kostet #','L’apprenti coûte #','El aprendiz cuesta #']],
+ ['🎯 Simon oppipoika asettuu viereesi',['🎯 Simo’s apprentice takes position beside you','🎯 Simos lärling tar plats bredvid dig','🎯 Simos Lehrling geht neben dir in Stellung','🎯 L’apprenti de Simo se place à tes côtés','🎯 El aprendiz de Simo se coloca a tu lado']],
+ ['Hän ampuu hetken. Viimeisen maalin jätät sinulle.',['He shoots for a while. He leaves the last target to you.','Han skjuter en stund. Sista målet lämnar han åt dig.','Er schießt eine Weile. Das letzte Ziel überlässt er dir.','Il tire un moment. Il te laisse la dernière cible.','Dispara un rato. El último objetivo te lo deja a ti.']],
+ ['🎯 Oppipoika lähti kotiin. Voit palkata hänet uudelleen.',['🎯 The apprentice went home. You can hire him again.','🎯 Lärlingen gick hem. Du kan anlita honom igen.','🎯 Der Lehrling ist nach Hause gegangen. Du kannst ihn erneut anheuern.','🎯 L’apprenti est rentré. Tu peux le réengager.','🎯 El aprendiz se fue a casa. Puedes contratarlo de nuevo.']]
+].forEach(([k,v])=>{if(!TRD[k])TRD[k]=v;});
 /* ---------- ansiomerkit, virransäästö ---------- */
 const BADGES=[
  {k:'first',ic:'🎖️',n:'Ensimmäinen tehtävä',d:'Läpäise ensimmäinen tehtävä',t:()=>Object.keys(SAVE.done||{}).some(k=>k!=='train'&&SAVE.done[k]>0)},
@@ -4216,7 +4250,7 @@ bindBtn('bgDone',()=>$('badges').classList.add('hidden'));
 function fpsUI(){const b=$('tFps');if(!b)return;b.textContent=SET.fps30?'Päällä':'Pois';b.classList.toggle('on',!!SET.fps30);}fpsUI();
 bindBtn('tFps',()=>{SET.fps30=!SET.fps30;saveSet();fpsUI();toast(SET.fps30?'Virransäästö päällä: 30 kuvaa sekunnissa':'Virransäästö pois',2200);});
 setInterval(badgeCheck,3000);
-window.__ta={BADGES,badgeCheck,badgeList,rangeSponsor,fpsUI,SET,BZ,SAVE};window.__save=SAVE;window.__music={get vol(){return bgmVol},get paused(){return bgm.paused},get on(){return bgmOn},SET};
+window.__ta={APP,appBuy,BADGES,badgeCheck,badgeList,rangeSponsor,fpsUI,SET,BZ,SAVE};window.__save=SAVE;window.__music={get vol(){return bgmVol},get paused(){return bgm.paused},get on(){return bgmOn},SET};
 
 /* Lisäkäännökset (laitesiirto, päiväpalkinnon kerroin, koulutuksen tavoite) ja pelin läpäisyn onnittelu */
 (function(){const A={
