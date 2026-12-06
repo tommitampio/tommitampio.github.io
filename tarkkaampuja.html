@@ -450,7 +450,7 @@ const MISSIONS=[
   {id:'summit',n:'12',part:3, icon:'🤝', name:'Huippukokous', tgt:'Uhkat', desc:'Viisi terroristia ja kaksi ampujaa katoilla.'},
   {id:'chopper',n:'13',part:4, icon:'🚁', name:'Helikopteri', tgt:'Kattojen ampujat', desc:'Ammu kopterin ovelta katoille ja kadulle. Lopuksi vastaan tulee vihollisen kopteri.'},
   {id:'chase',n:'14',part:4, icon:'🚙', name:'Takaa-ajo', tgt:'Väijyjät', desc:'Istut pakoauton lavalla. Kaada takaa-ajajat ja tien varren väijyjät.'},
-  {id:'prison',n:'15',part:4, icon:'🔓', name:'Vankikarkurit', tgt:'Karkurit', desc:'Vankilasta karkaa vankeja. Pysäytä heidät kumiluodeilla ennen kuin kolme pääsee pakoon.'},
+  {id:'prison',n:'15',part:4, icon:'🔓', name:'Vankikarkurit', tgt:'Karkurit', desc:'Vankilan portti murtuu ja vankeja karkaa. Pysäytä heidät kumiluodeilla ennen kuin kolme pääsee pakoon.'},
   {id:'train',n:'🎓',part:5, icon:'🎯', name:'Ampumakoulutus', tgt:'Taulut', desc:'Opettele ohjaus rauhassa: pelkkiä maalitauluja, ei kiirettä eikä vihollisia.'},
 ];
 
@@ -3060,7 +3060,7 @@ function prisonEscape(sl){
   if(P.esc>=P.MAXE){endMission(false,'Kolme vankia pääsi pakoon');return;}
   msg('Vanki pääsi pakoon! ('+P.esc+'/'+P.MAXE+')',1600);snd.alarm();}
 function spawnPrisoner(side){
-  const P=M.pr,z0=-82+rnd(-1,1),x0=side*66;
+  const P=M.pr,z0=-82+rnd(-1,1),x0=side*66;const dr=P.doors&&P.doors[side];if(dr&&dr.visible){dr.visible=false;if(P.first)msg('HÄLYTYS! Vankilan portti murtui',1800);}
   const sl=makeSoldier(x0,z0,{vest:0xe8751a,helm:0xe8751a});
   if(sl.gun)sl.gun.visible=false;
   sl.rubber=true;sl.noAlert=true;sl.spd=rnd(3.4,4.6);sl.wi=0;
@@ -3072,19 +3072,35 @@ function spawnPrisoner(side){
   msg('Vanki karkaa '+(side<0?'VASEMMALTA':'OIKEALTA')+'!',1400);snd.alarm();
   return sl;}
 function buildPrisonContent(){
-  for(const sd of [-1,1]){const x=sd*74;
-    add(new T.BoxGeometry(26,7,10),0x8a8478,x,3.5,-90);
-    add(new T.BoxGeometry(5,4.2,0.3),0x2a2a2e,sd*66,2.1,-84.9,{cast:false});
-    for(let k=0;k<6;k++)add(new T.BoxGeometry(0.2,4.2,0.1),0x555a60,sd*66-2+k*0.8,2.1,-84.7,{cast:false,hit:false});
-    add(new T.BoxGeometry(26,0.5,0.5),0x555a60,x,7.5,-85,{cast:false,hit:false});
-    for(let k=0;k<7;k++)add(new T.BoxGeometry(0.15,1.3,0.15),0x555a60,x-12+k*4,8.2,-85,{cast:false,hit:false});}
-  const sign=canvasTex(256,64,(c,w,h)=>{c.fillStyle='#2a2f38';c.fillRect(0,0,w,h);c.fillStyle='#d8d0c0';c.font='bold 36px Georgia,serif';c.textAlign='center';c.textBaseline='middle';c.fillText(trS('VANKILA'),w/2,h/2+2);});
-  for(const sd of [-1,1])add(new T.BoxGeometry(7,1.7,0.15),0,sd*66,5.4,-84.8,{mat:new T.MeshLambertMaterial({map:sign}),cast:false,hit:false});
+  const fenceT=canvasTex(64,64,(c,w,h)=>{c.clearRect(0,0,w,h);c.strokeStyle='rgba(190,196,204,.9)';c.lineWidth=2;for(let i=-64;i<128;i+=12){c.beginPath();c.moveTo(i,0);c.lineTo(i+64,64);c.stroke();c.beginPath();c.moveTo(i+64,0);c.lineTo(i,64);c.stroke();}});
+  fenceT.wrapS=fenceT.wrapT=T.RepeatWrapping;
+  const wallT=canvasTex(128,128,(c,w,h)=>{c.fillStyle='#8f8a7e';c.fillRect(0,0,w,h);c.strokeStyle='rgba(60,56,48,.45)';c.lineWidth=2;for(let y=0;y<h;y+=16){c.beginPath();c.moveTo(0,y);c.lineTo(w,y);c.stroke();for(let x=(y/16%2)*16;x<w;x+=32){c.beginPath();c.moveTo(x,y);c.lineTo(x,y+16);c.stroke();}}});
+  M.pr={N:12,MAXE:3,sp:0,esc:0,t:0,nextT:4,gap:4.8,first:true,doors:{}};
+  for(const sd of [-1,1]){const x=sd*76;
+    // vankilan päärakennus ja korkea muuri
+    add(new T.BoxGeometry(30,9,12),0,x,4.5,-96,{mat:new T.MeshLambertMaterial({map:wallT})});
+    add(new T.BoxGeometry(34,0.5,0.8),0x555a60,x,9.4,-96);
+    for(let k=0;k<5;k++)add(new T.BoxGeometry(2.2,1.5,0.15),0x1a1d22,x-10+k*5,6,-89.9,{cast:false,hit:false});
+    // piikkilanka-aita pihan edessä ja portin molemmilla puolilla
+    for(const [fx,fl] of [[sd*57,18],[sd*91,18]]){const fm=new T.MeshBasicMaterial({map:fenceT,transparent:true,side:T.DoubleSide,depthWrite:false});fenceT.repeat.set(fl/3,1);
+      add(new T.PlaneGeometry(fl,4.5),0,fx,2.25,-85,{mat:fm,cast:false,hit:false});
+      for(let k=0;k<=fl;k+=6)add(new T.CylinderGeometry(0.1,0.1,5,6),0x6a6e74,fx-fl/2+k,2.5,-85,{cast:false,hit:false});}
+    // vartiotorni valonheittimellä
+    const tx=sd*58;add(new T.CylinderGeometry(0.6,0.8,10,8),0x6a6458,tx,5,-88);
+    add(new T.BoxGeometry(3.4,2.2,3.4),0x4a4a4e,tx,11,-88);add(new T.ConeGeometry(2.6,1.4,4),0x2e2e32,tx,12.7,-88,{ry:Math.PI/4});
+    add(new T.SphereGeometry(0.5,8,8),0xfff2b0,tx,10.4,-86,{mat:new T.MeshBasicMaterial({color:0xfff2b0}),cast:false,hit:false});
+    // portti ja kyltti
+    M.pr.doors[sd]=add(new T.BoxGeometry(5.4,4.4,0.3),0x2a2a2e,sd*66,2.2,-85.1,{cast:false,hit:false});
+    for(let k=0;k<6;k++)add(new T.BoxGeometry(0.16,4.4,0.1),0x7a7f86,sd*66-2.2+k*0.88,2.2,-84.9,{cast:false,hit:false});
+    // pakoauto kadun päässä, jota kohti karataan
+    const vx=-sd*68;add(new T.BoxGeometry(5.5,2.3,2.4),0x222428,vx,1.45,-76.6,{cast:false});add(new T.BoxGeometry(2.2,1.5,2.3),0x2c2e34,vx-sd*(-1.6)*0+(-sd)*-2.6*-1,1.1,-76.6,{cast:false});
+    for(const wz of [-77.8,-75.4])for(const wx of [-1.8,1.8])add(new T.CylinderGeometry(0.45,0.45,0.3,12),0x111111,vx+wx,0.45,wz,{cast:false,hit:false,rx:Math.PI/2});}
+  const sign=canvasTex(256,64,(c,w,h)=>{c.fillStyle='#2a2f38';c.fillRect(0,0,w,h);c.fillStyle='#d8d0c0';c.font='bold 34px Georgia,serif';c.textAlign='center';c.textBaseline='middle';c.fillText(trS('VANKILA'),w/2,h/2+2);});
+  for(const sd of [-1,1])add(new T.BoxGeometry(8,1.8,0.15),0,sd*66,5.6,-85,{mat:new T.MeshLambertMaterial({map:sign}),cast:false,hit:false});
   M.camPos=new T.Vector3(0,21.9,1.2);M.yaw0=0;M.pitch0=-0.27;M.yawLim=1.25;
-  M.pr={N:8,MAXE:3,sp:0,esc:0,t:0,nextT:3,gap:5.5,first:true};
-  M.goal='Kumiluodit: pysäytä karkurit – kolme pakenijaa päättää tehtävän';M.upd=updPrison;}
+  M.goal='Vankilahälytys! Kumiluodit: pysäytä karkurit – kolme pakenijaa päättää tehtävän';M.upd=updPrison;}
 function updPrison(dt){const P=M.pr;if(!P||M.state!=='play')return;P.t+=dt;
-  while(P.sp<P.N&&P.t>=P.nextT){spawnPrisoner(P.first?-1:(Math.random()<0.5?-1:1));P.first=false;P.sp++;P.nextT+=P.gap*rnd(0.8,1.25);}}
+  while(P.sp<P.N&&P.t>=P.nextT){const dbl=!P.first&&P.sp<P.N-1&&Math.random()<0.3;spawnPrisoner(P.first?-1:(Math.random()<0.5?-1:1));P.first=false;P.sp++;if(dbl){spawnPrisoner(Math.random()<0.5?-1:1);P.sp++;}P.nextT+=P.gap*rnd(0.8,1.25);}}
 
 /* 11. Yösatama: sama satama pimeällä, enemmän salakuljettajia */
 function harborNight(){M.dark=true;M.nl=0;
