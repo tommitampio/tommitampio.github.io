@@ -2407,6 +2407,9 @@ let mus0=null;const godTap=()=>{const now=Date.now();if(now>devArm){godTaps=[];r
   if(n===20){clearTimeout(window.__godT);window.__godT=setTimeout(()=>{if(godTaps.length>=20&&godTaps.length<30){godTaps=[];rs();SAVE.god?toggleGod():askCode('g');}},2400);}
   if(n>=30){clearTimeout(window.__godT);godTaps=[];setTimeout(()=>{rs();SAVE.sgod?toggleSGod():askCode('s');},420);}};
 [$('tSfx').parentNode,$('tMusic').parentNode].forEach(r=>r.addEventListener('pointerdown',godTap));
+/* Testaajien salainen aloituspaketti: napauta grafiikkarivia 10 kertaa -> +20 000 pistettä, kerran per pelitallennus */
+let spTaps=[];$('tGfx').parentNode.addEventListener('pointerdown',()=>{const now=Date.now();if(!spTaps.length||now-spTaps[spTaps.length-1]>2500)spTaps=[];spTaps.push(now);
+  if(spTaps.length>=10){spTaps=[];if(SAVE.starter){toast('🎁 Aloituspaketti on jo otettu',1800);return;}SAVE.starter=1;SAVE.pts+=20000;saveSave();refreshShopBtn();try{snd.buy();}catch(e){}toast('🎁 Testaajan aloituspaketti!<br><small>+20 000 pistettä</small>',3200);}});
 
 /* ---------- omaisuus: voittorahoilla vene, jahti, huvila ja oma saari ---------- */
 const OWN=[
