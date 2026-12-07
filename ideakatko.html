@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light dark">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Ideakätkö – Tommi Tampio</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Ideakätkö: pystysuuntainen ideavirta (vieritys), oma päivätavoite ja omat kätkökokoelmat.
+   Sama sisältö ja ulkoasun perusta kuin Oivalluskorteissa, mutta toteutus on eri: ei pyyhkäisykorttia vaan syöte. */
+:root {
+  --bg: #F2F5F7;
+  --card: #FFFFFF;
+  --fg: #14202A;
+  --muted: #566672;
+  --rule: #CBD5DC;
+  --accent: #1F5C8B;
+  --font-display: "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E151B; --card: #16212A; --fg: #E6ECF0; --muted: #93A3AE; --rule: #26343E; --accent: #78B6E4;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0E151B; --card: #16212A; --fg: #E6ECF0; --muted: #93A3AE; --rule: #26343E; --accent: #78B6E4;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font-family: var(--font-body); font-size: 1rem; line-height: 1.6;
+  padding-block: 4rem 3rem;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 40rem; margin: 0 auto; display: flex; flex-direction: column; gap: 1.25rem; }
+a { color: var(--accent); text-underline-offset: 0.2em; }
+a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
+.top-nav { font-size: 0.9rem; display: flex; gap: 1rem; }
+.top-nav a { text-decoration: none; }
+h1 {
+  font-family: var(--font-display); font-weight: 700;
+  font-size: clamp(2.2rem, 8vw, 3.4rem); line-height: 1.02; letter-spacing: -0.02em;
+  margin: 0.75rem 0 0.5rem; text-wrap: balance;
+}
+.lead { font-size: 1.05rem; max-width: 34rem; margin: 0; color: var(--muted); }
+button { font: inherit; color: inherit; cursor: pointer; }
+input { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+
+/* Päivätavoite: tarttuu yläreunaan vierittäessä */
+.goal {
+  position: sticky; top: 0; z-index: 5;
+  background: var(--bg); padding: 0.6rem 0 0.7rem; border-bottom: 1px solid var(--rule);
+  display: flex; flex-direction: column; gap: 0.45rem;
+}
+.goal-row { display: flex; justify-content: space-between; gap: 1rem; font-size: 0.9rem; }
+.goal-row b { font-family: var(--font-display); font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; font-size: 0.78rem; }
+.goal-row .streak { color: var(--muted); }
+.bar { height: 6px; border-radius: 3px; background: var(--rule); overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width 0.4s ease-out; }
+.goal.done .bar i { background: oklch(0.68 0.14 150); }
+@media (prefers-reduced-motion: reduce) { .bar i { transition: none; } }
+
+.tabs { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; }
+.tab { background: transparent; border: 0; padding: 0.7rem 0.5rem; min-height: 3rem; font-weight: 500; }
+.tab + .tab { border-left: 1px solid var(--rule); }
+.tab[aria-selected="true"] { background: var(--accent); color: var(--bg); }
+
+/* Aiheet: vaakasuunnassa vieritettävä rivi */
+.topics { display: flex; gap: 0.45rem; overflow-x: auto; padding-bottom: 0.4rem; scrollbar-width: thin; }
+.chip {
+  flex: none; font-size: 0.9rem; background: transparent; color: var(--fg);
+  border: 1px solid var(--rule); border-radius: 999px; padding: 0.35rem 0.85rem; min-height: 2.25rem;
+  display: inline-flex; align-items: center; gap: 0.45rem; white-space: nowrap;
+}
+.chip i { width: 0.6rem; height: 0.6rem; border-radius: 50%; background: oklch(0.68 0.14 var(--h)); }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 500; }
+
+.feed { display: flex; flex-direction: column; gap: 0.9rem; }
+.idea {
+  --h: 250;
+  background: var(--card); border-radius: 4px 16px 16px 4px;
+  border-left: 5px solid oklch(0.68 0.14 var(--h));
+  padding: 1rem 1.15rem 0.9rem; display: flex; flex-direction: column; gap: 0.55rem;
+  scroll-margin-top: 6rem;
+}
+.idea.read { opacity: 0.88; }
+.tag {
+  font-family: var(--font-display); font-weight: 500; font-size: 0.75rem;
+  letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
+  display: flex; justify-content: space-between; gap: 1rem;
+}
+.idea h2 {
+  font-family: var(--font-display); font-weight: 700; font-size: clamp(1.3rem, 5.5vw, 1.6rem);
+  line-height: 1.12; letter-spacing: -0.015em; margin: 0; text-wrap: balance;
+}
+.idea p { margin: 0; font-size: 1.02rem; line-height: 1.55; }
+.idea p.clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.more { align-self: flex-start; background: none; border: 0; padding: 0.2rem 0; color: var(--accent); font-size: 0.92rem; text-decoration: underline; text-underline-offset: 0.2em; min-height: 2rem; }
+.src { font-size: 0.85rem; color: var(--muted); line-height: 1.4; border-top: 1px solid var(--rule); padding-top: 0.5rem; }
+.act { display: flex; gap: 0.5rem; }
+.btn {
+  font-size: 0.95rem; font-weight: 500; background: transparent; color: var(--fg);
+  border: 1px solid var(--rule); border-radius: 8px; min-height: 2.75rem; padding: 0.4rem 0.9rem;
+}
+.btn:hover { border-color: var(--accent); }
+.btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.btn.solid { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.btn.danger { color: #B3261E; }
+:root[data-theme="dark"] .btn.danger { color: #FF8A80; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn.danger { color: #FF8A80; } }
+.quiet { background: none; border: 0; color: var(--accent); text-decoration: underline; text-underline-offset: 0.2em; padding: 0.4rem 0; font-size: 0.95rem; align-self: flex-start; }
+.end { text-align: center; color: var(--muted); font-size: 0.95rem; padding: 0.5rem 0 0; }
+
+/* Kätköt */
+.stashes { display: flex; flex-direction: column; gap: 0.7rem; }
+.stash {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; text-align: left;
+  background: var(--card); border: 1px solid var(--rule); border-radius: 12px; padding: 0.9rem 1.1rem; min-height: 3.5rem;
+}
+.stash:hover { border-color: var(--accent); }
+.stash b { font-family: var(--font-display); font-size: 1.15rem; font-weight: 700; }
+.stash span { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.newrow { display: flex; gap: 0.5rem; }
+.newrow input { flex: 1; min-width: 0; background: var(--card); border: 1px solid var(--rule); border-radius: 8px; padding: 0.5rem 0.75rem; min-height: 2.75rem; }
+.sthead { display: flex; flex-direction: column; gap: 0.6rem; }
+.sthead h2 { font-family: var(--font-display); font-weight: 700; font-size: 1.7rem; line-height: 1.1; margin: 0; }
+.stbtns { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.empty { border: 1px dashed var(--rule); border-radius: 12px; padding: 1.6rem 1.2rem; }
+.empty h2 { font-family: var(--font-display); font-size: 1.3rem; margin: 0 0 0.3rem; }
+.empty p { margin: 0; color: var(--muted); }
+
+/* Kätkövalitsin: alalaita */
+.sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 20; }
+.sheet {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; max-height: 80vh; overflow-y: auto;
+  background: var(--card); border-radius: 18px 18px 0 0; border-top: 1px solid var(--rule);
+  padding: 1.1rem max(16px, env(safe-area-inset-left, 0px)) calc(1.2rem + env(safe-area-inset-bottom, 0px));
+}
+.sheet-in { max-width: 40rem; margin: 0 auto; display: flex; flex-direction: column; gap: 0.7rem; }
+.sheet h2 { font-family: var(--font-display); font-size: 1.25rem; margin: 0; }
+.sheet .pick { display: flex; justify-content: space-between; gap: 1rem; text-align: left; width: 100%; }
+footer { font-size: 0.85rem; color: var(--muted); margin-top: 1.5rem; }
+@media (max-width: 34rem) { body { padding-block: 2.5rem 2rem; } }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <nav class="top-nav"><a href="index.html">‹ Etusivu</a></nav>
+    <div data-noi18n>
+      <h1 id="k-h1">Ideakätkö</h1>
+      <p class="lead" id="k-lead">Vieritä ideoita, lue ne ja kätke parhaat omiin kokoelmiin.</p>
+    </div>
+  </header>
+
+  <div id="app" data-noi18n>
+    <div class="goal" id="k-goal">
+      <div class="goal-row"><b id="k-goal-t">Tänään</b><span id="k-goal-n"></span><span class="streak" id="k-streak"></span></div>
+      <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="5" id="k-bar"><i id="k-bar-i"></i></div>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" id="k-tab-feed" type="button" aria-selected="true">Löydä</button>
+      <button class="tab" role="tab" id="k-tab-stash" type="button" aria-selected="false">Kätköni</button>
+    </div>
+
+    <section id="k-feedview" style="display:flex;flex-direction:column;gap:1rem">
+      <div class="topics" id="k-topics"></div>
+      <div class="feed" id="k-feed"></div>
+      <button class="quiet" id="k-shuffle" type="button">Sekoita</button>
+    </section>
+
+    <section id="k-stashview" hidden style="display:flex;flex-direction:column;gap:1rem"></section>
+  </div>
+
+  <footer>© <span id="vuosi">2026</span> Tommi Tampio</footer>
+</main>
+
+<div class="sheet-bg" id="k-bg" hidden></div>
+<section class="sheet" id="k-sheet" role="dialog" aria-modal="true" aria-labelledby="k-sheet-h" hidden data-noi18n>
+  <div class="sheet-in">
+    <h2 id="k-sheet-h">Kätke kokoelmaan</h2>
+    <div id="k-sheet-list" style="display:flex;flex-direction:column;gap:0.5rem"></div>
+    <div class="newrow">
+      <input id="k-new" type="text" maxlength="30" autocomplete="off">
+      <button class="btn" id="k-new-add" type="button">Lisää</button>
+    </div>
+    <button class="btn solid" id="k-sheet-done" type="button">Valmis</button>
+  </div>
+</section>
+
+<script>try{document.getElementById("vuosi").textContent=new Date().getFullYear()}catch(e){}</script>
+<script src="oivallukset.js"></script>
+<script>
+(function () {
+  var DATA = window.OIVALLUKSET;
+  if (!DATA) return;
+  var K = DATA.kokoelmat, C = DATA.kortit;
+  var LANGS = ["fi", "sv", "en"];
+  var GOAL = 5;
+  // [suomi, ruotsi, englanti]
+  var UI = {
+    h1: ["Ideakätkö", "Idékistan", "Idea Stash"],
+    lead: ["Vieritä ideoita, lue ne ja kätke parhaat omiin kokoelmiin. Kätkösi pysyvät omassa selaimessasi.",
+           "Bläddra bland idéer, läs dem och göm de bästa i egna samlingar. Samlingarna stannar i din egen webbläsare.",
+           "Scroll through ideas, read them and stash the best in your own collections. Stashes stay in your own browser."],
+    today: ["Tänään", "Idag", "Today"],
+    streak: ["Putki", "Svit", "Streak"],
+    days: ["pv", "dgr", "days"],
+    done: ["Päivän tavoite saavutettu ✓", "Dagens mål nått ✓", "Daily goal reached ✓"],
+    feed: ["Löydä", "Upptäck", "Discover"],
+    stash: ["Kätköni", "Mina samlingar", "My stashes"],
+    all: ["Kaikki", "Alla", "All"],
+    shuffle: ["Sekoita", "Blanda", "Shuffle"],
+    more: ["Lue lisää", "Läs mer", "Read more"],
+    less: ["Vähemmän", "Mindre", "Less"],
+    src: ["Lähde", "Källa", "Source"],
+    save: ["Kätke", "Göm", "Stash"],
+    isSaved: ["Kätketty ✓", "Gömd ✓", "Stashed ✓"],
+    sheetH: ["Kätke kokoelmaan", "Göm i samling", "Stash in a collection"],
+    newPh: ["Uusi kokoelma, esim. Työhön", "Ny samling, t.ex. Jobbet", "New collection, e.g. Work"],
+    add: ["Lisää", "Lägg till", "Add"],
+    ready: ["Valmis", "Klar", "Done"],
+    defName: ["Kätköni", "Min samling", "My stash"],
+    ideas: ["ideaa", "idéer", "ideas"],
+    newStash: ["Uusi kokoelma", "Ny samling", "New collection"],
+    back: ["‹ Kaikki kokoelmat", "‹ Alla samlingar", "‹ All collections"],
+    rename: ["Nimeä uudelleen", "Byt namn", "Rename"],
+    save2: ["Tallenna nimi", "Spara namn", "Save name"],
+    del: ["Poista kokoelma", "Ta bort samlingen", "Delete collection"],
+    del2: ["Paina uudelleen: poistetaanko?", "Tryck igen: ta bort?", "Press again: delete?"],
+    remove: ["Poista kätköstä", "Ta bort", "Remove"],
+    emptyH: ["Ei vielä ideoita", "Inga idéer än", "No ideas yet"],
+    emptyP: ["Kun jokin idea kolahtaa, paina Kätke. Löydät sen sitten täältä.",
+             "När en idé träffar rätt, tryck på Göm. Sedan hittar du den här.",
+             "When an idea hits home, press Stash. You will then find it here."],
+    end: ["Kaikki ideat luettu tällä aiheella. Kokeile toista aihetta.", "Alla idéer lästa i det här ämnet. Prova ett annat.", "You have seen every idea on this topic. Try another one."]
+  };
+  var KEY = "ideakatko";
+  var $ = function (id) { return document.getElementById(id); };
+  var li = 0;
+  try { var s = LANGS.indexOf(localStorage.getItem("kieli")); if (s > 0) li = s; } catch (e) {}
+
+  // Päivämäärä Helsingin ajassa, muodossa 2026-12-07
+  function today() {
+    try { return new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Helsinki" }); }
+    catch (e) { return new Date().toISOString().slice(0, 10); }
+  }
+  function prevDay(d) {
+    var t = new Date(d + "T12:00:00Z"); t.setUTCDate(t.getUTCDate() - 1);
+    return t.toISOString().slice(0, 10);
+  }
+  // Päivän mukaan sekoitettu järjestys: sama päivän aikana, uusi huomenna
+  function rng(seed) {
+    var a = 0; for (var i = 0; i < seed.length; i++) a = (a * 31 + seed.charCodeAt(i)) >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0; var t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function shuffled(r) {
+    var a = C.map(function (_, i) { return i; });
+    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+
+  var st = {
+    f: "kaikki", tab: "feed", open: null,
+    day: today(), order: null,
+    stashes: [{ id: "oma", name: null, ideas: [] }],
+    read: { d: today(), ids: [] },
+    streak: { last: "", n: 0 }
+  };
+  try {
+    var raw = JSON.parse(localStorage.getItem(KEY) || "null");
+    if (raw) {
+      if (Array.isArray(raw.stashes) && raw.stashes.length) {
+        st.stashes = raw.stashes.map(function (x) {
+          return { id: String(x.id), name: typeof x.name === "string" ? x.name : null,
+                   ideas: (Array.isArray(x.ideas) ? x.ideas : []).filter(function (i) { return !!C[i]; }) };
+        });
+      }
+      if (raw.read && raw.read.d === st.read.d && Array.isArray(raw.read.ids)) st.read.ids = raw.read.ids.filter(function (i) { return !!C[i]; });
+      if (raw.streak && typeof raw.streak.n === "number") st.streak = { last: String(raw.streak.last || ""), n: raw.streak.n };
+      if (raw.day === st.day && Array.isArray(raw.order)) st.order = raw.order;
+      if (typeof raw.f === "string") st.f = raw.f;
+    }
+  } catch (e) {}
+  if (!st.order) st.order = shuffled(rng(st.day));
+  else { var sn = {}; st.order.forEach(function (i) { sn[i] = 1; }); C.forEach(function (_, i) { if (!sn[i]) st.order.push(i); }); st.order = st.order.filter(function (i) { return !!C[i]; }); }
+  function coll(id) { for (var i = 0; i < K.length; i++) if (K[i].id === id) return K[i]; return null; }
+  if (st.f !== "kaikki" && !coll(st.f)) st.f = "kaikki";
+
+  function persist() {
+    try { localStorage.setItem(KEY, JSON.stringify({ f: st.f, day: st.day, order: st.order, stashes: st.stashes, read: st.read, streak: st.streak })); } catch (e) {}
+  }
+  function stashName(s) { return s.name || UI.defName[li]; }
+  function isSaved(i) { return st.stashes.some(function (s) { return s.ideas.indexOf(i) >= 0; }); }
+  function byId(id) { for (var i = 0; i < st.stashes.length; i++) if (st.stashes[i].id === id) return st.stashes[i]; return null; }
+  function mk(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; }
+
+  // ---------- Päivätavoite ----------
+  function goalRender() {
+    if (st.read.d !== today()) { st.read = { d: today(), ids: [] }; }
+    var n = Math.min(st.read.ids.length, GOAL);
+    $("k-goal").classList.toggle("done", n >= GOAL);
+    $("k-goal-t").textContent = UI.today[li];
+    $("k-goal-n").textContent = n >= GOAL ? UI.done[li] : n + " / " + GOAL;
+    $("k-streak").textContent = st.streak.n > 0 ? UI.streak[li] + " " + st.streak.n + " " + UI.days[li] : "";
+    $("k-bar-i").style.width = (n / GOAL * 100) + "%";
+    $("k-bar").setAttribute("aria-valuenow", String(n));
+  }
+  function markRead(i, el) {
+    if (st.read.d !== today()) st.read = { d: today(), ids: [] };
+    if (el) el.classList.add("read");
+    if (st.read.ids.indexOf(i) >= 0) return;
+    st.read.ids.push(i);
+    if (st.read.ids.length === GOAL && st.streak.last !== st.read.d) {
+      st.streak = { last: st.read.d, n: st.streak.last === prevDay(st.read.d) ? st.streak.n + 1 : 1 };
+    }
+    goalRender(); persist();
+  }
+
+  // ---------- Ideakortti ----------
+  var io = null;
+  function ideaCard(i, opts) {
+    opts = opts || {};
+    var c = C[i], k = coll(c.k);
+    var a = mk("article", "idea" + (st.read.ids.indexOf(i) >= 0 ? " read" : ""));
+    a.style.setProperty("--h", k.h); a.setAttribute("data-i", i);
+    var tag = mk("div", "tag"); tag.appendChild(mk("span", "", k.n[li])); a.appendChild(tag);
+    a.appendChild(mk("h2", "", c.o[li]));
+    var p = mk("p", opts.full ? "" : "clamp", c.t[li]); a.appendChild(p);
+    if (!opts.full) {
+      var more = mk("button", "more", UI.more[li]); more.type = "button"; more.setAttribute("aria-expanded", "false");
+      more.addEventListener("click", function () {
+        var open = p.classList.toggle("clamp") === false;
+        more.textContent = open ? UI.less[li] : UI.more[li];
+        more.setAttribute("aria-expanded", open ? "true" : "false");
+        if (open) markRead(i, a);
+      });
+      a.appendChild(more);
+    }
+    var src = mk("div", "src"); src.appendChild(document.createTextNode(UI.src[li] + ": " + c.l[li])); a.appendChild(src);
+    var act = mk("div", "act");
+    var b = mk("button", "btn save", ""); b.type = "button"; b.setAttribute("data-i", i);
+    b.addEventListener("click", function () { openSheet(i); });
+    act.appendChild(b);
+    if (opts.stash) {
+      var rm = mk("button", "btn", UI.remove[li]); rm.type = "button";
+      rm.addEventListener("click", function () {
+        var s = byId(opts.stash), p2 = s.ideas.indexOf(i); if (p2 >= 0) s.ideas.splice(p2, 1);
+        persist(); render();
+      });
+      act.appendChild(rm);
+    }
+    a.appendChild(act);
+    paintSave(b, i);
+    return a;
+  }
+  function paintSave(b, i) {
+    var on = isSaved(i);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+    b.textContent = on ? UI.isSaved[li] : UI.save[li];
+  }
+  function paintAllSave() {
+    var bs = document.querySelectorAll("button.save[data-i]");
+    for (var n = 0; n < bs.length; n++) paintSave(bs[n], +bs[n].getAttribute("data-i"));
+  }
+
+  // ---------- Löydä-näkymä ----------
+  function topics() {
+    var box = $("k-topics"); box.textContent = "";
+    var items = [{ id: "kaikki", n: UI.all[li] }].concat(K.map(function (k) { return { id: k.id, n: k.n[li], h: k.h }; }));
+    items.forEach(function (it) {
+      var b = mk("button", "chip"); b.type = "button";
+      b.setAttribute("aria-pressed", st.f === it.id ? "true" : "false");
+      if (it.h !== undefined) { var d = mk("i"); d.style.setProperty("--h", it.h); b.appendChild(d); }
+      b.appendChild(document.createTextNode(it.n));
+      b.addEventListener("click", function () { st.f = it.id; persist(); render(); window.scrollTo(0, 0); });
+      box.appendChild(b);
+    });
+  }
+  function feed() {
+    var box = $("k-feed"); box.textContent = "";
+    if (io) { io.disconnect(); io = null; }
+    var l = st.order.filter(function (i) { return st.f === "kaikki" || C[i].k === st.f; });
+    l.forEach(function (i) { box.appendChild(ideaCard(i)); });
+    box.appendChild(mk("div", "end", UI.end[li]));
+    if ("IntersectionObserver" in window) {
+      var timers = {};
+      io = new IntersectionObserver(function (es) {
+        es.forEach(function (e) {
+          var el = e.target, i = +el.getAttribute("data-i");
+          if (e.isIntersecting) {
+            if (st.read.ids.indexOf(i) >= 0) return;
+            timers[i] = setTimeout(function () { markRead(i, el); }, 1800);
+          } else if (timers[i]) { clearTimeout(timers[i]); delete timers[i]; }
+        });
+      }, { threshold: 0.7 });
+      var cards = box.querySelectorAll(".idea");
+      for (var n = 0; n < cards.length; n++) io.observe(cards[n]);
+    }
+  }
+
+  // ---------- Kätköni-näkymä ----------
+  function stashView() {
+    var v = $("k-stashview"); v.textContent = "";
+    var s = st.open && byId(st.open);
+    if (!s) {
+      st.open = null;
+      var list = mk("div", "stashes");
+      st.stashes.forEach(function (x) {
+        var b = mk("button", "stash"); b.type = "button";
+        b.appendChild(mk("b", "", stashName(x)));
+        b.appendChild(mk("span", "", x.ideas.length + " " + UI.ideas[li]));
+        b.addEventListener("click", function () { st.open = x.id; render(); window.scrollTo(0, 0); });
+        list.appendChild(b);
+      });
+      v.appendChild(list);
+      var row = mk("div", "newrow");
+      var inp = mk("input"); inp.type = "text"; inp.maxLength = 30; inp.placeholder = UI.newPh[li]; inp.setAttribute("aria-label", UI.newStash[li]);
+      var add = mk("button", "btn", UI.add[li]); add.type = "button";
+      var go = function () { if (newStash(inp.value)) render(); };
+      add.addEventListener("click", go);
+      inp.addEventListener("keydown", function (e) { if (e.key === "Enter") go(); });
+      row.appendChild(inp); row.appendChild(add); v.appendChild(row);
+      return;
+    }
+    var head = mk("div", "sthead");
+    var back = mk("button", "quiet", UI.back[li]); back.type = "button";
+    back.addEventListener("click", function () { st.open = null; render(); });
+    head.appendChild(back);
+    head.appendChild(mk("h2", "", stashName(s)));
+    var bt = mk("div", "stbtns");
+    var rn = mk("button", "btn", UI.rename[li]); rn.type = "button";
+    rn.addEventListener("click", function () {
+      bt.textContent = "";
+      var inp = mk("input"); inp.type = "text"; inp.maxLength = 30; inp.value = stashName(s); inp.setAttribute("aria-label", UI.rename[li]);
+      var ok = mk("button", "btn solid", UI.save2[li]); ok.type = "button";
+      var save = function () { var nm = inp.value.trim(); if (nm) { s.name = nm; persist(); render(); } };
+      ok.addEventListener("click", save);
+      inp.addEventListener("keydown", function (e) { if (e.key === "Enter") save(); });
+      var r = mk("div", "newrow"); r.style.width = "100%"; r.appendChild(inp); r.appendChild(ok); bt.appendChild(r); inp.focus(); inp.select();
+    });
+    bt.appendChild(rn);
+    if (st.stashes.length > 1) {
+      var dl = mk("button", "btn danger", UI.del[li]); dl.type = "button"; var armed = false;
+      dl.addEventListener("click", function () {
+        if (!armed) { armed = true; dl.textContent = UI.del2[li]; return; }
+        st.stashes = st.stashes.filter(function (x) { return x.id !== s.id; }); st.open = null; persist(); render();
+      });
+      bt.appendChild(dl);
+    }
+    head.appendChild(bt); v.appendChild(head);
+    if (!s.ideas.length) {
+      var e = mk("div", "empty"); e.appendChild(mk("h2", "", UI.emptyH[li])); e.appendChild(mk("p", "", UI.emptyP[li])); v.appendChild(e);
+    } else {
+      var fd = mk("div", "feed");
+      s.ideas.slice().reverse().forEach(function (i) { fd.appendChild(ideaCard(i, { full: true, stash: s.id })); });
+      v.appendChild(fd);
+    }
+  }
+  function newStash(name) {
+    name = String(name || "").trim(); if (!name) return null;
+    var o = { id: "k" + Date.now().toString(36) + Math.floor(Math.random() * 1000), name: name.slice(0, 30), ideas: [] };
+    st.stashes.push(o); persist(); return o;
+  }
+
+  // ---------- Kätkövalitsin ----------
+  var sheetIdea = null, lastFocus = null;
+  function sheetList() {
+    var box = $("k-sheet-list"); box.textContent = "";
+    st.stashes.forEach(function (s) {
+      var on = s.ideas.indexOf(sheetIdea) >= 0;
+      var b = mk("button", "btn pick"); b.type = "button"; b.setAttribute("aria-pressed", on ? "true" : "false");
+      b.appendChild(mk("span", "", stashName(s)));
+      b.appendChild(mk("span", "", on ? "✓" : s.ideas.length));
+      b.addEventListener("click", function () {
+        var p = s.ideas.indexOf(sheetIdea);
+        if (p >= 0) s.ideas.splice(p, 1); else s.ideas.push(sheetIdea);
+        persist(); sheetList(); paintAllSave();
+      });
+      box.appendChild(b);
+    });
+  }
+  function openSheet(i) {
+    sheetIdea = i; lastFocus = document.activeElement;
+    $("k-sheet-h").textContent = UI.sheetH[li];
+    $("k-new").placeholder = UI.newPh[li]; $("k-new").value = "";
+    $("k-new-add").textContent = UI.add[li]; $("k-sheet-done").textContent = UI.ready[li];
+    sheetList();
+    $("k-bg").hidden = false; $("k-sheet").hidden = false;
+    $("k-sheet-done").focus();
+  }
+  function closeSheet() {
+    $("k-bg").hidden = true; $("k-sheet").hidden = true; sheetIdea = null;
+    if (st.tab === "stash") render(); else paintAllSave();
+    if (lastFocus && lastFocus.focus) { try { lastFocus.focus(); } catch (e) {} }
+  }
+  $("k-bg").addEventListener("click", closeSheet);
+  $("k-sheet-done").addEventListener("click", closeSheet);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("k-sheet").hidden) closeSheet(); });
+  function addFromSheet() {
+    var o = newStash($("k-new").value); if (!o) return;
+    if (sheetIdea !== null) o.ideas.push(sheetIdea);
+    persist(); $("k-new").value = ""; sheetList(); paintAllSave();
+  }
+  $("k-new-add").addEventListener("click", addFromSheet);
+  $("k-new").addEventListener("keydown", function (e) { if (e.key === "Enter") addFromSheet(); });
+
+  // ---------- Yhteinen piirto ----------
+  function render() {
+    document.documentElement.lang = LANGS[li];
+    $("k-h1").textContent = UI.h1[li];
+    $("k-lead").textContent = UI.lead[li];
+    $("k-tab-feed").textContent = UI.feed[li];
+    $("k-tab-stash").textContent = UI.stash[li];
+    $("k-tab-feed").setAttribute("aria-selected", st.tab === "feed" ? "true" : "false");
+    $("k-tab-stash").setAttribute("aria-selected", st.tab === "stash" ? "true" : "false");
+    $("k-shuffle").textContent = UI.shuffle[li];
+    goalRender();
+    $("k-feedview").hidden = st.tab !== "feed";
+    $("k-stashview").hidden = st.tab !== "stash";
+    $("k-feedview").style.display = st.tab === "feed" ? "flex" : "none";
+    $("k-stashview").style.display = st.tab === "stash" ? "flex" : "none";
+    if (st.tab === "feed") { topics(); feed(); } else { if (io) { io.disconnect(); io = null; } stashView(); }
+    persist();
+  }
+  $("k-tab-feed").addEventListener("click", function () { st.tab = "feed"; render(); });
+  $("k-tab-stash").addEventListener("click", function () { st.tab = "stash"; st.open = null; render(); window.scrollTo(0, 0); });
+  $("k-shuffle").addEventListener("click", function () {
+    st.order = shuffled(Math.random); render(); window.scrollTo(0, 0);
+  });
+  document.addEventListener("kielivaihto", function (e) {
+    var n = LANGS.indexOf(e.detail); li = n > 0 ? n : 0;
+    if (!$("k-sheet").hidden) { $("k-sheet-h").textContent = UI.sheetH[li]; $("k-new").placeholder = UI.newPh[li]; $("k-new-add").textContent = UI.add[li]; $("k-sheet-done").textContent = UI.ready[li]; sheetList(); }
+    render();
+  });
+
+  render();
+})();
+</script>
+<script src="i18n.js"></script>
+<script data-goatcounter="https://tommitampio.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
