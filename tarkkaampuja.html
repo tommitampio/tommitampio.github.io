@@ -1119,6 +1119,12 @@ function updParade(dt){const sn=M.sniper,G=M.guard,L=M.laser;
   else if(L)L.visible=false;}
 
 /* ---------- 8. Aavikkotukikohta: kenraalin helikopteri ---------- */
+/* viime hetken bonus: kopteri alas vasta kun se on jo ilmassa (mitä korkeammalla, sitä enemmän) */
+function heliNick(v){const b=M.boss;if(v.nick||!b||!b.alive||!b.inside||b.ride!==v)return;
+  if(v.st!=='lift'&&v.st!=='fly')return;v.nick=true;
+  let pr;if(v.st==='lift'){pr=0.5*clamp((v.g.position.y-v.y0)/15,0,1);}
+  else{const cp=camera.position,l=Math.hypot(v.g.position.x-cp.x,v.g.position.z-cp.z);pr=0.5+0.5*clamp(l/430,0,1);}
+  const p=Math.round((300+700*pr)/50)*50*(M.mult||1);M.score+=p;pop('+'+p,'#ffd84a');msg('VIIMEINEN HETKI!',1800);M.slow=Math.max(M.slow||0,1.2);updHud();}
 function makeHeli(x,z,ry){const v={type:'heli',dead:false,hp:5,size:6,wheels:[],smokeT:0,st:'idle',rs:0,vy:0,spd:0,pts:600,hitTxt:'Osuma kopteriin',killMsg:'Kopteri tuhottu!'};
   const g=new T.Group();v.g=g;const ud={veh:v},P=(geo,m,px,py,pz,o)=>vpart(g,ud,geo,m,px,py,pz,o);
   const body=phong(0x5c6240,30),dark=phong(0x2c2e24,20);
@@ -1134,9 +1140,9 @@ function makeHeli(x,z,ry){const v={type:'heli',dead:false,hp:5,size:6,wheels:[],
   for(const sz of [-1.1,1.1]){P(new T.CylinderGeometry(0.06,0.06,4.4,6),dark,0.2,0.12,sz,{rz:Math.PI/2});for(const sx of [-0.9,1.2])P(new T.BoxGeometry(0.08,0.7,0.08),dark,sx,0.5,sz*0.88,{rx:sz*0.25});}
   P(new T.BoxGeometry(1.2,1.0,0.05),0x1a1a16,-0.2,1.5,1.16);P(new T.BoxGeometry(1.2,1.0,0.05),0x1a1a16,-0.2,1.5,-1.16);
   g.position.set(x,H(x,z)+0.3,z);g.rotation.y=ry||0;scene.add(g);v.pos=g.position;v.y0=g.position.y;M.vehicles.push(v);
-  v.onDisable=()=>{const b=M.boss;if(v.st==='lift'||v.st==='fly'){v.st='crash';v.vy=Math.min(v.vy,0);msg('Kopteri syöksyy!',1600);}
+  v.onDisable=()=>{const b=M.boss;if(v.st==='lift'||v.st==='fly'){heliNick(v);v.st='crash';v.vy=Math.min(v.vy,0);msg('Kopteri syöksyy!',1600);}
     else{v.st='broken';if(b&&b.alive&&b.inside&&b.ride===v)bossOut(b,v);msg('Kopteri vaurioitui!',1400);}};
-  v.onDestroy=()=>{const b=M.boss;if(v.st==='lift'||v.st==='fly'||v.st==='crash'){v.st='crash';v.vy=Math.min(v.vy||0,0);}
+  v.onDestroy=()=>{const b=M.boss;if(v.st==='lift'||v.st==='fly'||v.st==='crash'){heliNick(v);v.st='crash';v.vy=Math.min(v.vy||0,0);}
     else{if(b&&b.alive&&b.inside&&b.ride===v)killSoldier(b,false,null,v.pos.clone());v.st='wreck';}};
   return v;}
 function palm(x,z,s){const y=H(x,z);let px=x,py=y;const lean=rnd(-0.25,0.25);
@@ -1649,6 +1655,7 @@ function bloodPool(s){const g=s.g,fwd=new T.Vector3(Math.sin(g.rotation.y),0,Mat
   m.rotation.x=-Math.PI/2;m.position.set(x,H(x,z)+0.025+(s.baseY||0),z);m.scale.set(0.05,0.05,1);scene.add(m);M.pools.push({m,t:0,r:rnd(0.45,0.7)});}
 function destroyVeh(v){
   if(v.dead)return;v.dead=true;M.score+=(v.pts||(v.type==='tank'?500:200))*(M.mult||1);if(v.killMsg)msg(v.killMsg,1500);
+  if(M.viaBarrel&&v.type==='heli'){const bp=300*(M.mult||1);M.score+=bp;pop('+'+bp,'#ffb030');sub('Tynnyriammunta!',1400);}
   v.g.traverse(m=>{if(m.isMesh)m.material=mat(0x1c1a18);});
   if(v.type==='tank'){v.turretV=8;v.turretSpin=rnd(-3,3);if(v.arrow)v.arrow.visible=false;msg('Panssarivaunu tuhottu!',1600);}
   if(v.explosive)M.timers.push({t:0.12,fn:()=>explode(v.g.position.clone().setY(v.g.position.y+2),14,3)});
@@ -1676,7 +1683,7 @@ function explode(p,R,power,noPts){
 function explodeBarrel(b){
   if(b.done)return;b.done=true;b.pending=null;b.g.visible=false;
   const set=new Set();b.g.traverse(m=>set.add(m));M.hitList=M.hitList.filter(m=>!set.has(m));
-  explode(b.pos.clone().setY(b.pos.y+0.6),b.R,b.power);
+  M.viaBarrel=true;try{explode(b.pos.clone().setY(b.pos.y+0.6),b.R,b.power);}finally{M.viaBarrel=false;}
 }
 function damage(d){
   if(M.state!=='play'||SAVE.god)return;d=Math.max(1,Math.round(d*armK()));M.health=Math.max(0,M.health-d);M.lastDmg=M.time;M.dmgFlash=1;snd.hurt();updHud();
@@ -3141,7 +3148,7 @@ const HINTS={
  harbor:'Pomolla on valkoinen lakki, ja hän seisoo laiturin lähellä oikealla. Ammu hänet ENSIMMÄISENÄ. Muuten hän juoksee veneeseen heti hälytyksen tullessa. Jos vene ehtii lähteä, ammu sitä neljä kertaa, niin moottori sammuu.',
  night:'Komentajalla on punainen lakki, ja hän seisoo esikunnan ovella kahden vartijan välissä. Ammu hänet ensimmäisenä. Jos hän ehtii autoon, ammu autoa neljä kertaa: se pysähtyy, ja komentaja juoksee ulos.',
  parade:'Etsi rauhassa: 💼 salkku, 📱 puhelin ja 🧥 paksu takki, jonka edessä on punainen johto. Terroristit lähtevät liikkeelle yksi kerrallaan, joten ehdit ampua heidät. Hieman yli 40 sekunnin kohdalla (tai heti ensimmäisen laukauksen jälkeen, kun peliä on kulunut yli 22 sekuntia) katolle tulee ampuja ja punainen laser. Seuraa laseria ja ammu ampuja 11 sekunnin sisällä.',
- heli:'Kenraalilla on kultainen lakki. Ammu hänet ennen kuin hän pääsee kopterille. Kopterikentän vieressä on punaisia tynnyreitä, jotka tuhoavat maassa olevan kopterin. Lentävä kopteri putoaa viidestä osumasta, raskaalla kiväärillä kahdesta.',
+ heli:'Kenraalilla on kultainen lakki. Ammu hänet ennen kuin hän pääsee kopterille. Kopterikentän vieressä on punaisia tynnyreitä, jotka tuhoavat maassa olevan kopterin. Lentävä kopteri putoaa viidestä osumasta, raskaalla kiväärillä kahdesta. Jos pudotat kopterin vasta, kun se on jo ilmassa, saat viime hetken bonuksen: mitä korkeammalla se on, sitä enemmän pisteitä. Tynnyrillä räjäytetty kopteri antaa lisäpisteet.',
  prison:'Karkurit juoksevat vankilan portilta toiselle puolelle katua. Aseesi ampuu kumiluoteja: karkuri kaatuu mutta ei kuole. Ennakoi juoksua ja tähtää hieman eteen. Kolmas karkuri, joka pääsee pakoon, päättää tehtävän.',
  bank:'Ryöstäjäpomolla on punainen lakki pankin ovella. Ammu hänet ensimmäisenä. Jos hän ehtii pakettiautoon, ammu autoa viisi kertaa (raskaalla kahdesti), niin se pysähtyy ja pomo juoksee ulos.',
  storm:'Lumisateessa näkee vain lähelle. Käytä isoa zoomia ja lämpökiikaria, jos sinulla on se. Kenraali seisoo kopterikentän vieressä vasemmalla. Ammu hänet heti alussa, ennen muita.',
@@ -3925,6 +3932,7 @@ function langPick(){let o=$('langOv');if(!o){o=document.createElement('div');o.i
 /* kiitoslista: ensimmäiset testaajat */
 var CREDITS=['🥇 Mikko Naakka','🥇 Marko Pekkarinen','🥉 Kai Siljander'];
 Object.assign(TRD,{'🎁 Testaajan bonus!':['🎁 Tester bonus!','🎁 Testarbonus!','🎁 Testerbonus!','🎁 Bonus de testeur !','🎁 ¡Bono de probador!'],'Bonus on jo otettu 🙂':['Bonus already claimed 🙂','Bonusen är redan tagen 🙂','Bonus bereits abgeholt 🙂','Bonus déjà récupéré 🙂','Bonus ya reclamado 🙂']});
+Object.assign(TRD,{"Kenraalilla on kultainen lakki. Ammu hänet ennen kuin hän pääsee kopterille. Kopterikentän vieressä on punaisia tynnyreitä, jotka tuhoavat maassa olevan kopterin. Lentävä kopteri putoaa viidestä osumasta, raskaalla kiväärillä kahdesta. Jos pudotat kopterin vasta, kun se on jo ilmassa, saat viime hetken bonuksen: mitä korkeammalla se on, sitä enemmän pisteitä. Tynnyrillä räjäytetty kopteri antaa lisäpisteet.": ["The general wears a gold cap. Shoot him before he reaches the helicopter. Next to the helipad are red barrels that destroy the chopper on the ground. A flying chopper goes down after five hits, or two with the heavy rifle. If you only bring the chopper down once it is already airborne, you get a last-second bonus: the higher it is, the more points. A chopper blown up with a barrel gives extra points.", "Generalen har guldkeps. Skjut honom innan han når helikoptern. Bredvid helikopterplattan finns röda tunnor som förstör helikoptern på marken. En flygande helikopter faller efter fem träffar, två med det tunga geväret. Fäller du helikoptern först när den redan är i luften får du en sista-sekunden-bonus: ju högre den är, desto fler poäng. En helikopter som sprängs med en tunna ger extra poäng.", "Der General trägt eine goldene Mütze. Erschieß ihn, bevor er den Hubschrauber erreicht. Neben dem Landeplatz stehen rote Fässer, die den Hubschrauber am Boden zerstören. Ein fliegender Hubschrauber stürzt nach fünf Treffern ab, mit dem schweren Gewehr nach zwei. Holst du den Hubschrauber erst vom Himmel, wenn er schon in der Luft ist, gibt es einen Last-Second-Bonus: je höher er ist, desto mehr Punkte. Ein mit einem Fass gesprengter Hubschrauber bringt Extrapunkte.", "Le général porte une casquette dorée. Abats-le avant qu'il n'atteigne l'hélicoptère. À côté de l'héliport, des barils rouges détruisent l'hélico au sol. Un hélico en vol tombe après cinq tirs, ou deux avec le fusil lourd. Si tu n'abats l'hélico qu'une fois en l'air, tu obtiens un bonus de dernière seconde : plus il est haut, plus tu gagnes de points. Un hélico détruit avec un baril rapporte des points en plus.", "El general lleva una gorra dorada. Dispárale antes de que llegue al helicóptero. Junto al helipuerto hay barriles rojos que destruyen el helicóptero en tierra. Un helicóptero en vuelo cae con cinco impactos, o con dos usando el rifle pesado. Si derribas el helicóptero justo cuando ya está en el aire, obtienes un bono de último segundo: cuanto más alto esté, más puntos. Un helicóptero volado con un barril da puntos extra."], "VIIMEINEN HETKI!": ["LAST SECOND!", "SISTA SEKUNDEN!", "LETZTE SEKUNDE!", "À LA DERNIÈRE SECONDE !", "¡ÚLTIMO SEGUNDO!"], "Tynnyriammunta!": ["Barrel shot!", "Tunnskott!", "Fassschuss!", "Tir au baril !", "¡Disparo al barril!"]});
 let tbTaps=[];
 function testerBonus(){if(SAVE.tBonus){toast('Bonus on jo otettu 🙂',2200);return;}SAVE.tBonus=1;SAVE.pts+=50000;SAVE.mg=Math.min(5,(SAVE.mg||0)+2);SAVE.rkt=Math.min(3,(SAVE.rkt||0)+2);SAVE.simo=Math.min(4,(SAVE.simo||0)+1);saveSave();refreshShopBtn();try{initAudio();snd.buy();}catch(e){}
   toast('🎁 Testaajan bonus!<br><small>+50 000 p · 🔫 +2 · 🚀 +2 · 🤫 +1</small>',4200);}
