@@ -1656,6 +1656,7 @@ function bloodPool(s){const g=s.g,fwd=new T.Vector3(Math.sin(g.rotation.y),0,Mat
 function destroyVeh(v){
   if(v.dead)return;v.dead=true;M.score+=(v.pts||(v.type==='tank'?500:200))*(M.mult||1);if(v.killMsg)msg(v.killMsg,1500);
   if(M.viaBarrel&&v.type==='heli'){const bp=300*(M.mult||1);M.score+=bp;pop('+'+bp,'#ffb030');sub('Tynnyriammunta!',1400);}
+Object.assign(TRD,{'Napakymppi!':['Bullseye!','Mitt i prick!','Volltreffer!','En plein dans le mille !','¡En el blanco!']});
   v.g.traverse(m=>{if(m.isMesh)m.material=mat(0x1c1a18);});
   if(v.type==='tank'){v.turretV=8;v.turretSpin=rnd(-3,3);if(v.arrow)v.arrow.visible=false;msg('Panssarivaunu tuhottu!',1600);}
   if(v.explosive)M.timers.push({t:0.12,fn:()=>explode(v.g.position.clone().setY(v.g.position.y+2),14,3)});
@@ -1743,8 +1744,14 @@ function resolveShot(h,dir){
     else{puff(h.point,0xb0a490,0.9,0.9,0.6,1.2,0.7);decal(h);debris(h);}}
   if(!isSup()||M.mg>0||heard(h,hitPt))alertAll(hitPt||camera.position.clone().addScaledVector(dir,80));
 }
+/* tarkkuus: kuinka lähellä keskipistettä luoti osui (kohtisuoraan ampumasuuntaa vastaan, metreinä) */
+function aimOff(center,pt,dir){try{const d=pt.clone().sub(center);if(dir&&dir.lengthSq()>0){const n=dir.clone().normalize();d.addScaledVector(n,-d.dot(n));}return d.length();}catch(e){return 9;}}
 function hitSoldier(s,head,pt,dir){
-  killSoldier(s,head,dir);marker(head?'#ff4040':'#ffffff');if(head)sub('Pääosuma!',900);snd.hit();blood(pt,dir);pop('+'+(head?150:100)*(M.mult||1),head?'#ff6a4a':'#ffd84a');
+  /* napakymppi: osuma keskelle kasvoja, silmien väliin */
+  let bonus=0;if(head&&s.hm&&pt&&pt.isVector3){const c=new T.Vector3();s.hm.getWorldPosition(c);if(aimOff(c,pt,dir)<0.035)bonus=100;}
+  killSoldier(s,head,dir);marker(head?'#ff4040':'#ffffff');if(head)sub(bonus?'Napakymppi!':'Pääosuma!',bonus?1300:900);snd.hit();blood(pt,dir);
+  const mu=M.mult||1;if(bonus){M.score+=bonus*mu;updHud();}
+  pop('+'+((head?150:100)+bonus)*mu,bonus?'#ffd84a':head?'#ff6a4a':'#ffd84a');
 }
 function startReload(){if(!M||M.state!=='play'||M.reloadT>0||M.mag>=magSize())return;M.reloadT=relT();M.cycleT=0;setTimeout(()=>{if(M&&M.reloadT>0)snd.mag(relT()/1.8);},300*relT()/1.8);updHud();}
 /* etäisyys tähtäyspisteeseen kiikarissa */
@@ -4169,8 +4176,10 @@ function trainHit(t,part,pt){
   if(t.hit){puff(pt,0xffd080,0.4,0.15,0,1,1);return;}
   const head=part==='head',T0=M.trn;
   t.hit=true;t.fall=0.0001;M.hitsN++;M.kills++;if(head){M.heads++;T0.heads=(T0.heads||0)+1;}
-  const p=head?150:100;M.score+=p;marker(head?'#ff4040':'#ffffff');if(head)sub('Pääosuma!',900);
-  snd.hit();pop('+'+p,head?'#ff6a4a':'#ffd84a');T0.hits++;
+  let bonus=0;try{const c=new T.Vector3(),m=t.g.children.find(o=>o.userData&&o.userData.part===(head?'head':'body'));if(m){m.getWorldPosition(c);
+    const rad=t.kind==='bull'?m.geometry.parameters.radiusTop*0.2:0.055;if(Math.hypot(pt.x-c.x,pt.y-c.y)<rad&&(t.kind==='bull'||head))bonus=100;}}catch(e){}
+  const p=(head?150:100)+bonus;M.score+=p;marker(head?'#ff4040':'#ffffff');if(bonus)sub('Napakymppi!',1300);else if(head)sub('Pääosuma!',900);
+  snd.hit();pop('+'+p,bonus?'#ffd84a':head?'#ff6a4a':'#ffd84a');T0.hits++;
 }
 function trnAdv(){
   const T0=M.trn;T0.st++;T0.hits=0;T0.cs='';snd.ping&&snd.ping();
