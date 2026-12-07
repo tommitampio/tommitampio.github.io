@@ -3001,7 +3001,7 @@ function srInit(){if(SR.r)return true;try{const box=$('srCv');SR.r=new T.WebGLRe
 function srShow(i){const o=OWN2[i];if(!o)return;SR.i=i;if(SR.m){SR.s.remove(SR.m);}try{SR.m=(SRM[o.k]||SRM.bike)();}catch(e){console.warn(e);SR.m=new T.Group();}SR.s.add(SR.m);SR.rot=-0.6;
   const F=SRFIT[o.k]||[4,2];let sz=F[0],cy=F[1]/2;
   const d=Math.max(sz*1.4,cy*3.5)+0.8;SR.c.position.set(d*0.78,cy+d*0.32,d*0.62);SR.c.lookAt(new T.Vector3(0,cy*0.9,0));SR.d=d;SR.cy=cy;
-  const own=!!SAVE.own[o.k];$('srName').textContent=o.ic+' '+o.n;$('srSpec').textContent=SPEC[o.k]||o.d;$('srDesc').textContent=o.d;$('srPrice').textContent=own?'Omistat ✓':fmt(o.c)+' p';
+  const own=!!SAVE.own[o.k];$('srName').textContent=o.ic+' '+o.n;$('srSpec').textContent=SPEC[o.k]||o.d;$('srDesc').textContent=o.d;$('srPrice').textContent=own?'Omistat ✓':fmt(o.c)+' p';$('srPrice').style.color=(!own&&SAVE.pts<o.c)?'#8a9099':'';
   const b=$('srBuy');b.textContent=own?'Omistat ✓':'Osta '+fmt(o.c)+' p';b.disabled=own||SAVE.pts<o.c;$('srPts').textContent=fmt(SAVE.pts);$('srN').textContent=(i+1)+' / '+OWN2.length;}
 function srOpen(i){$('show').classList.remove('hidden');SR.open=true;if(!srInit()){$('show').classList.add('hidden');SR.open=false;return;}srResize();srShow(i);let last=performance.now();
   const fr=now=>{if(!SR.open)return;const dt=Math.min(0.05,(now-last)/1000);last=now;if(!SR.drag)SR.rot+=dt*0.35;if(SR.m)SR.m.rotation.y=SR.rot;SR.r.render(SR.s,SR.c);requestAnimationFrame(fr);};requestAnimationFrame(fr);}
