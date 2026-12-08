@@ -1974,6 +1974,16 @@ function bindInput(){
   addEventListener('keyup',e=>{if(e.code==='Space'&&M)M.fireHeld=false;});
   addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();if(M&&M.bc&&M.bc.mini)endMiniBc();else{if(M&&!e.repeat)M.fireHeld=true;if(!e.repeat)fire();}}if(e.code==='KeyE'||e.code==='KeyZ')toggleZoom();if(e.code==='KeyR')startReload();if(e.code==='KeyM')activateMG();
     if(e.code==='Escape'||e.code==='KeyP'){if(M&&M.paused)resumeGame();else pauseGame();}});
+  // PC-ohjaus: vasen klikkaus ampuu, hiiri katsoo (osoittimen lukitus), oikea klikkaus zoomaa, rulla zoomaa
+  cvs.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button!==0||!M||M.state!=='play'||M.paused)return;initAudio();
+    if(!document.pointerLockElement){try{cvs.requestPointerLock();}catch(_){}}
+    M.fireHeld=true;fire();});
+  addEventListener('pointerup',e=>{if(e.pointerType==='mouse'&&e.button===0&&M)M.fireHeld=false;});
+  addEventListener('mousemove',e=>{if(document.pointerLockElement!==cvs)return;
+    if(!M||M.state!=='play'||M.paused){try{document.exitPointerLock();}catch(_){}return;}
+    const k=0.0035*(camera.fov/baseFov);yaw-=e.movementX*k;pitch-=e.movementY*k;
+    yaw=clamp(yaw,M.yaw0-M.yawLim,M.yaw0+M.yawLim);pitch=clamp(pitch,-1.0,0.45);});
+  document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&M&&M.state==='play'&&!M.paused)pauseGame();});
 }
 function setZt(v){if(!M)return;M.zt=clamp(v,1,maxZ());if(M.zt>1.05)zLast=M.zt;zoomUI();}
 function zoomUI(){if(!M)return;const h=$('zTrack').clientHeight;$('zKnob').style.top=Math.round((1-(M.zt-1)/(maxZ()-1))*Math.max(0,h-30))+'px';
