@@ -452,6 +452,7 @@ const MISSIONS=[
   {id:'chopper',n:'13',part:4, icon:'🚁', name:'Helikopteri', tgt:'Kattojen ampujat', desc:'Ammu kopterin ovelta katoille ja kadulle. Lopuksi vastaan tulee vihollisen kopteri.'},
   {id:'chase',n:'14',part:4, icon:'🚙', name:'Takaa-ajo', tgt:'Väijyjät', desc:'Istut pakoauton lavalla. Kaada takaa-ajajat ja tien varren väijyjät.'},
   {id:'prison',n:'15',part:4, icon:'🔓', name:'Vankikarkurit', tgt:'Karkurit', desc:'Vankilan portti murtuu ja vankeja karkaa. Pysäytä heidät kumiluodeilla ennen kuin kolme pääsee pakoon.'},
+  {id:'bomb',n:'16',part:4, icon:'💣', name:'Pomminpurku', tgt:'Pommit', desc:'Kolme pommia, aikaa tikittää. Lue ohje ja katkaise oikeat johdot oikeassa järjestyksessä ampumalla. Väärä johto tai aika loppuu: boom.'},
   {id:'train',n:'🎓',part:5, icon:'🎯', name:'Ampumakoulutus', tgt:'Taulut', desc:'Opettele ohjaus rauhassa: pelkkiä maalitauluja, ei kiirettä eikä vihollisia.'},
   {id:'police',n:'🚔',part:5, icon:'🎯', name:'Poliisin ampumarata', tgt:'Siluetit', desc:'Poliisin harjoitusrata: ammu peltisiluetteja. Keskiympyrä ja pää antavat eniten pisteitä – siviileihin ei saa osua.'},
 ];
@@ -1357,13 +1358,13 @@ function buildMission(i,preview){
   newM(i);if(preview)M.state='menu';
   const id=MISSIONS[i].id;
   const pt=MISSIONS[i].part||1;M.hard=pt>=2;M.p3=pt===3;M.mult=pt>=3?4:pt===2?2:1;M.p4=pt===4;
-  if(id==='chopper'||id==='chase'||id==='prison')buildCity(id);else if(id==='city')buildCity();else if(id==='field')buildField();else if(id==='guard')buildCity('guard');else if(id==='harbor')buildHarbor();else if(id==='night')buildCity('night');else if(id==='parade')buildCity('parade');else if(id==='heli')buildDesert();else if(id==='bank')buildCity('bank');else if(id==='storm'){buildSnow();stormExtras();}else if(id==='harbor2'){buildHarbor();harborNight();}else if(id==='summit')buildCity('summit');else if(id==='train')buildTrain();else if(id==='police')buildPolice();else buildSnow();
+  if(id==='chopper'||id==='chase'||id==='prison'||id==='bomb')buildCity(id);else if(id==='city')buildCity();else if(id==='field')buildField();else if(id==='guard')buildCity('guard');else if(id==='harbor')buildHarbor();else if(id==='night')buildCity('night');else if(id==='parade')buildCity('parade');else if(id==='heli')buildDesert();else if(id==='bank')buildCity('bank');else if(id==='storm'){buildSnow();stormExtras();}else if(id==='harbor2'){buildHarbor();harborNight();}else if(id==='summit')buildCity('summit');else if(id==='train')buildTrain();else if(id==='police')buildPolice();else buildSnow();
   if(id==='field')grass(5000,[0x6a8a3a,0x7a9a42,0x5a7a30,0x8a9a4a],0.55,(x,z)=>Math.hypot(x,z+85)>30);
   if(id==='heli')grass(1400,[0xb8a060,0xa89050,0xc8b070],0.45,(x,z)=>Math.hypot(x-8,z+92)>14&&Math.hypot(x,z+92)>25);
   facadeFlush();if(M.sea){const wm=waterMat(!!M.dark);if(wm)M.sea.material=wm;}if(id==='night'||id==='harbor2')rainStart(1400);if(id==='heli')M.dust=0.1;
   ppGrade(id);
   camera.position.copy(M.camPos);yaw=M.yaw0;pitch=M.pitch0;
-  M.total=M.soldiers.length;
+  M.total=M.bomb?3:M.soldiers.length;
 }
 
 function buildCity(kind){const night=kind==='night',parade=kind==='parade';
@@ -1409,6 +1410,7 @@ function buildCity(kind){const night=kind==='night',parade=kind==='parade';
   if(kind==='chopper'){buildChopperContent();return;}
   if(kind==='chase'){buildChaseContent();return;}
   if(kind==='prison'){buildPrisonContent();return;}
+  if(kind==='bomb'){buildBombContent();return;}
   if(parade){buildParadeContent();return;}
   // tori raidallisine katoksineen (lähempänä, ei peitä katua)
   const tarp=[[0xd9822b,0xf2e3c4],[0xb8322a,0xf0e6d6],[0x2f6fa8,0xe9eef2],[0x3f8a4a,0xeae6cf],[0xc9a227,0x8a3a22]];
@@ -1762,6 +1764,7 @@ function resolveShot(h,dir){
       if(head&&!(M.mg>0)&&h.point.distanceTo(camera.position)>25&&M.time-M.lastBc>7){if(!isSup()||heard(h,h.point))alertAll(h.point);startBcam(u.sol,head,h.point.clone(),dir,true);return;}
       hitSoldier(u.sol,head,h.point,dir);}
     else if(u.civ){civHit(u.civ,h.point,dir);}
+    else if(u.wire){bombWire(u.wire,h.point);}
     else if(u.barrel){M.hitsN++;explodeBarrel(u.barrel);marker('#ffb030');}
     else if(u.veh){puff(h.point,0xffd080,0.4,0.15,0,1,1);decal(h);const v=u.veh;if(v.explosive&&!v.dead){M.hitsN++;destroyVeh(v);marker('#ffb030');}
       else if(v.hp!=null&&v.hp>0&&!v.dead){M.hitsN++;vehHit(v,isHeavy()?3:1,h.point);marker('#ffb030');}
@@ -1863,6 +1866,7 @@ function updHud(){
   if(M.guard&&M.guard.parade)o='Uhkia '+aliveCount()+'/'+M.total+' · Sivullisiin osuttu '+M.civHits+'/2\n💼 salkku · 📱 puhelin · 🧥 paksu takki · 🎯 katolla';
   else if(M.guard)o='Terroristeja '+aliveCount()+'/'+M.total+' · Sivullisiin osuttu '+M.civHits+'/2\n💼 salkku · 📱 puhelin korvalla · 🧨 pommivyö';
   if(M.def.id==='snow'){const big=M.barrels.filter(b=>b.power>=3);o+=' · Säiliöt '+big.filter(b=>b.done).length+'/'+big.length;}
+  if(M.def.id==='bomb'&&M.bomb)o='Pommi '+Math.min(3,M.bomb.r+1)+'/3 · Johtoja jäljellä '+(M.bomb.seq.length-M.bomb.k);
   if(M.def.id==='train'&&M.trn)o='Opastus: vaihe '+Math.min(5,M.trn.st+1)+'/5';
   if(M.def.id==='police'&&M.pol)o='Sarja '+Math.min(3,M.pol.st+1)+'/3';
   $('obj').textContent=o;
@@ -1889,7 +1893,7 @@ function startMission(i){
   coachHide();zoomUI();updHud();msg((isTR(MISSIONS[i].id)?'':MISSIONS[i].n+'. ')+MISSIONS[i].name,2200);setTimeout(()=>{if(M&&M.state==='play')sub(M.goal,M.guard?6500:2200);},1200);
 }
 function toMenu(){
-  coachHide();
+  coachHide();try{bombHudHide();}catch(e){}
   ['result','pause'].forEach(id=>$(id).classList.add('hidden'));
   PLAY_UI.concat(['btnReload','btnMG','btnRkt','btnTh']).forEach(id=>$(id).classList.add('hidden'));
   document.body.classList.remove('bc','therm','nv');$('bcFx').style.opacity=0;
@@ -1905,6 +1909,7 @@ function checkWin(){
   else if(id==='city')win=aliveCount()===0;
   else if(id==='field')win=aliveCount()===0&&M.tank.dead;
   else if(id==='prison')win=!!(M.pr&&M.pr.sp>=M.pr.N)&&aliveCount()===0;
+  else if(id==='bomb')win=!!(M.bomb&&M.bomb.done);
   else if(M.guard)win=aliveCount()===0&&M.guard.vip.alive&&!M.boomed;
   else if(id==='chopper')win=aliveCount()===0&&!!(M.ride&&M.ride.done);
   else if(id!=='snow')win=aliveCount()===0;
@@ -1912,6 +1917,7 @@ function checkWin(){
   if(win){M.endT=0;M.slow=1.8;msg('Tehtävä suoritettu!',2000);}
 }
 function endMission0(win,reason){
+  try{bombHudHide();}catch(e){}
   if(M&&M.state!=='over'&&M.state!=='menu'&&M.def){SAVE.fails=SAVE.fails||{};SAVE.fails[M.def.id]=win?0:(SAVE.fails[M.def.id]||0)+1;setTimeout(hintBtn,50);}
   if(M.state!=='play')return;M.state='over';M.zt=1;
   ['btnFire','btnZoom','hint','zoomBar','btnReload','btnMG','btnRkt','btnTh'].forEach(id=>$(id).classList.add('hidden'));
@@ -1928,7 +1934,7 @@ function endMission0(win,reason){
     $('stars').textContent=win?'★'.repeat(stars)+'☆'.repeat(3-stars):'';
     const row=(a,b)=>'<div><span>'+a+'</span><b>'+b+'</b></div>';
     $('resStats').innerHTML=(reason?'<div style="color:#ff8a7a;font-weight:700;justify-content:center">'+reason+'</div>':'')+(!win&&failTip(reason)?'<div class="ftip">💡 '+failTip(reason)+'</div>':'')+(M.unlocked?'<div style="color:#7dff9a;font-weight:800;justify-content:center">🔓 OSA '+(M.unlocked==='3'?'3':'2')+' AUKESI!</div>':'')+
-      (TR?row('Osuttuja tauluja',M.kills):row('Kaadetut',M.kills+' / '+M.total))+row('Pääosumat',M.heads)+row('Tarkkuus',acc+' %')+
+      (TR?row('Osuttuja tauluja',M.kills):M.def.id==='bomb'?row('Puretut pommit',M.kills+' / '+M.total):row('Kaadetut',M.kills+' / '+M.total))+row('Pääosumat',M.heads)+row('Tarkkuus',acc+' %')+
       row('Aika',Math.floor(M.time/60)+':'+String(Math.floor(M.time%60)).padStart(2,'0'))+(win&&!TR?row('Terveysbonus','+'+hb):'')+(M.trb?row('Koulutusbonus','+'+M.trb):'')+(gb?row(M.guard.parade?'Presidentti pelastettu':'Puhuja pelastettu','+'+gb):'')+(pb?row(M.p4?'Osa 4 -bonus':M.p3?'Osa 3 -bonus':'Osa 2 -bonus','+'+pb):'')+(M.civHits?row('Sivullisiin osuttu',M.civHits):'')+(M.chest?row('🎁 Uusi laatikko',M.chest):'')+row('Tililläsi nyt','💰 '+fmt(SAVE.pts)+' p')+nxRow();
     $('resTotV').textContent=fmt(M.score)+' p';
     $('bNext').classList.toggle('hidden',!(win&&(M.def.id==='train'||(M.i<MISSIONS.length-1&&partOpen(MISSIONS[M.i+1].part||1)))));
@@ -3156,6 +3162,67 @@ function buildPrisonContent(){
 function updPrison(dt){const P=M.pr;if(!P||M.state!=='play')return;P.t+=dt;
   while(P.sp<P.N&&P.t>=P.nextT){const dbl=!P.first&&P.sp<P.N-1&&Math.random()<0.3;spawnPrisoner(P.first?-1:(Math.random()<0.5?-1:1));P.first=false;P.sp++;if(dbl){spawnPrisoner(Math.random()<0.5?-1:1);P.sp++;}P.nextT+=P.gap*rnd(0.8,1.25);}}
 
+
+/* ======================= 16. Pomminpurku: ammu johdot poikki oikeassa järjestyksessä ======================= */
+const BOMB_COL=[['PUNAINEN',0xd8281c,'#ff5a4a'],['SININEN',0x2a62d8,'#6aa0ff'],['KELTAINEN',0xe8c818,'#ffe04a'],['VIHREÄ',0x2eae48,'#6aff8a'],['VALKOINEN',0xeeeeee,'#ffffff']];
+function bombHud(){let e=document.getElementById('bombHud');if(!e){e=document.createElement('div');e.id='bombHud';e.style.cssText='position:fixed;left:50%;top:84px;white-space:nowrap;transform:translateX(-50%);z-index:6;background:rgba(10,12,16,.82);border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px 14px;color:#fff;font:700 13px/1.35 system-ui,sans-serif;text-align:center;pointer-events:none;display:none;max-width:92vw';document.body.appendChild(e);}return e;}
+function bombHudHide(){const e=document.getElementById('bombHud');if(e)e.style.display='none';}
+function bombHudSet(){const B=M.bomb,e=bombHud();const left=Math.max(0,B.t);
+  let h='<div style="font-size:12px;opacity:.75;letter-spacing:.08em">KATKAISE JÄRJESTYKSESSÄ</div><div>';
+  B.seq.forEach((ci,k)=>{const c=BOMB_COL[ci];const st=k<B.k?'text-decoration:line-through;opacity:.45':k===B.k?'outline:2px solid '+c[2]+';outline-offset:2px;border-radius:4px;padding:0 4px':'';h+=(k?' → ':'')+'<span style="color:'+c[2]+';'+st+'">'+trS(c[0])+'</span>';});
+  h+='</div><div style="font:800 22px monospace;color:'+(left<10?'#ff4a3a':'#ffd84a')+'">'+Math.floor(left/60)+':'+String(Math.floor(left%60)).padStart(2,'0')+'.'+Math.floor((left%1)*10)+'</div>';
+  if(B.hud!==h){B.hud=h;e.innerHTML=h;}e.style.display='block';}
+function bombDisplay(){const B=M.bomb,c=B.ctx;if(!c)return;const left=Math.max(0,B.t),txt=Math.floor(left/60)+':'+String(Math.floor(left%60)).padStart(2,'0');
+  c.fillStyle='#0a0a0a';c.fillRect(0,0,256,72);c.fillStyle=left<10&&Math.floor(left*4)%2?'#ff2a1a':'#ff5030';c.font='bold 54px monospace';c.textAlign='center';c.textBaseline='middle';c.fillText(txt,128,40);B.tex.needsUpdate=true;}
+function bombRound(r){const B=M.bomb;
+  for(const w of B.wires){scene.remove(w);const i=M.hitList.indexOf(w);if(i>=0)M.hitList.splice(i,1);}
+  B.wires=[];const n=r+3,k=r+2;
+  const cols=[0,1,2,3,4].sort(()=>Math.random()-0.5).slice(0,n);
+  B.seq=cols.slice().sort(()=>Math.random()-0.5).slice(0,k);B.k=0;B.t=[50,45,40][r];B.r=r;B.hud='';
+  const sp=n>1?5.2/(n-1):0;
+  cols.forEach((ci,j)=>{const x=-2.6+j*sp;const c=BOMB_COL[ci];
+    const w=add(new T.CylinderGeometry(0.3,0.3,2.2,10),0,x,2.2,-64.1,{mat:new T.MeshLambertMaterial({color:c[1],emissive:c[1],emissiveIntensity:0.25}),ud:{wire:{ci,w:null}}});
+    w.userData.wire.w=w;B.wires.push(w);});
+  bombHudSet();bombDisplay();}
+function buildBombContent(){
+  M.bomb={r:0,k:0,t:50,seq:[],wires:[],done:false,boom:false,ctx:null,tex:null,hud:'',tickT:0,gap:0};
+  M.total=3;M.kills=0;
+  const bz=-66;
+  // pöytä, pommi ja koristeet
+  add(new T.BoxGeometry(8,0.8,4.2),0x5a4632,0,0.4,bz);
+  add(new T.BoxGeometry(6.8,3.6,3),0x3a4048,0,2.6,bz);
+  add(new T.BoxGeometry(7.2,0.3,3.4),0x2a2e34,0,4.55,bz);
+  for(const x of [-2.8,2.8]){add(new T.CylinderGeometry(0.45,0.45,0.5,10),0x777c84,x,4.95,bz);}
+  add(new T.CylinderGeometry(0.06,0.06,1.6,6),0x222222,0,5.4,bz,{cast:false,hit:false,rz:0.4});
+  const cv=document.createElement('canvas');cv.width=256;cv.height=72;const tex=new T.CanvasTexture(cv);M.bomb.ctx=cv.getContext('2d');M.bomb.tex=tex;
+  add(new T.PlaneGeometry(3.6,1.0),0,0,3.9,bz+1.52,{mat:new T.MeshBasicMaterial({map:tex}),cast:false,hit:false});
+  add(new T.BoxGeometry(6.2,0.12,0.1),0x111111,0,1.0,bz+1.55,{cast:false,hit:false});
+  // dynamiittipötkyjä sivuilla
+  for(const x of [-3.9,3.9])for(let k=0;k<3;k++)add(new T.CylinderGeometry(0.22,0.22,2.6,8),0xb02a22,x+(k-1)*0.46*(x<0?-1:1)*0.0,1.3+k*0.5,bz+(k-1)*0.5,{cast:false,hit:false,rz:Math.PI/2*0});
+  // pommin ympärille kaistaa ja kartioita
+  for(const x of [-12,12])for(let k=0;k<2;k++)add(new T.ConeGeometry(0.5,1.2,8),0xf07a1a,x+k*2,0.6,bz+3,{cast:false,hit:false});
+  add(new T.BoxGeometry(30,0.05,0.4),0xe8c000,0,0.12,bz+5,{cast:false,hit:false});
+  M.camPos=new T.Vector3(0,21.9,1.2);M.yaw0=0;M.pitch0=-0.3;M.yawLim=0.6;
+  M.goal='Pomminpurku! Lue ohje ja katkaise johdot järjestyksessä ampumalla';
+  M.upd=updBomb;bombRound(0);bombHudHide();}
+function updBomb(dt){const B=M.bomb;if(!B||M.state!=='play'||B.boom)return;
+  if(B.gap>0){B.gap-=dt;if(B.gap<=0){if(B.r>=2){B.done=true;checkWin();}else{bombRound(B.r+1);msg('Pommi '+(B.r+1)+'/3',1500);updHud();}}return;}
+  B.t-=dt;B.tickT-=dt;if(B.tickT<=0){B.tickT=B.t<10?0.5:1;try{snd.zoomTick();}catch(e){}}
+  bombDisplay();bombHudSet();
+  if(B.t<=0)bombBoom('Aika loppui: pommi räjähti');}
+function bombBoom(reason){const B=M.bomb;if(B.boom)return;B.boom=true;
+  explode(new T.Vector3(0,3,-66),14,4,true);bombHudSet();
+  const m0=M;setTimeout(()=>{if(M===m0&&M.state==='play')endMission(false,reason);},1100);}
+function bombWire(u,pt){const B=M.bomb;if(!B||B.boom||B.gap>0||!u.w||u.w.userData.cut)return;
+  M.hitsN++;const need=B.seq[B.k];
+  u.w.userData.cut=true;u.w.visible=false;const i=M.hitList.indexOf(u.w);if(i>=0)M.hitList.splice(i,1);
+  puff(pt,0xffe08a,0.9,0.5,0.4,1.4,0.8);marker('#ffd84a');try{snd.ping(pt);}catch(e){}
+  if(u.ci!==need){bombBoom('Väärä johto: pommi räjähti');return;}
+  B.k++;const mu=M.mult||1;M.score+=200*mu;pop('+'+200*mu,'#7dff9a');
+  if(B.k>=B.seq.length){const bonus=Math.round(B.t)*10*mu;M.score+=bonus+500*mu;M.kills++;sub('Pommi purettu! Aikabonus +'+bonus,1800);pop('+'+(bonus+500*mu),'#7fe0ff');B.gap=1.6;B.hud='';bombHudSet();}
+  else sub('Oikein! Seuraava: '+trS(BOMB_COL[B.seq[B.k]][0]),1200);
+  updHud();}
+
 /* 11. Yösatama: sama satama pimeällä, enemmän salakuljettajia */
 function harborNight(){M.dark=true;M.nl=0;
   scene.fog.color.setHex(0x0a1220);scene.fog.near=60;scene.fog.far=420;
@@ -3196,6 +3263,7 @@ const HINTS={
  night:'Komentajalla on punainen lakki, ja hän seisoo esikunnan ovella kahden vartijan välissä. Ammu hänet ensimmäisenä. Jos hän ehtii autoon, ammu autoa neljä kertaa: se pysähtyy, ja komentaja juoksee ulos.',
  parade:'Etsi rauhassa: 💼 salkku, 📱 puhelin ja 🧥 paksu takki, jonka edessä on punainen johto. Terroristit lähtevät liikkeelle yksi kerrallaan, joten ehdit ampua heidät. Hieman yli 40 sekunnin kohdalla (tai heti ensimmäisen laukauksen jälkeen, kun peliä on kulunut yli 22 sekuntia) katolle tulee ampuja ja punainen laser. Seuraa laseria ja ammu ampuja 11 sekunnin sisällä.',
  heli:'Kenraalilla on kultainen lakki. Ammu hänet ennen kuin hän pääsee kopterille. Kopterikentän vieressä on punaisia tynnyreitä, jotka tuhoavat maassa olevan kopterin. Lentävä kopteri putoaa viidestä osumasta, raskaalla kiväärillä kahdesta. Jos pudotat kopterin vasta, kun se on jo ilmassa, saat viime hetken bonuksen: mitä korkeammalla se on, sitä enemmän pisteitä. Tynnyrillä räjäytetty kopteri antaa lisäpisteet.',
+ bomb:'Yläreunan lapussa on johtojen katkaisujärjestys. Zoomaa kiikarilla, jotta laukaus osuu tarkasti, ja katkaise johto ampumalla se poikki. Yksi laukaus per johto. Väärä johto räjäyttää pommin. Kolme pommia, joka kerta enemmän johtoja ja vähemmän aikaa.',
  prison:'Karkurit juoksevat vankilan portilta toiselle puolelle katua. Aseesi ampuu kumiluoteja: karkuri kaatuu mutta ei kuole. Ennakoi juoksua ja tähtää hieman eteen. Kolmas karkuri, joka pääsee pakoon, päättää tehtävän.',
  bank:'Ryöstäjäpomolla on punainen lakki pankin ovella. Ammu hänet ensimmäisenä. Jos hän ehtii pakettiautoon, ammu autoa viisi kertaa (raskaalla kahdesti), niin se pysähtyy ja pomo juoksee ulos.',
  storm:'Lumisateessa näkee vain lähelle. Käytä isoa zoomia ja lämpökiikaria, jos sinulla on se. Kenraali seisoo kopterikentän vieressä vasemmalla. Ammu hänet heti alussa, ennen muita.',
@@ -3688,6 +3756,7 @@ function thumb(id){if(!THUMB)THUMB={};if(THUMB[id])return THUMB[id];
    case 'police':sky('#4a8fd8','#d6e6f2','#9cc06a');g.fillStyle='#6fa24a';g.fillRect(0,H*0.62,W,H*0.4);for(const x of [110,250,380]){g.fillStyle='#7b838a';g.fillRect(x-24,H*0.46,48,H*0.3);g.beginPath();g.arc(x,H*0.40,14,0,6.3);g.fill();for(let k=0;k<4;k++)disc(x,H*0.6,18*(1-k*0.22),k%2?'#f4f4f0':'#d43a2a');}break;
   case 'train':sky('#4a8fd8','#d6e6f2','#9cc06a');g.fillStyle='#6fa24a';g.fillRect(0,H*0.62,W,H*0.4);for(const [x,y,r] of [[110,118,22],[250,108,30],[380,122,18]]){g.fillStyle='#6a4a2a';g.fillRect(x-2,y,4,H-y-10);for(let k=0;k<5;k++)disc(x,y,r*(1-k*0.2),['#f4f4f0','#161616','#2a6fd0','#d43a2a','#f4d03f'][k]);}break;
    case 'prison':sky('#7aa0c8','#e8d8b8');skyline(110,'#7a7468',30,80,0,6);g.fillStyle='#8a8478';g.fillRect(0,95,90,70);g.fillRect(W-90,95,90,70);g.fillStyle='#2a2a2e';g.fillRect(30,120,28,45);g.fillRect(W-58,120,28,45);g.fillStyle='#e8751a';for(let k=0;k<4;k++){g.fillRect(150+k*55,140-(k%2)*6,9,22);g.fillRect(151+k*55,132-(k%2)*6,7,8);}scope(240,100,30);break;
+   case 'bomb':sky('#7aa0c8','#e8d8b8');skyline(110,'#7a7468',30,80,0,6);g.fillStyle='#3a4048';g.fillRect(190,100,100,60);g.fillStyle='#ff5030';g.fillRect(215,108,50,14);['#d8281c','#2a62d8','#e8c818','#2eae48'].forEach((c,k)=>{g.fillStyle=c;g.fillRect(208+k*20,126,6,28);});scope(240,120,34);break;
    default:sky('#2a3a5a','#8aa0b8');}
   // elokuvamainen viimeistely: vinjetti ja hieno rakeisuus
   g.fillStyle=rg(g,W*0.62,H*0.5,H*0.3,W*0.75,[[0,'rgba(0,0,0,0)'],[1,'rgba(0,0,0,.55)']]);g.fillRect(0,0,W,H);
@@ -3764,6 +3833,7 @@ function tutUpd(){
   else if(T0.st===3){T0.t+=1/60;if(T0.t>4){coachHide();M.tut=null;M.tutDone=true;}}}
 /* mikä meni pieleen: kamera kääntyy syylliseen ja peli antaa vinkin */
 function failTip(r){r=r||'';
+  if(/Pommi|johto/.test(r))return 'Lue ohje ruudun yläreunasta ja katkaise johdot juuri siinä järjestyksessä. Ylimääräiset johdot ovat harhaa: älä koske niihin. Tähtää rauhassa, aikaa on riittävästi.';
   if(/puhujan luo/.test(r))return 'Etsi terroristit kiikarilla ennen ensimmäistä laukausta: salkku, puhelin korvalla, paksu takki tai pommivyö. Ammu aina se, joka kävelee kohti puhujaa.';
   if(/presidenttiin/.test(r))return 'Kun punainen laser näkyy, seuraa sitä katolle ja ammu ampuja heti. Sinulla on noin 12 sekuntia.';
   if(/tyrmättiin/.test(r))return 'Ammu ensin ne viholliset, jotka ampuvat sinua. Punainen välähdys ruudun reunassa näyttää, mistä suunnasta ammutaan. Terveys palautuu, kun et saa osumia hetkeen.';
