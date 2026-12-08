@@ -3888,9 +3888,10 @@ function rangeSponsor(sc,rec){if(BZ.simo||sc<25)return;if(Math.random()>(rec?0.6
   else{const w=sc>=60?1500:sc>=40?1000:500;SAVE.pts+=w;line='+'+fmt(w)+' p';}
   saveSave();bzPts();setTimeout(()=>{try{snd.buy&&snd.buy();}catch(e){}toast('📡 HQ huomasi, että harjoittelet vapaa-ajalla ja sponsoroi aktiivisuuttasi:<br><b>'+line+'</b>',4600);},900);}
 function stopRange(){if(RG){RG.stop=true;RG=null;}}
-function bizRange(){BZ.view='game';const B=$('bzBody');bzPts();const best=SAVE.rangeBest||0;
-  B.innerHTML='<h2 class="bzH">🎯 Ampumarata</h2><div class="bzSub">Napauta tauluja. Keskusta = 3 pistettä, keskikehä = 2, ulkokehä = 1. Tuuli heiluttaa tähtäystä hieman. Jokainen piste = 20 p.</div>'+
+function bizRange(){BZ.view='game';if(BZ.rmode==='pistol')return bizPistol();const B=$('bzBody');bzPts();const best=SAVE.rangeBest||0;
+  B.innerHTML=rgModes()+'<h2 class="bzH">🎯 Ampumarata</h2><div class="bzSub">Napauta tauluja. Keskusta = 3 pistettä, keskikehä = 2, ulkokehä = 1. Tuuli heiluttaa tähtäystä hieman. Jokainen piste = 20 p.</div>'+
    '<button id="rgGo" class="bzBtn">ALOITA (30 s)</button><div id="bzRes" class="bzResT"></div><canvas id="rgC" width="360" height="420"></canvas><div class="bzSub">Paras tulos: <b>'+best+'</b> pistettä · napauta taulua aloittaaksesi</div>';
+  rgModesBind();
   const cv=$('rgC'),g=cv.getContext('2d'),W=360,H=420;
   const bg=()=>{g.fillStyle=lg(g,0,0,0,H,[[0,'#7fb2dc'],[0.45,'#cfe2ee'],[0.46,'#6a8a4a'],[1,'#3a5a24']]);g.fillRect(0,0,W,H);
     for(let i=0;i<5;i++){g.fillStyle='rgba(60,40,20,.5)';g.fillRect(0,195+i*45,W,3);}g.fillStyle='#4a6a8a';for(let i=0;i<8;i++){g.beginPath();g.moveTo(i*60-30,190);g.lineTo(i*60,150+Math.sin(i)*15);g.lineTo(i*60+40,190);g.fill();}};
@@ -3914,6 +3915,75 @@ function bizRange(){BZ.view='game';const B=$('bzBody');bzPts();const best=SAVE.r
         pay(w,R.sc+' pistettä = +'+fmt(w)+' p'+(R.sc>=best&&R.sc>0?' · 🏆 uusi ennätys!':''));rangeSponsor(R.sc,R.sc>=best&&R.sc>0);
         if(BZ.simo&&BZ.simoR!=null){BZ.simoR--;if(BZ.simoR<=0){BZ.simo=false;BZ.simoR=null;toast('🤫 Simo kävi neljä kierrosta ja lähtee. Voit palkata hänet uudelleen.',3200);}if(BZ.simoLab)BZ.simoLab();}}};
     requestAnimationFrame(fr);};}
+
+/* ---------- pistoolirata: poliisin harjoitustaulut (ihmishahmot nousevat esiin) ---------- */
+function rgModes(){const m=BZ.rmode==='pistol';return '<div style="display:flex;gap:8px;margin-bottom:8px"><button id="rgM1" class="bzBtn sm" style="flex:1;margin:0;opacity:'+(m?0.55:1)+'">🎯 Pyöreät taulut</button><button id="rgM2" class="bzBtn sm" style="flex:1;margin:0;opacity:'+(m?1:0.55)+'">🔫 Pistoolirata</button></div>';}
+function rgModesBind(){const a=$('rgM1'),b=$('rgM2');
+  if(a)a.onclick=()=>{if(RG||BZ.rmode!=='pistol')return;BZ.rmode='round';bizRange();};
+  if(b)b.onclick=()=>{if(RG||BZ.rmode==='pistol')return;BZ.rmode='pistol';bizRange();};}
+function bizPistol(){const B=$('bzBody');bzPts();const best=SAVE.pistolBest||0;
+  B.innerHTML=rgModes()+'<h2 class="bzH">🔫 Pistoolirata</h2><div class="bzSub">Poliisin harjoitusrata: ammu hahmoja pistoolilla. Pää = 3 pistettä, rinta = 2, muu vartalo = 1. Älä ammu sinisiä siviilejä (−2). Lipas on 10 laukausta, lataus kestää hetken. Jokainen piste = 20 p.</div>'+
+   '<button id="rgGo" class="bzBtn">ALOITA (30 s)</button><div id="bzRes" class="bzResT"></div><canvas id="rgC" width="360" height="420"></canvas><div class="bzSub">Paras tulos: <b>'+best+'</b> pistettä · napauta taulua aloittaaksesi</div>';
+  rgModesBind();
+  const cv=$('rgC'),g=cv.getContext('2d'),W=360,H=420,ROWS=[{y:322,s:50},{y:268,s:37},{y:224,s:27}];
+  const bg=()=>{g.fillStyle=lg(g,0,0,0,H,[[0,'#3a4048'],[0.42,'#5b636d'],[0.43,'#2a2d31'],[1,'#17191c']]);g.fillRect(0,0,W,H);
+    g.fillStyle='rgba(255,255,225,.2)';for(let i=0;i<4;i++)g.fillRect(28+i*86,6,52,5);
+    g.strokeStyle='rgba(255,255,255,.1)';g.lineWidth=2;for(let i=-3;i<=3;i++){g.beginPath();g.moveTo(W/2+i*20,196);g.lineTo(W/2+i*84,H);g.stroke();}
+    g.fillStyle='#22262b';g.fillRect(0,H-44,W,44);g.fillStyle='#3b4148';g.fillRect(0,H-46,W,4);};
+  const drawF=t=>{const s=t.s;if(t.k<0.02)return;g.save();g.translate(t.x,t.y);g.scale(1,t.k);
+    g.fillStyle='#6a4a28';g.fillRect(-0.07*s,0,0.14*s,0.4*s);
+    g.fillStyle=t.civ?'#3f6fb5':'#d9caa0';g.strokeStyle='#1b1b1b';g.lineWidth=1.6;
+    g.beginPath();g.moveTo(-0.18*s,-1.42*s);g.lineTo(-0.78*s,-1.2*s);g.lineTo(-0.8*s,-0.2*s);g.lineTo(-0.55*s,0);g.lineTo(0.55*s,0);g.lineTo(0.8*s,-0.2*s);g.lineTo(0.78*s,-1.2*s);g.lineTo(0.18*s,-1.42*s);g.closePath();g.fill();g.stroke();
+    g.beginPath();g.arc(0,-1.7*s,0.3*s,0,TAU);g.fill();g.stroke();
+    g.strokeStyle=t.civ?'rgba(255,255,255,.5)':'rgba(40,30,10,.55)';g.lineWidth=1.1;
+    g.strokeRect(-0.4*s,-1.05*s,0.8*s,0.6*s);g.beginPath();g.arc(0,-1.7*s,0.17*s,0,TAU);g.stroke();
+    if(t.civ){g.fillStyle='#fff';g.beginPath();g.moveTo(-0.1*s,-1.2*s);g.lineTo(0.1*s,-1.2*s);g.lineTo(0,-0.85*s);g.closePath();g.fill();}
+    g.restore();};
+  const test=(t,x,y)=>{const s=t.s,tol=6/s,lx=(x-t.x)/s,ly=(y-t.y)/(s*Math.max(0.05,t.k));
+    if(Math.hypot(lx,ly+1.7)<=0.3+tol)return 3;
+    if(Math.abs(lx)<=0.4+tol&&ly>=-1.05-tol&&ly<=-0.45+tol)return 2;
+    if(ly>=-1.42-tol&&ly<=tol&&Math.abs(lx)<=(ly<-1.2?0.18+(ly+1.42)/0.22*0.6:0.8)+tol)return 1;return 0;};
+  bg();
+  cv.onpointerdown=()=>{if(!RG)$('rgGo').onclick();};
+  $('rgGo').onclick=()=>{if(RG)return;$('rgGo').classList.add('hidden');$('bzRes').textContent='';
+    const R=RG={t:30,sc:0,T:[],holes:[],next:0.3,last:performance.now(),stop:false,ammo:10,rel:0,flash:0};
+    cv.onpointerdown=e=>{if(R.t<=0||R.stop)return;if(R.rel>0){vib&&vib(10);return;}
+      const bb=cv.getBoundingClientRect(),x=(e.clientX-bb.left)*W/bb.width,y=(e.clientY-bb.top)*H/bb.height;
+      snd.shot();R.holes.push([x,y,1]);R.ammo--;if(R.ammo<=0){R.rel=1;setTimeout(()=>{try{snd.click&&snd.click();}catch(er){}},500);}
+      let hit=false;
+      for(const t of R.T.slice().sort((a,b)=>b.y-a.y)){if(t.k<0.5||t.hit)continue;const p=test(t,x,y);if(!p)continue;
+        t.hit=true;t.life=Math.min(t.life,0.25);hit=true;
+        if(t.civ){R.sc-=2;R.flash=0.6;vib&&vib([40,30,40]);toast(trS('Siviili! −2'),800);}
+        else{R.sc+=p;snd.hit&&snd.hit();toast('+'+p,500);}
+        break;}
+      if(!hit)vib&&vib(10);};
+    const fr=now=>{if(R.stop)return;const dt=Math.min(0.05,(now-R.last)/1000);R.last=now;R.t-=dt;R.next-=dt;R.flash=Math.max(0,R.flash-dt);
+      if(R.rel>0){R.rel-=dt;if(R.rel<=0){R.rel=0;R.ammo=10;}}
+      if(R.next<=0&&R.t>0.5){const ri=Math.floor(Math.random()*3),rw=ROWS[ri];
+        R.T.push({x:rnd(44,W-44),y:rw.y,s:rw.s,k:0,life:rnd(1.4,2.4)-ri*0.2,hit:false,civ:R.t<27&&Math.random()<0.18});R.next=rnd(0.45,0.9);}
+      for(const t of R.T){t.life-=dt;t.k=t.life>0?Math.min(1,t.k+dt*7):Math.max(0,t.k-dt*7);}R.T=R.T.filter(t=>t.life>0||t.k>0);
+      if(BZ.simo)for(const t of R.T){if(t.hit||t.civ||t.k<0.9)continue;t.sT=(t.sT==null?rnd(0.25,0.5):t.sT)-dt;if(t.sT<=0){t.hit=true;t.life=Math.min(t.life,0.25);snd.shot();R.sc+=3;R.holes.push([t.x,t.y-1.7*t.s,1]);}}
+      bg();R.T.slice().sort((a,b)=>a.y-b.y).forEach(drawF);
+      for(const h of R.holes){h[2]-=dt*0.7;if(h[2]>0){g.fillStyle='rgba(255,230,140,'+h[2]+')';g.beginPath();g.arc(h[0],h[1],3,0,TAU);g.fill();}}R.holes=R.holes.filter(h=>h[2]>0);
+      if(R.flash>0){g.fillStyle='rgba(255,40,30,'+R.flash*0.5+')';g.fillRect(0,0,W,H);}
+      g.fillStyle='rgba(0,0,0,.55)';g.fillRect(0,0,W,34);g.fillStyle='#fff';g.font='bold 18px sans-serif';g.textAlign='left';g.fillText('⏱ '+Math.max(0,R.t).toFixed(1),10,23);g.textAlign='right';g.fillText(trS('Pisteet:')+' '+R.sc,W-10,23);
+      g.textAlign='left';g.font='bold 15px monospace';g.fillStyle=R.rel>0?'#ff8a1e':'#ffd84a';
+      g.fillText(R.rel>0?trS('LADATAAN…'):'▮'.repeat(R.ammo)+'▯'.repeat(10-R.ammo),10,H-18);
+      if(R.t>0)requestAnimationFrame(fr);else{if(R.sc<0)R.sc=0;const w=R.sc*20;SAVE.pts+=w;if(R.sc>(SAVE.pistolBest||0))SAVE.pistolBest=R.sc;RG=null;$('rgGo').classList.remove('hidden');$('rgGo').textContent='UUDELLEEN (30 s)';
+        pay(w,R.sc+' pistettä = +'+fmt(w)+' p'+(R.sc>=best&&R.sc>0?' · 🏆 uusi ennätys!':''));rangeSponsor(R.sc,R.sc>=best&&R.sc>0);
+        if(BZ.simo&&BZ.simoR!=null){BZ.simoR--;if(BZ.simoR<=0){BZ.simo=false;BZ.simoR=null;toast('🤫 Simo kävi neljä kierrosta ja lähtee. Voit palkata hänet uudelleen.',3200);}if(BZ.simoLab)BZ.simoLab();}}};
+    requestAnimationFrame(fr);};}
+Object.assign(TRD,{
+ 'Pyöreät taulut':['Round targets','Runda måltavlor','Runde Scheiben','Cibles rondes','Dianas redondas'],
+ 'Pistoolirata':['Pistol range','Pistolbana','Pistolenbahn','Stand pistolet','Campo de pistola'],
+ 'LADATAAN…':['RELOADING…','LADDAR OM…','NACHLADEN…','RECHARGEMENT…','RECARGANDO…'],
+ 'Siviili! −#':['Civilian! −#','Civil! −#','Zivilist! −#','Civil ! −#','¡Civil! −#'],
+ 'Poliisin harjoitusrata: ammu hahmoja pistoolilla. Pää = #pistettä, rinta = #, muu vartalo = #. Älä ammu sinisiä siviilejä (−#). Lipas on #laukausta, lataus kestää hetken. Jokainen piste = #p.':[
+  'Police training range: shoot the figures with a pistol. Head = #points, chest = #, rest of body = #. Do not shoot the blue civilians (−#). The magazine holds #shots, reloading takes a moment. Each point = #p.',
+  'Polisens övningsbana: skjut figurerna med pistol. Huvud = #poäng, bröst = #, resten av kroppen = #. Skjut inte de blå civila (−#). Magasinet rymmer #skott, omladdning tar en stund. Varje poäng = #p.',
+  'Polizei-Trainingsbahn: Schieße mit der Pistole auf die Figuren. Kopf = #Punkte, Brust = #, restlicher Körper = #. Schieße nicht auf die blauen Zivilisten (−#). Das Magazin fasst #Schuss, das Nachladen dauert einen Moment. Jeder Punkt = #p.',
+  'Stand d’entraînement de police : tire sur les silhouettes au pistolet. Tête = #points, poitrine = #, reste du corps = #. Ne tire pas sur les civils bleus (−#). Le chargeur contient #coups, le rechargement prend un instant. Chaque point = #p.',
+  'Campo de entrenamiento policial: dispara a las figuras con la pistola. Cabeza = #puntos, pecho = #, resto del cuerpo = #. No dispares a los civiles azules (−#). El cargador tiene #disparos, recargar lleva un momento. Cada punto = #p.']});
 
 /* ⚡⚡ SUPERJUMAL-MOODI: 30 napautusta äänitehosteiden kohdalle */
 function toggleSGod(){SAVE.sgod=!SAVE.sgod;
