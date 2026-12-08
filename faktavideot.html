@@ -79,6 +79,13 @@ button{font:inherit;color:inherit;cursor:pointer}
 @keyframes pulse{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(1.5);opacity:.3}}
 .flutter{transform-box:fill-box;transform-origin:50% 100%;animation:flut .18s linear infinite alternate}
 @keyframes flut{from{transform:scaleY(1)}to{transform:scaleY(.55)}}
+.flash{animation:flash 2.6s infinite}
+@keyframes flash{0%,52%,100%{opacity:1}55%{opacity:.2}58%{opacity:1}62%{opacity:.35}66%{opacity:1}}
+.turn{animation:turn 8s ease-in-out infinite}
+@keyframes turn{0%,100%{transform:translateX(0)}18%,42%{transform:translateX(-100px)}60%,82%{transform:translateX(100px)}}
+.ring{transform-box:fill-box;transform-origin:center;animation:ring 2s ease-out infinite}
+@keyframes ring{from{transform:scale(.3);opacity:.9}to{transform:scale(1.7);opacity:0}}
+.fastw{transform-box:fill-box;transform-origin:50% 90%;animation:flut .07s linear infinite alternate}
 </style>
 </head>
 <body>
@@ -484,6 +491,285 @@ var FACTS = [
     sv: ["Vombaten bajsar kuber.", "Den är det enda kända djuret som kan.", "Tarmväggen sträcks mer på vissa ställen än på andra.", "Därför pressas kantiga kuber fram.", "Kuberna rullar inte iväg.", "Med dem märker vombaten ut sitt revir."],
     en: ["Wombats poop cubes.", "It is the only known animal that can.", "The gut wall stretches more in some places than in others.", "So square-edged cubes get squeezed out.", "The cubes do not roll away.", "The wombat uses them to mark its territory."] }
 ];
+
+/* ================= lisää faktoja (9–18) ================= */
+function bgRect(id, c) { return '<rect x="-2000" y="-1200" width="5600" height="3400" fill="url(#' + id + ')"/>'; }
+function lbl(x, y, size, fill, t, anchor) { return '<text x="' + x + '" y="' + y + '" font-family="system-ui,sans-serif" font-weight="900" font-size="' + size + '" text-anchor="' + (anchor || "middle") + '" fill="' + fill + '">' + t + "</text>"; }
+
+/* ---------- 9. valo ---------- */
+function artLight() {
+  var o = "<defs>" + lin("lt-bg", [[0, "#03030f"], [1, "#0b0f2e"]]) +
+    rad("lt-su", [[0, "#fff6c4"], [.55, "#ffc83a"], [1, "#ff8a1c"]], .5, .5, .5) +
+    rad("lt-gl", [[0, "#ffb347", .55], [1, "#ffb347", 0]], .5, .5, .5) +
+    rad("lt-ea", [[0, "#4b95ee"], [.7, "#2257b8"], [1, "#0b2a70"]], .35, .3, .8) + "</defs>";
+  o += bgRect("lt-bg") + stars(130, 5, -500, -400, 2200, 1400);
+  o += '<circle cx="60" cy="500" r="560" fill="url(#lt-gl)"/><circle cx="60" cy="500" r="330" fill="url(#lt-su)"/>';
+  o += '<path d="M380,500 L1330,500" stroke="#ffe08a" stroke-width="6" stroke-dasharray="3 22" stroke-linecap="round" opacity=".7"/>';
+  o += '<g><animateMotion dur="3.2s" repeatCount="indefinite" path="M380,500 L1330,500"/><circle r="46" fill="url(#lt-gl)"/><circle r="15" fill="#fff"/></g>';
+  o += lbl(850, 420, 100, "#fff", "8:20");
+  o += '<circle cx="1480" cy="500" r="150" fill="none" stroke="#7ec8ff" stroke-opacity=".3" stroke-width="22"/><circle cx="1480" cy="500" r="130" fill="url(#lt-ea)"/>';
+  o += '<path d="M1420,430 C1470,400 1520,430 1510,480 C1490,520 1430,500 1420,430Z" fill="#4fae5e"/>';
+  o += '<g><path d="M1150,690 Q1250,620 1350,690 Q1250,760 1150,690Z" fill="#fff"/><circle cx="1250" cy="690" r="30" fill="#3a7bd5"/><circle cx="1250" cy="690" r="14" fill="#111"/></g>';
+  return o;
+}
+
+/* ---------- 10. pingviini ---------- */
+function peng(x, y, s, flip, peb) {
+  return '<g transform="translate(' + x + "," + y + ") scale(" + (flip ? -s : s) + "," + s + ')"><g class="sway">' +
+    '<ellipse cx="-24" cy="-4" rx="34" ry="11" fill="#f59a2b"/><ellipse cx="30" cy="-4" rx="34" ry="11" fill="#f59a2b"/>' +
+    '<ellipse cx="0" cy="-124" rx="74" ry="124" fill="#1b2433"/><ellipse cx="10" cy="-110" rx="50" ry="100" fill="#f4f7fa"/>' +
+    '<path d="M-62,-180 C-110,-130 -100,-90 -80,-70 C-70,-110 -64,-140 -56,-170Z" fill="#141b28"/>' +
+    '<circle cx="0" cy="-262" r="50" fill="#1b2433"/><ellipse cx="16" cy="-256" rx="28" ry="32" fill="#f4f7fa"/>' +
+    '<circle cx="26" cy="-268" r="5.5" fill="#111"/><path d="M40,-256 L82,-246 L42,-234Z" fill="#f59a2b"/>' +
+    (peb ? '<ellipse cx="92" cy="-244" rx="15" ry="11" fill="#8d9097" stroke="#5f636a" stroke-width="2"/>' : "") + "</g></g>";
+}
+function pebbles(x, y, n, seed, spread) {
+  var r = RND(seed), o = "";
+  for (var i = 0; i < n; i++) o += '<ellipse cx="' + (x + (r() - .5) * spread).toFixed(0) + '" cy="' + (y + r() * 40).toFixed(0) + '" rx="' + (12 + r() * 12).toFixed(0) + '" ry="' + (9 + r() * 7).toFixed(0) + '" fill="' + ["#8d9097", "#a9aeb5", "#6f747b", "#bfc4c9"][i % 4] + '" stroke="#5f636a" stroke-width="2"/>';
+  return o;
+}
+function artPenguin() {
+  var o = "<defs>" + lin("pg-sky", [[0, "#9fd4ee"], [1, "#eaf6fc"]]) + "</defs>";
+  o += bgRect("pg-sky");
+  o += '<path d="M-200,720 L120,420 L300,600 L520,360 L760,640 L980,460 L1300,700 L1700,500 L2000,720Z" fill="#cfe6f4"/><path d="M520,360 L600,440 L560,450 L520,420 L470,450Z" fill="#fff"/>';
+  o += '<path d="M-1000,800 Q300,720 900,800 T2600,790 L2600,1400 L-1000,1400Z" fill="#f3f9fd"/><path d="M-1000,900 Q400,860 1000,920 T2600,900 L2600,1400 L-1000,1400Z" fill="#e1eff8"/>';
+  o += peng(330, 880, 1.0, false, true) + peng(560, 890, .95, true, false);
+  o += '<g class="bob">' + heart(445, 520, 1.6, "#ff5d8a") + "</g>";
+  o += pebbles(900, 880, 14, 3, 220);
+  o += '<ellipse cx="1260" cy="900" rx="170" ry="50" fill="#e1eff8"/>' + pebbles(1260, 860, 18, 9, 300);
+  o += '<ellipse cx="1260" cy="880" rx="34" ry="44" fill="#fff" stroke="#d9d2c0" stroke-width="3"/>';
+  return o;
+}
+
+/* ---------- 11. hai ja puu ---------- */
+function artShark(lg) {
+  var o = "<defs>" + lin("sk-sea", [[0, "#1c6fa6"], [1, "#062a47"]]) + lin("sk-sky", [[0, "#9fd6f2"], [1, "#e5f6d8"]]) + lin("sk-sh", [[0, "#8fa6b4"], [1, "#556a78"]]) + "</defs>";
+  o += '<rect x="-2000" y="-1200" width="2800" height="3400" fill="url(#sk-sea)"/><rect x="800" y="-1200" width="2800" height="3400" fill="url(#sk-sky)"/>';
+  o += '<path d="M800,-1200 L800,2200" stroke="#fff" stroke-width="4" opacity=".4"/>';
+  for (var i = 0; i < 10; i++) o += '<circle class="bob' + (i % 2 ? "2" : "") + '" cx="' + (60 + i * 70) + '" cy="' + (200 + (i * 97) % 600) + '" r="' + (4 + i % 4 * 3) + '" fill="none" stroke="#bfe6ff" stroke-opacity=".5" stroke-width="2"/>';
+  o += '<g transform="translate(420,520)"><g class="bob2"><path d="M-230,0 C-140,-70 40,-80 170,-24 L270,-96 L246,-6 L280,84 L160,24 C40,84 -140,70 -230,0Z" fill="url(#sk-sh)"/><path d="M-60,-64 L-10,-170 L50,-62Z" fill="#6c7f8c"/><path d="M-210,8 C-100,30 40,30 150,22 C40,70 -120,66 -230,6Z" fill="#e5eef2"/><circle cx="-150" cy="-14" r="8" fill="#111"/><path d="M-118,-22 q-6,16 0,34 M-98,-26 q-6,18 0,38 M-78,-28 q-6,18 0,40" stroke="#4a5a66" stroke-width="3" fill="none"/><path d="M-228,6 L-190,10" stroke="#3a4a56" stroke-width="3"/></g></g>';
+  o += '<path d="M-1000,900 Q300,860 800,920 L800,1400 L-1000,1400Z" fill="#0b2338"/><path d="M800,880 Q1300,840 2600,890 L2600,1400 L800,1400Z" fill="#6fa84a"/>';
+  o += '<rect x="1170" y="540" width="60" height="350" rx="14" fill="#6b4a2c"/><circle cx="1200" cy="470" r="150" fill="#3f9a45"/><circle cx="1110" cy="540" r="100" fill="#4aa84f"/><circle cx="1300" cy="540" r="105" fill="#37893d"/><circle cx="1210" cy="400" r="90" fill="#4aa84f"/>';
+  /* aikajana */
+  o += '<path d="M300,960 L1500,960" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".8"/>';
+  o += '<circle cx="420" cy="960" r="26" fill="#9fd0ea" stroke="#fff" stroke-width="5"/><circle cx="1060" cy="960" r="20" fill="#7fd06a" stroke="#fff" stroke-width="5"/><circle cx="1400" cy="960" r="16" fill="#e3a23a" stroke="#fff" stroke-width="5"/>';
+  o += lbl(420, 910, 56, "#fff", "450") + lbl(1060, 920, 50, "#2a5a20", "385") + lbl(1400, 925, 46, "#fff", "230");
+  /* dinosaurus */
+  o += '<g transform="translate(1450,860) scale(.8)" fill="#2f5d3a"><ellipse cx="0" cy="-70" rx="110" ry="56"/><path d="M80,-90 C130,-150 150,-230 190,-250 C210,-258 220,-240 200,-224 C170,-200 160,-140 120,-60Z"/><path d="M-100,-80 C-170,-60 -220,-30 -260,10 C-220,0 -160,-20 -100,-30Z"/><rect x="-70" y="-30" width="30" height="60" rx="12"/><rect x="40" y="-30" width="30" height="60" rx="12"/></g>';
+  return o;
+}
+
+/* ---------- 12. kissa ---------- */
+function catDraw(x, y, s) {
+  return '<g transform="translate(' + x + "," + y + ") scale(" + s + ')"><g class="sway">' +
+    '<path d="M110,-30 C230,-40 260,-150 196,-206" stroke="#e0903a" stroke-width="34" fill="none" stroke-linecap="round"/>' +
+    '<ellipse cx="0" cy="-110" rx="130" ry="110" fill="#ee9b45"/><ellipse cx="6" cy="-84" rx="80" ry="84" fill="#f8cf9a"/>' +
+    '<rect x="-62" y="-90" width="40" height="90" rx="20" fill="#f3a85a"/><rect x="18" y="-90" width="40" height="90" rx="20" fill="#f3a85a"/>' +
+    '<path d="M-120,-150 l30,-6 M-124,-120 l34,-4 M120,-150 l-30,-6 M124,-120 l-34,-4" stroke="#c97c2c" stroke-width="9" stroke-linecap="round"/>' +
+    '<polygon points="-84,-330 -66,-398 -18,-346" fill="#ee9b45"/><polygon points="84,-330 66,-398 18,-346" fill="#ee9b45"/><polygon points="-68,-340 -62,-374 -38,-348" fill="#f59ab0"/><polygon points="68,-340 62,-374 38,-348" fill="#f59ab0"/>' +
+    '<circle cx="0" cy="-268" r="94" fill="#ee9b45"/><ellipse cx="0" cy="-246" rx="54" ry="42" fill="#f8cf9a"/>' +
+    '<path d="M-52,-282 q18,14 36,0 M16,-282 q18,14 36,0" stroke="#3a2210" stroke-width="7" fill="none" stroke-linecap="round"/>' +
+    '<polygon points="-10,-258 10,-258 0,-246" fill="#f08a9c"/><path d="M0,-246 q-12,16 -26,8 M0,-246 q12,16 26,8" stroke="#3a2210" stroke-width="4" fill="none" stroke-linecap="round"/>' +
+    '<path d="M-60,-250 l-70,-12 M-60,-240 l-72,6 M60,-250 l70,-12 M60,-240 l72,6" stroke="#fff" stroke-width="3" stroke-linecap="round"/>' +
+    '<path d="M-14,-346 l4,24 M0,-350 l0,26 M14,-346 l-4,24" stroke="#c97c2c" stroke-width="7" stroke-linecap="round"/></g></g>';
+}
+function artCat() {
+  var o = "<defs>" + lin("ct-bg", [[0, "#fde8ef"], [1, "#f7c9d6"]]) + "</defs>" + bgRect("ct-bg");
+  o += '<rect x="-2000" y="860" width="5600" height="900" fill="#c98a5a"/><path d="M-2000,860 L3600,860" stroke="#a96e42" stroke-width="6"/>';
+  o += catDraw(500, 900, 1.5);
+  /* kieli */
+  o += '<path d="M610,230 Q610,430 820,440 Q1030,430 1030,230Z" fill="#f08a9c"/>';
+  [[690, "#f2c744"], [760, "#6bb35a"], [830, "#7a5ac8"], [900, "#e0623a"]].forEach(function (c) { o += '<circle cx="' + (c[0] + 60) + '" cy="340" r="30" fill="' + c[1] + '" stroke="#fff" stroke-width="4"/>'; });
+  o += '<circle cx="690" cy="340" r="30" fill="none" stroke="#fff" stroke-width="5" stroke-dasharray="8 7"/><path d="M674,324 l32,32 M706,324 l-32,32" stroke="#d9374a" stroke-width="8" stroke-linecap="round"/>';
+  /* kakku */
+  o += '<path d="M1030,900 L1230,900 L1230,780 L1030,830Z" fill="#fff3d9" stroke="#d9b98a" stroke-width="4"/><path d="M1030,830 L1230,780 L1230,740 Q1130,700 1030,790Z" fill="#f59ab0"/><circle cx="1180" cy="720" r="20" fill="#d9374a"/><path d="M1180,704 q8,-24 22,-30" stroke="#3a7a2a" stroke-width="5" fill="none"/>';
+  o += '<circle cx="1130" cy="810" r="110" fill="none" stroke="#d9374a" stroke-width="14"/><path d="M1052,732 L1208,888" stroke="#d9374a" stroke-width="14"/>';
+  /* pihvi */
+  o += '<ellipse cx="1400" cy="860" rx="130" ry="76" fill="#a8442f"/><ellipse cx="1400" cy="860" rx="108" ry="58" fill="#c9604a"/><path d="M1340,830 q40,-20 80,0 M1350,880 q50,16 100,-10" stroke="#f3d0c0" stroke-width="8" fill="none" stroke-linecap="round"/><circle cx="1470" cy="840" r="22" fill="#f6efe0"/>';
+  o += '<circle cx="1400" cy="740" r="36" fill="#2fae5b"/><path d="M1384,740 l12,14 l22,-26" stroke="#fff" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
+  return o;
+}
+
+/* ---------- 13. lehmät ---------- */
+function cow(x, y, s, flip, sad) {
+  return '<g transform="translate(' + x + "," + y + ") scale(" + (flip ? -s : s) + "," + s + ')"><g class="sway">' +
+    '<rect x="-110" y="-100" width="26" height="100" rx="10" fill="#f0efe8" stroke="#bbb" stroke-width="2"/><rect x="-60" y="-100" width="26" height="100" rx="10" fill="#f0efe8" stroke="#bbb" stroke-width="2"/><rect x="40" y="-100" width="26" height="100" rx="10" fill="#f0efe8" stroke="#bbb" stroke-width="2"/><rect x="92" y="-100" width="26" height="100" rx="10" fill="#f0efe8" stroke="#bbb" stroke-width="2"/>' +
+    '<path d="M-150,-170 C-190,-150 -200,-90 -190,-40" stroke="#222" stroke-width="9" fill="none" stroke-linecap="round"/>' +
+    '<ellipse cx="0" cy="-160" rx="160" ry="84" fill="#fafaf5" stroke="#cfcfc6" stroke-width="3"/>' +
+    '<ellipse cx="-60" cy="-190" rx="48" ry="30" fill="#25252a"/><ellipse cx="50" cy="-130" rx="52" ry="34" fill="#25252a"/><ellipse cx="-100" cy="-120" rx="26" ry="20" fill="#25252a"/>' +
+    '<ellipse cx="-20" cy="-84" rx="26" ry="14" fill="#f4a3b4"/>' +
+    '<rect x="118" y="-290" width="104" height="120" rx="38" fill="#fafaf5" stroke="#cfcfc6" stroke-width="3"/><ellipse cx="178" cy="-188" rx="46" ry="32" fill="#f4a3b4"/><circle cx="165" cy="-186" r="6" fill="#8a4a5a"/><circle cx="194" cy="-186" r="6" fill="#8a4a5a"/>' +
+    '<ellipse cx="116" cy="-270" rx="26" ry="14" fill="#25252a" transform="rotate(-24 116 -270)"/><ellipse cx="226" cy="-270" rx="26" ry="14" fill="#25252a" transform="rotate(24 226 -270)"/>' +
+    '<circle cx="152" cy="-250" r="8" fill="#111"/><circle cx="196" cy="-250" r="8" fill="#111"/>' +
+    (sad ? '<path d="M138,-268 l28,10 M210,-268 l-28,10" stroke="#111" stroke-width="5" stroke-linecap="round"/><g transform="translate(232,-300) scale(.35)"><path d="M0,-90 C40,-30 62,0 62,34 C62,72 34,96 0,96 C-34,96 -62,72 -62,34 C-62,0 -40,-30 0,-90Z" fill="#6ec1ff"/></g>' : "") +
+    '</g></g>';
+}
+function artCows() {
+  var o = "<defs>" + lin("cw-sky", [[0, "#8fcdf0"], [1, "#e9f6dc"]]) + "</defs>" + bgRect("cw-sky");
+  o += '<ellipse cx="250" cy="130" rx="170" ry="42" fill="#fff" opacity=".85"/><ellipse cx="1150" cy="90" rx="210" ry="46" fill="#fff" opacity=".8"/>';
+  o += '<path d="M-1000,760 Q300,680 900,770 T2600,740 L2600,1400 L-1000,1400Z" fill="#5fae48"/><path d="M-1000,860 Q300,820 900,880 T2600,860 L2600,1400 L-1000,1400Z" fill="#4a9a3a"/>';
+  o += cow(380, 900, .9, false, false) + cow(640, 920, .9, true, false);
+  o += '<g class="bob">' + heart(510, 560, 1.7, "#ff5d8a") + "</g>";
+  o += cow(1300, 900, .9, true, true);
+  o += '<path d="M360,400 L430,400 L448,370 L468,430 L486,400 L560,400 L580,370 L600,430 L618,400 L690,400" stroke="#2fae5b" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
+  o += '<path d="M1180,400 L1210,400 L1220,350 L1234,450 L1248,400 L1264,400 L1274,350 L1288,450 L1302,400 L1318,400 L1328,350 L1342,450 L1356,400 L1372,400" stroke="#e0243b" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
+  return o;
+}
+
+/* ---------- 14. mehiläistanssi ---------- */
+function flower(x, y, s, c) {
+  var o = '<g transform="translate(' + x + "," + y + ") scale(" + s + ')"><path d="M0,0 L0,160" stroke="#2f7a2c" stroke-width="10"/>';
+  for (var i = 0; i < 6; i++) o += '<ellipse cx="0" cy="-38" rx="22" ry="44" fill="' + c + '" transform="rotate(' + i * 60 + ' 0 0)"/>';
+  return o + '<circle cx="0" cy="0" r="24" fill="#f6c21c"/></g>';
+}
+function artBeeDance() {
+  var path = "M800,520 C700,400 580,420 580,520 C580,620 700,640 800,520 C900,400 1020,420 1020,520 C1020,620 900,640 800,520Z";
+  var o = "<defs>" + lin("bd-bg", [[0, "#5a2e08"], [1, "#a8620f"]]) + "</defs>" + bgRect("bd-bg");
+  for (var r = 0; r < 9; r++) for (var c = 0; c < 15; c++) o += hexa(100 + c * 100 + (r % 2 ? 50 : 0), 40 + r * 90, 56, (r + c) % 3 ? "#e9a62f" : "#f3b94a", "#b9780f");
+  o += '<ellipse cx="800" cy="520" rx="330" ry="260" fill="#3a1d05" opacity=".55"/>';
+  o += '<path d="' + path + '" stroke="#ffe08a" stroke-width="6" fill="none" stroke-dasharray="4 14" stroke-linecap="round"/>';
+  o += '<path d="M800,520 L800,350" stroke="#fff" stroke-width="5" stroke-dasharray="3 12" stroke-linecap="round"/>';
+  o += '<circle cx="800" cy="300" r="34" fill="#ffd94a"/><path d="M800,246 l0,-22 M846,262 l16,-16 M754,262 l-16,-16 M860,300 l22,0 M740,300 l-22,0" stroke="#ffd94a" stroke-width="8" stroke-linecap="round"/>';
+  o += '<path d="M800,520 L915,381" stroke="#fff" stroke-width="12" stroke-linecap="round"/><polygon points="928,366 898,378 920,398" fill="#fff"/>';
+  o += '<path d="M800,430 A90,90 0 0 1 858,451" stroke="#ffe08a" stroke-width="6" fill="none"/>';
+  o += '<g><animateMotion dur="4.5s" repeatCount="indefinite" rotate="auto-reverse" path="' + path + '"/>' + bee(0, 0, 1.15, "") + "</g>";
+  o += '<path d="M1030,520 C1150,540 1230,600 1290,700" stroke="#ffe08a" stroke-width="6" fill="none" stroke-dasharray="4 14" stroke-linecap="round"/>';
+  o += flower(1300, 780, 1.0, "#ff6fae") + flower(1420, 820, .85, "#ff8c4a") + flower(1190, 840, .8, "#b66bff");
+  o += bee(1330, 640, .8, "bob") + bee(1250, 700, .7, "bob2");
+  return o;
+}
+
+/* ---------- 15. vesikarhu ---------- */
+function tardi(x, y, s, cls) {
+  var o = '<g transform="translate(' + x + "," + y + ") scale(" + s + ')"><g class="' + cls + '">';
+  [[-130, 100], [-50, 112], [40, 112], [120, 100]].forEach(function (l) { o += '<path d="M' + (l[0] + 22) + "," + (l[1] - 50) + " l6,50 q-30,14 -52,2 l12,-50Z" + '" fill="#bfa886" stroke="#a68b68" stroke-width="4"/>'; });
+  [[-150, 98], [-70, 110], [20, 110], [100, 98]].forEach(function (l) { o += '<path d="M' + (l[0] + 22) + "," + (l[1] - 50) + " l6,50 q-30,14 -52,2 l12,-50Z" + '" fill="#d9c3a5" stroke="#a68b68" stroke-width="4"/><path d="M' + (l[0] - 6) + "," + (l[1] + 4) + " l-6,10 M" + (l[0] + 8) + "," + (l[1] + 8) + " l-2,12 M" + (l[0] + 22) + "," + (l[1] + 6) + ' l4,12" stroke="#7a6446" stroke-width="3" stroke-linecap="round"/>'; });
+  o += '<path d="M-190,20 C-190,-90 -60,-130 60,-120 C170,-110 220,-50 210,30 C200,100 120,130 0,130 C-120,130 -190,100 -190,20Z" fill="#e1cdb0" stroke="#a68b68" stroke-width="5"/>';
+  o += '<path d="M-120,-100 C-90,-40 -90,40 -120,110 M-40,-124 C-10,-50 -10,50 -40,128 M40,-122 C70,-50 70,50 40,126 M120,-100 C150,-40 150,40 120,100" stroke="#b9a07c" stroke-width="4" fill="none"/>';
+  o += '<ellipse cx="214" cy="6" rx="42" ry="50" fill="#e8d5b8" stroke="#a68b68" stroke-width="5"/><circle cx="250" cy="14" r="13" fill="#7a3a46"/><circle cx="226" cy="-18" r="6" fill="#222"/>';
+  return o + "</g></g>";
+}
+function artTardi(lg) {
+  var o = "<defs>" + lin("td-bg", [[0, "#02030c"], [1, "#0a0e2c"]]) + rad("td-ea", [[0, "#4b95ee"], [.8, "#1d4aa8"], [1, "#0b2a70"]], .5, .3, .8) + "</defs>" + bgRect("td-bg");
+  o += stars(150, 13, -500, -400, 2200, 1000);
+  o += '<circle cx="800" cy="1620" r="700" fill="none" stroke="#7ec8ff" stroke-opacity=".35" stroke-width="30"/><circle cx="800" cy="1620" r="680" fill="url(#td-ea)"/>';
+  o += '<circle cx="800" cy="540" r="340" fill="none" stroke="#9fd0ff" stroke-opacity=".25" stroke-width="10"/>';
+  o += tardi(800, 540, 1.0, "bob2");
+  var mm = lg === "en" ? "0.5 mm" : "0,5 mm";
+  o += '<g stroke="#fff" stroke-width="5" stroke-linecap="round"><path d="M600,770 L1010,770"/><path d="M600,756 L600,784 M1010,756 L1010,784"/></g>' + lbl(805, 832, 52, "#ffd36b", mm);
+  /* tunnitila */
+  o += '<g transform="translate(1250,800)"><circle r="56" fill="#8a6a4a"/><path d="M-40,-20 q20,10 40,-6 q20,-14 40,6 M-44,14 q22,-12 44,4 q22,14 44,-4 M-20,40 q20,-8 40,0" stroke="#5a3f28" stroke-width="5" fill="none" stroke-linecap="round"/></g>';
+  o += drop(1250, 520, .7, "#3aa0ff") + '<path d="M1250,610 L1250,722" stroke="#fff" stroke-width="7" stroke-linecap="round"/><polygon points="1250,736 1234,712 1266,712" fill="#fff"/>';
+  /* avaruus */
+  o += '<circle cx="1330" cy="200" r="84" fill="#ffffff" fill-opacity=".08" stroke="#fff" stroke-opacity=".6" stroke-width="5"/>' + tardi(1330, 210, .26, "bob");
+  return o;
+}
+
+/* ---------- 16. salama ---------- */
+function cloud(x, y, s, c) {
+  return '<g transform="translate(' + x + "," + y + ") scale(" + s + ')" fill="' + c + '"><circle cx="0" cy="0" r="90"/><circle cx="120" cy="-30" r="110"/><circle cx="250" cy="0" r="90"/><circle cx="120" cy="40" r="90"/></g>';
+}
+function artLightning(lg) {
+  var o = "<defs>" + lin("lg-bg", [[0, "#0a0c1e"], [1, "#333a66"]]) + rad("lg-su", [[0, "#fff6c4"], [.6, "#ffc83a"], [1, "#ff8a1c"]], .5, .5, .5) + rad("lg-gl", [[0, "#ffb347", .5], [1, "#ffb347", 0]], .5, .5, .5) + "</defs>" + bgRect("lg-bg");
+  o += stars(40, 21, -500, -400, 2200, 200);
+  o += '<circle cx="200" cy="500" r="330" fill="url(#lg-gl)"/><circle cx="200" cy="500" r="150" fill="url(#lg-su)"/>' + lbl(200, 760, 62, "#ffe08a", lg === "en" ? "5,500 °C" : "5 500 °C");
+  o += cloud(560, 160, 1.5, "#2d3354") + cloud(900, 120, 1.2, "#3a4166") + cloud(420, 90, 1.0, "#454c74");
+  o += '<g class="flash"><polygon points="800,250 720,540 790,540 700,900 930,480 850,480 940,250" fill="none" stroke="#ffe85a" stroke-width="30" stroke-linejoin="round" opacity=".35"/><polygon points="800,250 720,540 790,540 700,900 930,480 850,480 940,250" fill="#fffbe0" stroke="#ffe85a" stroke-width="6" stroke-linejoin="round"/></g>';
+  o += '<path d="M-1000,900 Q300,860 900,910 T2600,900 L2600,1400 L-1000,1400Z" fill="#12142a"/>';
+  o += '<ellipse class="ring" cx="700" cy="900" rx="120" ry="40" fill="none" stroke="#fff" stroke-width="6"/><ellipse class="ring" style="animation-delay:-1s" cx="700" cy="900" rx="120" ry="40" fill="none" stroke="#9fd0ff" stroke-width="6"/>';
+  o += lbl(800, 975, 66, "#fff36a", lg === "en" ? "30,000 °C" : "30 000 °C");
+  return o;
+}
+
+/* ---------- 17. pöllö ---------- */
+function artOwl() {
+  var o = "<defs>" + lin("ow-bg", [[0, "#080f26"], [1, "#22336a"]]) + rad("ow-mo", [[0, "#fff8d8"], [1, "#e8d89a"]], .4, .35, .8) + '<clipPath id="ow-hc"><circle cx="800" cy="470" r="150"/></clipPath></defs>' + bgRect("ow-bg");
+  o += stars(90, 17, -400, -300, 2000, 800) + '<circle cx="250" cy="200" r="110" fill="#fff6c4" opacity=".18"/><circle cx="250" cy="200" r="80" fill="url(#ow-mo)"/>';
+  o += '<path d="M-400,900 C300,870 800,890 1300,870 C1600,860 1900,880 2100,870" stroke="#4a3220" stroke-width="46" fill="none" stroke-linecap="round"/>';
+  o += '<ellipse cx="800" cy="720" rx="190" ry="230" fill="#8a6a48"/><ellipse cx="800" cy="770" rx="122" ry="170" fill="#e0cba6"/>';
+  for (var i = 0; i < 6; i++) o += '<path d="M' + (730 + (i % 2) * 40) + "," + (690 + i * 40) + ' q20,16 40,0 q20,16 40,0" stroke="#a68760" stroke-width="6" fill="none" stroke-linecap="round"/>';
+  o += '<ellipse cx="640" cy="740" rx="52" ry="170" fill="#6f5238" transform="rotate(8 640 740)"/><ellipse cx="960" cy="740" rx="52" ry="170" fill="#6f5238" transform="rotate(-8 960 740)"/>';
+  o += '<ellipse cx="740" cy="890" rx="40" ry="14" fill="#f0a020"/><ellipse cx="860" cy="890" rx="40" ry="14" fill="#f0a020"/>';
+  o += '<polygon points="690,380 676,280 756,344" fill="#8a6a48"/><polygon points="910,380 924,280 844,344" fill="#8a6a48"/>';
+  o += '<circle cx="800" cy="470" r="150" fill="#8a6a48"/>';
+  o += '<g clip-path="url(#ow-hc)"><g class="turn"><circle cx="740" cy="480" r="82" fill="#e8d5ae"/><circle cx="860" cy="480" r="82" fill="#e8d5ae"/><circle cx="740" cy="480" r="48" fill="#ffc41f" stroke="#c98a10" stroke-width="5"/><circle cx="860" cy="480" r="48" fill="#ffc41f" stroke="#c98a10" stroke-width="5"/><circle cx="740" cy="480" r="24" fill="#111"/><circle cx="860" cy="480" r="24" fill="#111"/><circle cx="748" cy="470" r="8" fill="#fff"/><circle cx="868" cy="470" r="8" fill="#fff"/><path d="M786,500 L814,500 L800,556Z" fill="#f0a020"/></g></g>';
+  /* nikamat */
+  function stack(x, n, c) { var s = ""; for (var j = 0; j < n; j++) s += '<ellipse cx="' + x + '" cy="' + (700 - j * 26) + '" rx="42" ry="15" fill="' + c + '" stroke="#fff" stroke-width="3"/>'; return s; }
+  o += stack(1250, 14, "#c9a46a") + stack(1420, 7, "#e8b49a") + lbl(1250, 320, 80, "#ffd36b", "14") + lbl(1420, 490, 80, "#ffd36b", "7");
+  return o;
+}
+
+/* ---------- 18. kolibri ---------- */
+function artHummer() {
+  var o = "<defs>" + lin("hm-bg", [[0, "#fde8f1"], [1, "#b9e6c4"]]) + lin("hm-bo", [[0, "#12b08a"], [1, "#0b6a8a"]]) + "</defs>" + bgRect("hm-bg");
+  o += '<path d="M-300,780 Q300,700 900,790 T2200,760 L2200,1400 L-300,1400Z" fill="#6bbf6a"/>';
+  o += '<path d="M1200,640 C1190,780 1210,860 1200,980" stroke="#2f7a2c" stroke-width="16" fill="none"/>';
+  for (var i = 0; i < 6; i++) o += '<ellipse cx="1200" cy="530" rx="46" ry="96" fill="' + (i % 2 ? "#ff4f6d" : "#ff6f85") + '" transform="rotate(' + i * 60 + ' 1200 600)"/>';
+  o += '<circle cx="1200" cy="600" r="48" fill="#ffd36b"/><path d="M1170,590 L1100,560 M1230,590 L1300,560" stroke="#ffb020" stroke-width="6" stroke-linecap="round"/>';
+  o += '<path d="M540,650 C440,720 360,730 290,700" stroke="#fff" stroke-width="10" fill="none" stroke-dasharray="3 18" stroke-linecap="round"/><polygon points="270,692 300,670 306,716" fill="#fff"/>';
+  o += '<g class="bob2"><g transform="translate(700,520)">';
+  o += '<polygon points="-72,24 -170,70 -150,18" fill="#0b6a8a"/><polygon points="-72,14 -178,34 -156,-14" fill="#12b08a"/>';
+  o += '<ellipse cx="0" cy="0" rx="86" ry="46" fill="url(#hm-bo)" transform="rotate(-14)"/><ellipse cx="16" cy="12" rx="56" ry="26" fill="#d4f2e6" opacity=".8" transform="rotate(-14)"/>';
+  o += '<circle cx="92" cy="-34" r="36" fill="#12b08a"/><ellipse cx="104" cy="-6" rx="24" ry="14" fill="#e0243b"/><circle cx="104" cy="-42" r="6" fill="#111"/>';
+  o += '<path d="M126,-36 L330,-10" stroke="#222" stroke-width="7" stroke-linecap="round"/>';
+  o += '<ellipse class="fastw" cx="-6" cy="-62" rx="120" ry="30" fill="#cfd8e6" opacity=".55" transform="rotate(-48 -6 -40)"/><ellipse class="fastw" style="animation-delay:-.03s" cx="14" cy="-60" rx="110" ry="26" fill="#e6ecf5" opacity=".5" transform="rotate(-26 14 -40)"/>';
+  o += "</g></g>";
+  o += lbl(540, 330, 78, "#fff", "50+") + '<g class="bob">' + heart(700, 790, 3.0, "#ff2e4d", "beat") + "</g>" + lbl(700, 930, 66, "#fff", "1000+");
+  return o;
+}
+
+FACTS.push(
+  { id: "valo", art: artLight,
+    cam: [[260, 500, .8], [620, 500, 1.5], [850, 460, 1.9], [1480, 500, 1.6], [1330, 560, .95]],
+    fi: ["Auringon valo on myöhässä.", "Se lähtee Auringosta kohti Maata.", "Matka kestää 8 minuuttia ja 20 sekuntia.", "Sitten se osuu silmiisi.", "Näet Auringon sellaisena kuin se oli 8 minuuttia sitten."],
+    sv: ["Solens ljus är försenat.", "Det lämnar solen och far mot jorden.", "Resan tar 8 minuter och 20 sekunder.", "Sedan träffar det dina ögon.", "Du ser solen som den var för 8 minuter sedan."],
+    en: ["Sunlight is running late.", "It leaves the Sun and races toward Earth.", "The trip takes 8 minutes and 20 seconds.", "Then it hits your eyes.", "You see the Sun as it was 8 minutes ago."] },
+  { id: "pingviini", art: artPenguin,
+    cam: [[450, 700, 1.25], [900, 880, 1.8], [450, 700, 1.9], [1260, 860, 1.8], [450, 720, 1.2]],
+    fi: ["Jotkin pingviinit kosivat kivellä.", "Pingviini etsii rannalta hienoimman kiven.", "Ja antaa sen valitulleen.", "Kivistä rakennetaan pesä.", "Jos kivi kelpaa, siitä tulee pesän osa."],
+    sv: ["Vissa pingviner friar med en sten.", "Pingvinen letar efter den finaste stenen på stranden.", "Och ger den till sin utvalda.", "Av stenarna byggs ett bo.", "Om stenen duger blir den en del av boet."],
+    en: ["Some penguins propose with a pebble.", "A penguin searches the beach for the finest stone.", "Then gives it to the one it has chosen.", "Stones are used to build a nest.", "If the stone is good enough, it joins the nest."] },
+  { id: "hai", art: artShark,
+    cam: [[430, 520, 1.2], [420, 520, 1.7], [1200, 640, 1.4], [800, 930, 1.4], [1450, 820, 1.6]],
+    fi: ["Hait ovat vanhempia kuin puut.", "Ensimmäiset hait uivat noin 450 miljoonaa vuotta sitten.", "Ensimmäiset puut kasvoivat noin 385 miljoonaa vuotta sitten.", "Hait olivat uineet jo kauan ennen niitä.", "Dinosauruksetkin tulivat vasta paljon myöhemmin."],
+    sv: ["Hajar är äldre än träd.", "De första hajarna simmade för ungefär 450 miljoner år sedan.", "De första träden växte för ungefär 385 miljoner år sedan.", "Hajarna hade simmat långt före dem.", "Även dinosaurierna kom mycket senare."],
+    en: ["Sharks are older than trees.", "The first sharks swam about 450 million years ago.", "The first trees grew about 385 million years ago.", "Sharks had been swimming long before them.", "Even dinosaurs came much later."] },
+  { id: "kissa", art: artCat,
+    cam: [[520, 730, 1.3], [820, 330, 1.5], [1130, 790, 1.8], [1400, 820, 1.8], [520, 740, 1.4]],
+    fi: ["Kissa ei maista makeaa.", "Sen kielestä puuttuu makean aisti.", "Kakku ei merkitse sille mitään.", "Liha sen sijaan maistuu hyvältä.", "Kissa on lihansyöjä, eikä se tarvitse makeaa."],
+    sv: ["Katter känner inte smaken av sött.", "Tungan saknar sinne för sött.", "Tårta betyder ingenting för dem.", "Kött smakar däremot gott.", "Katten är köttätare och behöver inte sött."],
+    en: ["Cats cannot taste sweet.", "Their tongues have no sweet sensor.", "Cake means nothing to them.", "Meat, on the other hand, tastes great.", "A cat is a meat eater and does not need sweet."] },
+  { id: "lehma", art: artCows,
+    cam: [[510, 720, 1.25], [510, 720, 1.8], [520, 440, 1.9], [1300, 640, 1.5], [800, 720, .85]],
+    fi: ["Lehmällä on paras ystävä.", "Se viettää eniten aikaa yhden kaverin kanssa.", "Yhdessä sen syke on rauhallisempi.", "Erossa ystävästä lehmä stressaantuu.", "Lehmäkin kaipaa kaveria."],
+    sv: ["Kor har en bästa vän.", "Hon tillbringar mest tid med en och samma kompis.", "Tillsammans är pulsen lugnare.", "Ifrån sin vän blir kon stressad.", "Även en ko saknar sin kompis."],
+    en: ["Cows have a best friend.", "A cow spends the most time with one buddy.", "Together, her heart rate is calmer.", "Apart from her friend, a cow gets stressed.", "Even a cow misses her pal."] },
+  { id: "mehilaistanssi", art: artBeeDance,
+    cam: [[800, 520, 1.25], [800, 520, 1.8], [830, 380, 2.1], [800, 520, 1.8], [1330, 720, 1.5]],
+    fi: ["Mehiläinen kertoo reitin tanssimalla.", "Se tanssii kahdeksikon muotoisen kuvion.", "Kulma kertoo suunnan Auringosta katsoen.", "Tanssin pituus kertoo matkan.", "Muut mehiläiset lentävät suoraan kukille."],
+    sv: ["Biet visar vägen genom att dansa.", "Det dansar ett mönster som en åtta.", "Vinkeln visar riktningen sett från solen.", "Dansens längd visar avståndet.", "De andra bina flyger rakt till blommorna."],
+    en: ["A bee shows the way by dancing.", "It dances a pattern shaped like an eight.", "The angle shows the direction, measured from the Sun.", "The length of the dance shows the distance.", "The other bees fly straight to the flowers."] },
+  { id: "vesikarhu", art: artTardi,
+    cam: [[800, 540, 1.0], [805, 740, 1.7], [1250, 780, 2.2], [1250, 650, 1.6], [1330, 210, 2.4]],
+    fi: ["Vesikarhu selviää avaruudessa.", "Se on alle millin kokoinen.", "Kuivuessaan se menee kuin horrokseen.", "Vedestä se herää henkiin.", "Avaruudessa se on selvinnyt kymmenen päivää."],
+    sv: ["Björndjuret överlever i rymden.", "Det är mindre än en millimeter stort.", "När det torkar går det i dvala.", "Av vatten vaknar det till liv.", "I rymden har det överlevt i tio dagar."],
+    en: ["The water bear survives in space.", "It is smaller than a millimetre.", "When it dries out, it goes into a deep sleep.", "Water wakes it back to life.", "In space it has survived ten days."] },
+  { id: "salama", art: artLightning,
+    cam: [[800, 560, .95], [200, 560, 1.6], [800, 660, 1.1], [720, 880, 1.8], [800, 560, .95]],
+    fi: ["Salama on Auringon pintaa kuumempi.", "Auringon pinta on noin 5 500 astetta.", "Salamassa on jopa 30 000 astetta.", "Ilma laajenee silmänräpäyksessä.", "Se pamaus on ukkosen ääni."],
+    sv: ["Blixten är hetare än solens yta.", "Solens yta är ungefär 5 500 grader.", "I blixten är det upp till 30 000 grader.", "Luften utvidgas på ett ögonblick.", "Smällen är åskans ljud."],
+    en: ["Lightning is hotter than the Sun's surface.", "The Sun's surface is about 5,500 degrees.", "Lightning reaches up to 30,000 degrees.", "The air expands in an instant.", "That bang is the sound of thunder."] },
+  { id: "polloo", art: artOwl,
+    cam: [[800, 600, 1.3], [800, 475, 2.6], [800, 475, 1.7], [800, 475, 1.3], [1335, 520, 1.8]],
+    fi: ["Pöllö ei voi liikuttaa silmiään.", "Sen silmät ovat paikallaan kuin putket.", "Siksi se kääntää päätään.", "Pää kääntyy noin 270 astetta.", "Kaulassa on 14 nikamaa, meillä vain 7."],
+    sv: ["Ugglan kan inte röra ögonen.", "Ögonen sitter fast som rör.", "Därför vänder den på huvudet.", "Huvudet kan vridas ungefär 270 grader.", "Halsen har 14 kotor, vi har bara 7."],
+    en: ["An owl cannot move its eyes.", "They are fixed in place like tubes.", "So it turns its head instead.", "The head can turn about 270 degrees.", "Its neck has 14 bones, ours has just 7."] },
+  { id: "kolibri", art: artHummer,
+    cam: [[720, 600, .8], [620, 580, 1.0], [620, 440, 2.0], [700, 820, 1.7], [1200, 600, 1.5]],
+    fi: ["Kolibri osaa lentää taaksepäin.", "Se voi myös leijua paikallaan.", "Sen siivet iskevät yli 50 kertaa sekunnissa.", "Sydän lyö yli 1 000 kertaa minuutissa.", "Siksi se juo mettä koko päivän."],
+    sv: ["Kolibrin kan flyga baklänges.", "Den kan också sväva på stället.", "Vingarna slår mer än 50 gånger i sekunden.", "Hjärtat slår över 1 000 gånger i minuten.", "Därför dricker den nektar hela dagen."],
+    en: ["A hummingbird can fly backwards.", "It can also hover in place.", "Its wings beat more than 50 times a second.", "Its heart beats over 1,000 times a minute.", "That is why it sips nectar all day."] }
+);
 
 /* ---------- toisto ---------- */
 var scroller = document.getElementById("scroller"), hdr = document.getElementById("hdr"), segsEl = document.getElementById("segs");
