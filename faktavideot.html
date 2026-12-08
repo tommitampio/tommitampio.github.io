@@ -1,0 +1,729 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#000000">
+<title>Faktavideot – Tommi Tampio</title>
+<style>
+/* Faktavideot: pystysuuntaisia lyhytvideoita. Jokainen fakta on yksi kuvitettu "kamerakohtaus":
+   kamera liikkuu kuvituksen yli, sanat ilmestyvät yksi kerrallaan ja ääni lukee tekstin.
+   Vieritä ylös seuraavaan videoon. */
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#000;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+[hidden]{display:none!important}
+.scroller{position:fixed;inset:0;overflow-y:scroll;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none}
+.scroller::-webkit-scrollbar{display:none}
+.reel{position:relative;height:100vh;height:100dvh;width:100%;max-width:480px;margin:0 auto;overflow:hidden;scroll-snap-align:start;scroll-snap-stop:always;background:#000}
+.stage{position:absolute;inset:0}
+.stage svg{display:block;width:100%;height:100%}
+.noise{position:absolute;inset:0;pointer-events:none;opacity:.28;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 .9 0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>")}
+.shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(to bottom,rgba(0,0,0,.45) 0,rgba(0,0,0,0) 22%,rgba(0,0,0,0) 45%,rgba(0,0,0,.62) 100%)}
+.hook{position:absolute;left:50%;top:max(84px,11%);transform:translateX(-50%);width:84%;max-width:380px;text-align:center;background:rgba(255,255,255,.95);color:#111;
+  font-weight:700;font-size:clamp(17px,5.2vw,22px);line-height:1.25;padding:8px 12px;border-radius:6px;pointer-events:none;box-shadow:0 4px 16px rgba(0,0,0,.35)}
+.word{position:absolute;left:0;right:0;top:61%;text-align:center;white-space:nowrap;overflow:hidden;font-weight:900;text-transform:uppercase;letter-spacing:.01em;line-height:1.05;
+  padding:0 10px;pointer-events:none;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.6),0 0 22px rgba(0,0,0,.7)}
+.word.pop{animation:pop .16s ease-out}
+@keyframes pop{from{transform:scale(.72);opacity:.2}to{transform:scale(1);opacity:1}}
+.sub{position:absolute;left:50%;transform:translateX(-50%);bottom:max(40px,6%);width:88%;text-align:center;font-size:15px;line-height:1.4;color:rgba(255,255,255,.62);
+  background:rgba(0,0,0,.42);padding:8px 12px;border-radius:12px;pointer-events:none;min-height:2.6em}
+.sub span.on{color:#fff}
+.sub:empty{display:none}
+.end{position:absolute;left:0;right:0;bottom:max(96px,13%);display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:auto}
+.end button{border:0;background:#fff;color:#111;font-weight:800;font-size:17px;padding:12px 26px;border-radius:999px;min-width:190px;box-shadow:0 4px 16px rgba(0,0,0,.4)}
+.end button.ghost{background:rgba(255,255,255,.18);color:#fff;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.end small{color:rgba(255,255,255,.75);font-size:14px}
+.pauseicon{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);font-size:64px;opacity:0;pointer-events:none;text-shadow:0 2px 12px rgba(0,0,0,.6);transition:opacity .25s}
+.pauseicon.show{opacity:.92}
+/* yläpalkki */
+.hdr{position:fixed;top:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;z-index:10;padding:calc(env(safe-area-inset-top,0px) + 8px) 12px 6px;pointer-events:none}
+.segs{display:flex;gap:4px;margin-bottom:8px}
+.segs i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.3);overflow:hidden;position:relative}
+.segs i.done{background:#fff}
+.segs i.cur{background:rgba(255,255,255,.55)}
+.row{display:flex;align-items:center;gap:8px;pointer-events:auto}
+.row a,.row button{pointer-events:auto}
+.back{color:#fff;text-decoration:none;font-size:14px;font-weight:600;background:rgba(0,0,0,.4);padding:6px 11px;border-radius:999px}
+.sp{flex:1}
+.pill{border:0;background:rgba(0,0,0,.4);color:#fff;font-size:13px;font-weight:700;padding:6px 10px;border-radius:999px;min-width:38px;min-height:32px}
+.pill[aria-pressed="true"]{background:#fff;color:#111}
+.snd{font-size:17px;padding:4px 10px}
+.start{position:fixed;inset:0;z-index:30;background:radial-gradient(circle at 50% 40%,#2b2a5c,#07071a 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:14px}
+.start h1{margin:0;font-size:clamp(34px,10vw,52px);line-height:1.02;font-weight:900;letter-spacing:-.02em}
+.start p{margin:0;max-width:300px;opacity:.78;font-size:16px;line-height:1.45}
+.start button.go{border:0;background:#fff;color:#111;font-weight:900;font-size:20px;padding:15px 34px;border-radius:999px;margin-top:8px}
+.start .lg{display:flex;gap:8px;margin-top:6px}
+@media (prefers-reduced-motion:reduce){.word.pop{animation:none}}
+/* kuvituksen liike */
+.reel:not(.live) svg *{animation-play-state:paused!important}
+.tw{animation:tw 2.4s ease-in-out infinite alternate}
+@keyframes tw{from{opacity:.15}to{opacity:1}}
+.sway{transform-box:fill-box;transform-origin:50% 100%;animation:sway 4.5s ease-in-out infinite alternate}
+@keyframes sway{from{transform:rotate(-1.6deg)}to{transform:rotate(1.6deg)}}
+.neck{transform-box:fill-box;transform-origin:0% 100%;animation:neck 3.6s ease-in-out infinite alternate}
+@keyframes neck{from{transform:rotate(-3deg)}to{transform:rotate(4deg)}}
+.bob{animation:bob 3.4s ease-in-out infinite alternate}
+.bob2{animation:bob 2.3s ease-in-out infinite alternate-reverse}
+@keyframes bob{from{transform:translateY(-12px)}to{transform:translateY(12px)}}
+.beat{transform-box:fill-box;transform-origin:center;animation:beat 1s ease-in-out infinite}
+@keyframes beat{0%,100%{transform:scale(1)}40%{transform:scale(1.22)}}
+.wl{transform-box:fill-box;transform-origin:100% 50%;animation:flap .42s ease-in-out infinite alternate}
+@keyframes flap{from{transform:scaleX(1)}to{transform:scaleX(.45)}}
+.drift{animation:drift 5s ease-in-out infinite alternate}
+@keyframes drift{from{transform:translate(0,0)}to{transform:translate(26px,-14px)}}
+.drift2{animation:drift 3.7s ease-in-out infinite alternate-reverse}
+.pulse{transform-box:fill-box;transform-origin:center;animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(1.5);opacity:.3}}
+.flutter{transform-box:fill-box;transform-origin:50% 100%;animation:flut .18s linear infinite alternate}
+@keyframes flut{from{transform:scaleY(1)}to{transform:scaleY(.55)}}
+</style>
+</head>
+<body>
+<div class="hdr" id="hdr">
+  <div class="segs" id="segs"></div>
+  <div class="row">
+    <a class="back" id="back" href="kehitys.html">← Kehitteillä</a>
+    <span class="sp"></span>
+    <button class="pill" data-l="0" aria-pressed="true">FI</button>
+    <button class="pill" data-l="1" aria-pressed="false">SV</button>
+    <button class="pill" data-l="2" aria-pressed="false">EN</button>
+    <button class="pill snd" id="snd" aria-label="Ääni" aria-pressed="true">🔊</button>
+  </div>
+</div>
+<div class="scroller" id="scroller"></div>
+<div class="start" id="start">
+  <h1 id="st-h">Faktavideot</h1>
+  <p id="st-p">Lyhyitä faktavideoita. Ääni mukana.</p>
+  <div class="lg" id="st-lg"></div>
+  <button class="go" id="go">▶ Aloita</button>
+</div>
+
+<script>
+(function () {
+"use strict";
+var LANGS = ["fi", "sv", "en"], li = 0;
+try { var s0 = LANGS.indexOf(localStorage.getItem("kieli")); if (s0 >= 0) li = s0; } catch (e) {}
+var soundOn = true;
+try { if (localStorage.getItem("fv_aani") === "0") soundOn = false; } catch (e) {}
+
+var UI = {
+  fi: { back: "← Kehitteillä", start: "▶ Aloita", sub: "Lyhyitä faktavideoita. Ääni mukana. Vieritä ylös seuraavaan.", again: "↻ Uudestaan", next: "Seuraava ↑", last: "Lisää faktoja tulossa.", title: "Faktavideot" },
+  sv: { back: "← Under arbete", start: "▶ Starta", sub: "Korta faktavideor. Med ljud. Svep uppåt för nästa.", again: "↻ Igen", next: "Nästa ↑", last: "Fler fakta kommer.", title: "Faktavideor" },
+  en: { back: "← In progress", start: "▶ Start", sub: "Short fact videos. With sound. Swipe up for the next one.", again: "↻ Again", next: "Next ↑", last: "More facts coming.", title: "Fact videos" }
+};
+
+/* ---------- kuvituksen apufunktiot ---------- */
+function RND(seed) { var s = seed; return function () { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
+function stars(n, seed, x0, y0, x1, y1) {
+  var r = RND(seed), o = "";
+  for (var i = 0; i < n; i++) {
+    var x = x0 + r() * (x1 - x0), y = y0 + r() * (y1 - y0), rad = 0.9 + r() * 2.4;
+    o += '<circle cx="' + x.toFixed(0) + '" cy="' + y.toFixed(0) + '" r="' + rad.toFixed(1) + '" fill="#fff" opacity="' + (0.35 + r() * 0.65).toFixed(2) + '"' + (i % 6 === 0 ? ' class="tw" style="animation-delay:-' + (r() * 2).toFixed(1) + 's"' : "") + "/>";
+  }
+  return o;
+}
+function lin(id, stops, x2, y2) {
+  var o = '<linearGradient id="' + id + '" x1="0" y1="0" x2="' + (x2 || 0) + '" y2="' + (y2 === undefined ? 1 : y2) + '">';
+  stops.forEach(function (s) { o += '<stop offset="' + s[0] + '" stop-color="' + s[1] + '"' + (s[2] ? ' stop-opacity="' + s[2] + '"' : "") + "/>"; });
+  return o + "</linearGradient>";
+}
+function rad(id, stops, cx, cy, r) {
+  var o = '<radialGradient id="' + id + '" cx="' + (cx || .5) + '" cy="' + (cy || .5) + '" r="' + (r || .5) + '">';
+  stops.forEach(function (s) { o += '<stop offset="' + s[0] + '" stop-color="' + s[1] + '"' + (s[2] !== undefined ? ' stop-opacity="' + s[2] + '"' : "") + "/>"; });
+  return o + "</radialGradient>";
+}
+function heart(x, y, s, c, cls) {
+  return '<g transform="translate(' + x + "," + y + ") scale(" + s + ')"><path class="' + (cls || "") + '" d="M0,18 C-34,-6 -26,-34 -8,-26 C-3,-24 0,-20 0,-17 C0,-20 3,-24 8,-26 C26,-34 34,-6 0,18Z" fill="' + c + '" stroke="#fff" stroke-opacity=".75" stroke-width="2"/></g>';
+}
+function drop(x, y, s, c) {
+  return '<g transform="translate(' + x + "," + y + ") scale(" + s + ')"><path d="M0,-90 C40,-30 62,0 62,34 C62,72 34,96 0,96 C-34,96 -62,72 -62,34 C-62,0 -40,-30 0,-90Z" fill="' + c + '"/><ellipse cx="-24" cy="30" rx="10" ry="24" fill="#fff" opacity=".35" transform="rotate(18 -24 30)"/></g>';
+}
+function hexa(x, y, r, fill, stroke) {
+  var p = [];
+  for (var i = 0; i < 6; i++) { var a = Math.PI / 3 * i + Math.PI / 6; p.push((x + r * Math.cos(a)).toFixed(1) + "," + (y + r * Math.sin(a)).toFixed(1)); }
+  return '<polygon points="' + p.join(" ") + '" fill="' + fill + '" stroke="' + (stroke || "#7a4a10") + '" stroke-width="4" stroke-linejoin="round"/>';
+}
+
+/* ---------- 1. flamingo ---------- */
+function flam(x, y, sc, flip, col, dk, cls) {
+  return '<g transform="translate(' + x + "," + y + ") scale(" + (flip ? -sc : sc) + "," + sc + ')"><g class="' + (cls || "") + '">' +
+    '<path d="M0,0 L0,-190" stroke="' + dk + '" stroke-width="7" stroke-linecap="round"/>' +
+    '<path d="M0,-190 L30,-152 L12,-126" stroke="' + dk + '" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '<path d="M-72,-238 L-130,-214 L-74,-206Z" fill="' + col + '"/>' +
+    '<ellipse cx="0" cy="-232" rx="80" ry="48" fill="' + col + '" transform="rotate(-8 0 -232)"/>' +
+    '<path d="M-58,-236 Q-8,-288 58,-232 Q-6,-204 -58,-236Z" fill="' + dk + '" opacity=".5"/>' +
+    '<path d="M28,-206 Q62,-218 72,-234 Q54,-194 28,-206Z" fill="#2a1a2e"/>' +
+    '<g class="neck"><path d="M52,-256 C122,-292 22,-342 62,-396 C88,-432 126,-414 120,-446" stroke="' + col + '" stroke-width="21" fill="none" stroke-linecap="round"/>' +
+    '<circle cx="122" cy="-452" r="17" fill="' + col + '"/>' +
+    '<path d="M130,-462 Q172,-464 172,-430 Q152,-440 130,-444Z" fill="#f7dcd2"/>' +
+    '<path d="M152,-441 Q172,-442 172,-430 Q162,-436 152,-441Z" fill="#241524"/>' +
+    '<circle cx="127" cy="-456" r="3.2" fill="#1a1030"/></g></g></g>';
+}
+function chick(x, y, sc) {
+  return '<g transform="translate(' + x + "," + y + ") scale(" + sc + ')">' +
+    '<path d="M-96,0 L-62,-62 L62,-62 L96,0Z" fill="#6b4c3e"/><path d="M-72,-10 L-54,-54 M-20,-6 L-12,-58 M32,-8 L42,-56" stroke="#4f362b" stroke-width="5" stroke-linecap="round"/>' +
+    '<path d="M-16,-60 L-16,-100 M16,-60 L16,-100" stroke="#d98aa0" stroke-width="5" stroke-linecap="round"/>' +
+    '<g class="bob2"><ellipse cx="0" cy="-126" rx="50" ry="42" fill="#bdb6bd"/>' +
+        '<path d="M30,-142 C62,-160 38,-198 56,-208" stroke="#c9c3c9" stroke-width="17" fill="none" stroke-linecap="round"/>' +
+    '<circle cx="58" cy="-214" r="18" fill="#d2ccd2"/>' +
+    '<path d="M68,-218 Q92,-216 94,-200 Q80,-205 68,-207Z" fill="#c98a96"/>' +
+    '<circle cx="60" cy="-218" r="3.6" fill="#1a1030"/></g></g>';
+}
+function shrimp(x, y, sc, rot, col) {
+  return '<g transform="translate(' + x + "," + y + ") rotate(" + rot + ") scale(" + sc + ')"><g class="drift' + (rot % 2 ? "2" : "") + '">' +
+    '<path d="M-30,0 C-30,-22 10,-30 28,-12 C34,-4 30,10 20,14" stroke="' + col + '" stroke-width="12" fill="none" stroke-linecap="round"/>' +
+    '<path d="M-30,0 L-48,-9 M-30,0 L-48,6 M-30,0 L-46,-1" stroke="' + col + '" stroke-width="5" stroke-linecap="round"/>' +
+    '<path d="M28,-14 Q52,-32 66,-22 M26,-12 Q48,-18 62,-6" stroke="' + col + '" stroke-width="2.5" fill="none" stroke-linecap="round"/>' +
+    '<path d="M-10,6 L-14,20 M2,8 L0,22 M12,8 L12,20" stroke="' + col + '" stroke-width="3" stroke-linecap="round"/>' +
+    '<circle cx="25" cy="-9" r="3.4" fill="#1a0f1c"/></g></g>';
+}
+function artFlamingo() {
+  var o = "<defs>" +
+    lin("fl-sky", [[0, "#2b2a5c"], [.38, "#b04a7e"], [.62, "#f3a56b"], [1, "#ffd9a2"]]) +
+    lin("fl-wat", [[0, "#4a4a86"], [1, "#171a45"]]) +
+    rad("fl-sun", [[0, "#fff1c8"], [.5, "#ffd08a", .8], [1, "#ffb070", 0]], .5, .5, .5) + "</defs>";
+  o += '<rect x="-2000" y="-1200" width="5600" height="1860" fill="url(#fl-sky)"/>';
+  o += '<circle cx="860" cy="560" r="330" fill="url(#fl-sun)"/><circle cx="860" cy="580" r="108" fill="#ffe7b8"/>';
+  o += '<path d="M-600,630 Q-200,560 200,610 T800,596 T1300,612 T1700,584 T2300,610 L2300,680 L-600,680Z" fill="#3a2a5c" opacity=".85"/>';
+  o += '<rect x="-2000" y="640" width="5600" height="1100" fill="url(#fl-wat)"/>';
+  [[860, 668, 120], [860, 700, 150], [860, 736, 180], [860, 776, 200], [860, 820, 210]].forEach(function (e, i) {
+    o += '<ellipse cx="' + e[0] + '" cy="' + e[1] + '" rx="' + e[2] + '" ry="7" fill="#ffd9a2" opacity="' + (0.5 - i * 0.07).toFixed(2) + '"/>';
+  });
+  for (var i = 0; i < 14; i++) o += '<path d="M' + (-200 + i * 150) + "," + (700 + (i % 4) * 60) + " q40,-8 80,0" + '" stroke="#8c86c8" stroke-width="3" fill="none" opacity=".35" stroke-linecap="round"/>';
+  o += flam(700, 790, .42, false, "#e9628c", "#b83d68", "sway");
+  o += flam(520, 840, .8, true, "#f07f9f", "#c64c76", "sway");
+  o += flam(280, 850, 1.05, false, "#ee6f95", "#c4466e", "sway");
+  o += chick(1070, 840, 1.0);
+  /* levät */
+  [1260, 1330, 1420, 1500, 1570].forEach(function (x, i) {
+    o += '<path class="sway" d="M' + x + ",980 C" + (x - 30) + ",900 " + (x + 30) + ",860 " + x + "," + (780 - i * 12) + '" stroke="#4aa86c" stroke-width="9" fill="none" stroke-linecap="round"/>';
+  });
+  var sh = [[1280, 760, 1.1, 10], [1360, 820, 1.4, -14], [1450, 780, 1.0, 22], [1500, 870, 1.5, -6], [1330, 900, 1.2, 31], [1420, 930, .9, -28], [1560, 790, 1.1, 5], [1250, 860, .9, -18]];
+  sh.forEach(function (s, i) { o += shrimp(s[0], s[1], s[2], s[3], i % 2 ? "#ff9a7a" : "#ff7d62"); });
+  return o;
+}
+
+/* ---------- 2. mustekala ---------- */
+function artOcto() {
+  var o = "<defs>" + lin("oc-bg", [[0, "#0d4b7a"], [.55, "#06223f"], [1, "#020a18"]]) +
+    rad("oc-xr", [[0, "#0a2c52", .9], [1, "#041429", .9]], .5, .5, .5) + "</defs>";
+  o += '<rect x="-2000" y="-1200" width="5600" height="3400" fill="url(#oc-bg)"/>';
+  [[300, 240], [620, 160], [980, 220], [1300, 150]].forEach(function (r) {
+    o += '<polygon points="' + r[0] + ",-300 " + (r[0] + 120) + ",-300 " + (r[1] + 260) + ",1000 " + (r[1] - 40) + ',1000" fill="#9fd8ff" opacity=".06"/>';
+  });
+  var b = RND(11);
+  for (var i = 0; i < 26; i++) o += '<circle class="bob' + (i % 2 ? "2" : "") + '" cx="' + (b() * 1700 - 50).toFixed(0) + '" cy="' + (b() * 900).toFixed(0) + '" r="' + (3 + b() * 9).toFixed(0) + '" fill="none" stroke="#bfe6ff" stroke-opacity=".5" stroke-width="2"/>';
+  o += '<path d="M-800,930 Q200,880 700,940 T1700,920 T2600,950 L2600,1400 L-800,1400Z" fill="#0b1b2d"/>';
+  [150, 260, 1480, 1560].forEach(function (x, i) {
+    o += '<path class="sway" d="M' + x + ",990 C" + (x - 40) + ",860 " + (x + 40) + ",760 " + x + "," + (620 - i * 25) + '" stroke="#1d6b5a" stroke-width="14" fill="none" stroke-linecap="round"/>';
+  });
+  /* mustekala */
+  var tc = "#d4503a";
+  o += '<g class="bob">';
+  var tent = ["M600,650 C520,730 460,700 420,790 C395,840 440,880 470,850", "M630,660 C590,770 560,810 520,890 C505,920 540,940 560,915", "M672,665 C662,780 652,840 612,910 C600,935 632,950 650,928",
+    "M712,665 C722,780 742,850 702,930 C692,955 724,962 738,938", "M752,660 C790,770 820,820 860,900 C874,930 842,945 828,922", "M790,650 C850,760 900,790 940,880 C954,910 920,930 906,906",
+    "M820,640 C900,720 980,690 1010,780 C1028,830 986,860 962,836", "M560,600 C480,640 430,610 400,680 C385,720 420,744 438,722"];
+  tent.forEach(function (d) { o += '<path d="' + d + '" stroke="' + tc + '" stroke-width="38" fill="none" stroke-linecap="round"/>'; });
+  tent.forEach(function (d) { o += '<path d="' + d + '" stroke="#ffb59e" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="1 20" opacity=".8"/>'; });
+  o += '<path d="M552,570 C530,330 870,330 848,570 C838,660 562,660 552,570Z" fill="#e0583f"/>';
+  [[640, 430, 16], [740, 400, 12], [790, 470, 14], [610, 500, 10], [700, 460, 9]].forEach(function (s) { o += '<circle cx="' + s[0] + '" cy="' + s[1] + '" r="' + s[2] + '" fill="#c3402c" opacity=".7"/>'; });
+  o += '<circle cx="640" cy="612" r="27" fill="#f3e7d2"/><circle cx="760" cy="612" r="27" fill="#f3e7d2"/><rect x="624" y="608" width="32" height="10" rx="4" fill="#1b0f12"/><rect x="744" y="608" width="32" height="10" rx="4" fill="#1b0f12"/>';
+  o += '<circle cx="700" cy="530" r="124" fill="url(#oc-xr)" stroke="#8fd6ff" stroke-width="4" stroke-dasharray="10 8"/>';
+  o += heart(640, 500, 1.35, "#ff5d6c", "beat") + heart(760, 500, 1.35, "#ff5d6c", "beat") + heart(700, 580, 1.9, "#ff2e4d", "beat");
+  o += '<g fill="#fff" font-family="system-ui,sans-serif" font-weight="800" font-size="30" text-anchor="middle"><text x="640" y="455">1</text><text x="760" y="455">2</text><text x="700" y="650" fill="#0a2c52" stroke="#fff" stroke-width="1">3</text></g>';
+  o += "</g>";
+  /* sininen veri + kupari */
+  o += drop(1250, 470, 1.15, "#2f8cff");
+  o += '<g font-family="system-ui,sans-serif" font-weight="900" text-anchor="middle"><text x="1250" y="505" font-size="52" fill="#fff">Cu</text></g>';
+  o += '<circle cx="1250" cy="760" r="78" fill="#b8602f" stroke="#f0a36a" stroke-width="8"/><circle cx="1250" cy="760" r="58" fill="none" stroke="#f0a36a" stroke-width="3" opacity=".7"/>';
+  o += '<text x="1250" y="782" font-family="system-ui,sans-serif" font-weight="900" font-size="60" text-anchor="middle" fill="#ffe0c2">Cu</text>';
+  o += drop(300, 500, 1.15, "#e0243b");
+  o += '<text x="300" y="536" font-family="system-ui,sans-serif" font-weight="900" font-size="52" text-anchor="middle" fill="#fff">Fe</text>';
+  return o;
+}
+
+/* ---------- 3. hunaja ---------- */
+function bee(x, y, s, cls) {
+  return '<g transform="translate(' + x + "," + y + ") scale(" + s + ')"><g class="' + cls + '">' +
+    '<ellipse class="flutter" cx="-6" cy="-18" rx="18" ry="11" fill="#fff" opacity=".7" transform="rotate(-30 -6 -18)"/><ellipse class="flutter" cx="12" cy="-18" rx="18" ry="11" fill="#fff" opacity=".7" transform="rotate(25 12 -18)"/>' +
+    '<ellipse cx="0" cy="0" rx="30" ry="19" fill="#f6c21c"/><ellipse cx="-8" cy="0" rx="4.5" ry="18" fill="#1e1a14"/><ellipse cx="6" cy="0" rx="4.5" ry="19" fill="#1e1a14"/><ellipse cx="19" cy="0" rx="3.5" ry="14" fill="#1e1a14"/>' +
+    '<circle cx="-27" cy="-2" r="11" fill="#1e1a14"/><circle cx="-31" cy="-5" r="3" fill="#fff"/><path d="M-34,-12 q-8,-12 -16,-10" stroke="#1e1a14" stroke-width="2.5" fill="none"/>' +
+    '<path d="M30,0 l10,0" stroke="#1e1a14" stroke-width="4" stroke-linecap="round"/></g></g>';
+}
+function artHoney() {
+  var o = "<defs>" + lin("hn-bg", [[0, "#3a1a06"], [.5, "#9c5412"], [1, "#e9a62f"]]) +
+    rad("hn-gl", [[0, "#ffd36b", .75], [1, "#ffd36b", 0]], .5, .5, .5) +
+    lin("hn-ho", [[0, "#ffcf3a"], [.5, "#f0a010"], [1, "#c96f08"]]) + "</defs>";
+  o += '<rect x="-2000" y="-1200" width="5600" height="3400" fill="url(#hn-bg)"/>';
+  o += '<circle cx="800" cy="560" r="460" fill="url(#hn-gl)"/>';
+  /* sauma-aavikko ja pyramidi */
+  o += '<path d="M-1000,880 Q200,820 600,890 L600,1300 L-1000,1300Z" fill="#c68a42"/>';
+  o += '<path d="M60,880 L260,580 L470,880Z" fill="#e0b472"/><path d="M260,580 L470,880 L310,880Z" fill="#b98a4e"/><rect x="226" y="810" width="68" height="72" rx="6" fill="#2a1608"/>';
+  o += '<ellipse cx="260" cy="860" rx="16" ry="12" fill="#e9a62f"/><rect x="252" y="836" width="16" height="12" rx="3" fill="#8a5a2a"/>';
+  o += '<path d="M430,880 C440,800 436,740 424,690" stroke="#5a3a1a" stroke-width="9" fill="none"/><path d="M424,690 q-60,-20 -90,20 M424,690 q60,-30 100,6 M424,690 q-20,-50 -70,-52 M424,690 q30,-54 80,-44" stroke="#3a7a3a" stroke-width="9" fill="none" stroke-linecap="round"/>';
+  /* purkki */
+  o += '<path d="M690,420 Q690,390 720,390 L880,390 Q910,390 910,420 L910,450 Q960,480 960,540 L960,800 Q960,860 900,860 L700,860 Q640,860 640,800 L640,540 Q640,480 690,450Z" fill="#ffffff" opacity=".18" stroke="#fff" stroke-opacity=".6" stroke-width="5"/>';
+  o += '<path d="M662,560 Q662,500 700,478 L900,478 Q938,500 938,560 L938,800 Q938,838 900,838 L700,838 Q662,838 662,800Z" fill="url(#hn-ho)"/>';
+  o += '<path d="M690,520 L690,800" stroke="#fff" stroke-width="12" stroke-linecap="round" opacity=".35"/>';
+  o += '<rect x="680" y="350" width="240" height="52" rx="12" fill="#8c8f94"/><rect x="680" y="350" width="240" height="14" rx="7" fill="#b9bcc2"/>';
+  o += '<rect x="700" y="610" width="200" height="130" rx="14" fill="#fff4d6"/>' + hexa(800, 676, 44, "#f3b020", "#8a5a10") + hexa(758, 652, 22, "#fbd25a", "#8a5a10") + hexa(842, 652, 22, "#fbd25a", "#8a5a10");
+  o += '<path d="M900,450 C930,460 935,500 920,520" stroke="#f0a010" stroke-width="14" fill="none" stroke-linecap="round"/>';
+  /* kennot */
+  var x0 = 1150, y0 = 360;
+  for (var r = 0; r < 5; r++) for (var c = 0; c < 4; c++) {
+    var hx = x0 + c * 78 + (r % 2 ? 39 : 0), hy = y0 + r * 68, full = ((r * 4 + c) % 5) !== 3;
+    o += hexa(hx, hy, 44, full ? (((r + c) % 2) ? "#f3b020" : "#fbc43a") : "#c98a2a");
+  }
+  /* bakteerit */
+  [[1070, 800, 1], [1150, 840, .85], [1030, 880, .8]].forEach(function (b, i) {
+    o += '<g transform="translate(' + b[0] + "," + b[1] + ") scale(" + b[2] + ')"><g class="bob' + (i % 2 ? "2" : "") + '"><ellipse cx="0" cy="0" rx="46" ry="26" fill="#86c45a"/><path d="M-14,-8 l12,12 m0,-12 l-12,12 M10,-8 l12,12 m0,-12 l-12,12" stroke="#1e3a12" stroke-width="3.5" stroke-linecap="round"/><path d="M-16,14 q16,-8 32,0" stroke="#1e3a12" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M-46,0 l-12,-8 M46,0 l12,-8" stroke="#86c45a" stroke-width="4"/></g></g>';
+  });
+  o += bee(1060, 300, 1.2, "bob") + bee(1230, 230, 1.0, "bob2") + bee(1370, 310, 1.1, "bob");
+  return o;
+}
+
+/* ---------- 4. Kuu ---------- */
+function artMoon(lg) {
+  var o = "<defs>" + lin("mn-bg", [[0, "#04061a"], [1, "#0d1240"]]) +
+    rad("mn-ea", [[0, "#4b95ee"], [.7, "#2257b8"], [1, "#0b2a70"]], .35, .3, .75) +
+    rad("mn-mo", [[0, "#f1eee6"], [1, "#9d9a92"]], .35, .3, .8) +
+    '<clipPath id="mn-ec"><circle cx="560" cy="1130" r="500"/></clipPath></defs>';
+  o += '<rect x="-2000" y="-1200" width="5600" height="3400" fill="url(#mn-bg)"/>';
+  o += stars(150, 7, -600, -500, 2200, 1300);
+  o += '<circle cx="560" cy="1130" r="522" fill="none" stroke="#7ec8ff" stroke-opacity=".3" stroke-width="24"/>';
+  o += '<circle cx="560" cy="1130" r="500" fill="url(#mn-ea)"/>';
+  o += '<g clip-path="url(#mn-ec)" fill="#4fae5e" opacity=".92"><path d="M300,760 C400,700 540,720 580,800 C610,870 520,920 430,910 C340,900 280,850 300,760Z"/><path d="M700,820 C790,780 900,830 880,920 C860,990 740,980 700,900Z"/><path d="M160,900 C220,860 300,900 280,980 C260,1040 170,1030 160,900Z"/></g>';
+  o += '<g clip-path="url(#mn-ec)" fill="#fff" opacity=".28"><ellipse cx="620" cy="700" rx="190" ry="22"/><ellipse cx="330" cy="840" rx="150" ry="18"/></g>';
+  /* vanha, lähempi Kuu */
+  o += '<circle cx="560" cy="450" r="190" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="5" stroke-dasharray="14 12"/>';
+  o += '<path d="M690,322 C725,250 765,205 800,176" stroke="#ffd36b" stroke-width="6" fill="none" stroke-dasharray="4 16" stroke-linecap="round"/><polygon points="812,164 784,170 804,192" fill="#ffd36b"/>';
+  /* Kuu */
+  o += '<g class="bob2"><circle cx="900" cy="150" r="105" fill="url(#mn-mo)"/>';
+  [[862, 122, 25], [940, 182, 19], [922, 100, 13], [858, 188, 12], [962, 130, 9]].forEach(function (c) { o += '<circle cx="' + c[0] + '" cy="' + c[1] + '" r="' + c[2] + '" fill="#8a877f" opacity=".6"/>'; });
+  o += "</g>";
+  var cm = lg === "en" ? "3.8 cm" : "3,8 cm";
+  o += '<g stroke="#fff" stroke-width="5" stroke-linecap="round"><path d="M790,330 L1030,330"/><path d="M790,316 L790,344 M910,322 L910,338 M1030,316 L1030,344"/></g><polygon points="1030,330 1008,318 1008,342" fill="#fff"/>';
+  o += '<text x="910" y="410" font-family="system-ui,sans-serif" font-weight="900" font-size="50" text-anchor="middle" fill="#ffd36b">' + cm + "</text>";
+  /* sormi */
+  o += '<path d="M1100,1100 L1100,810 Q1100,710 1180,710 Q1260,710 1260,810 L1260,1100Z" fill="#e8b49a"/><path d="M1122,810 Q1122,742 1180,742 Q1238,742 1238,810 L1238,836 L1122,836Z" fill="#f7d9cb" stroke="#d99a82" stroke-width="3"/>';
+  o += '<path d="M1122,836 L1238,836" stroke="#fff" stroke-width="6" opacity=".6" stroke-linecap="round"/>';
+  o += '<path d="M1292,850 L1292,792" stroke="#ffd36b" stroke-width="6" stroke-linecap="round"/><path d="M1278,806 L1292,784 L1306,806" stroke="#ffd36b" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
+  return o;
+}
+
+/* ---------- 5. banaani ---------- */
+function banana(x, y, rot, sc) {
+  return '<g transform="translate(' + x + "," + y + ") rotate(" + rot + ") scale(" + sc + ')">' +
+    '<path d="M-110,-30 C-60,70 60,70 130,-70 C135,-78 148,-72 142,-60 C70,92 -70,92 -118,-18 C-122,-26 -114,-34 -110,-30Z" fill="#f6d640" stroke="#b8921a" stroke-width="4" stroke-linejoin="round"/>' +
+    '<path d="M-92,-6 C-40,52 50,52 112,-40" stroke="#fff2a0" stroke-width="6" fill="none" opacity=".6" stroke-linecap="round"/>' +
+    '<circle cx="143" cy="-66" r="6" fill="#5a3a12"/><circle cx="-113" cy="-27" r="5" fill="#5a3a12"/></g>';
+}
+function strawberry(x, y, sc) {
+  var o = '<g transform="translate(' + x + "," + y + ") scale(" + sc + ')"><path d="M0,-90 C60,-100 112,-50 82,10 C62,70 22,110 0,122 C-22,110 -62,70 -82,10 C-112,-50 -60,-100 0,-90Z" fill="#e0314b" stroke="#a81c34" stroke-width="3"/>';
+  for (var r = -66; r <= 90; r += 24) {
+    var half = Math.max(0, 74 - Math.abs(r - 0) * 0.55 - (r > 30 ? (r - 30) * 0.8 : 0));
+    for (var x2 = -half; x2 <= half; x2 += 24) o += '<ellipse cx="' + (x2 + ((r / 24) % 2 ? 0 : 12)).toFixed(0) + '" cy="' + r + '" rx="4" ry="6" fill="#ffe27a" stroke="#b8821a" stroke-width="1.5"/>';
+  }
+  o += '<path d="M0,-92 L-30,-120 L-12,-96 L-48,-100 L-16,-86 L-38,-72 L0,-82 L38,-72 L16,-86 L48,-100 L12,-96 L30,-120Z" fill="#3f9a45" stroke="#2a6a30" stroke-width="2.5" stroke-linejoin="round"/></g>';
+  return o;
+}
+function artBanana() {
+  var o = "<defs>" + lin("bn-bg", [[0, "#f9ecc8"], [1, "#efd08a"]]) + "</defs>";
+  o += '<rect x="-2000" y="-1200" width="5600" height="2000" fill="url(#bn-bg)"/>';
+  o += '<rect x="-2000" y="800" width="5600" height="900" fill="#8a5a34"/>';
+  for (var i = 0; i < 9; i++) o += '<path d="M-2000,' + (830 + i * 40) + ' L3600,' + (830 + i * 40) + '" stroke="#6f4526" stroke-width="3" opacity=".5"/>';
+  o += '<ellipse cx="330" cy="810" rx="260" ry="26" fill="#000" opacity=".22"/><ellipse cx="1250" cy="830" rx="170" ry="22" fill="#000" opacity=".22"/>';
+  o += banana(300, 700, -8, 1.45) + banana(330, 620, 4, 1.45) + banana(360, 540, 14, 1.4);
+  o += '<path d="M470,470 l50,-70 l30,14" stroke="#5a4a1a" stroke-width="16" fill="none" stroke-linecap="round"/>';
+  o += strawberry(1250, 700, 1.5);
+  /* viipale */
+  o += '<g class="bob2"><circle cx="800" cy="330" r="106" fill="#f6d640" stroke="#b8921a" stroke-width="5"/><circle cx="800" cy="330" r="86" fill="#fff3c9"/>';
+  [[0, -34], [30, 17], [-30, 17]].forEach(function (p) { o += '<ellipse cx="' + (800 + p[0]) + '" cy="' + (330 + p[1]) + '" rx="7" ry="4.5" fill="#4a2e12" transform="rotate(' + (p[0] * 3) + " " + (800 + p[0]) + " " + (330 + p[1]) + ')"/>'; });
+  o += '<circle cx="800" cy="330" r="38" fill="none" stroke="#e8d7a0" stroke-width="2" stroke-dasharray="3 6"/></g>';
+  /* ruksi ja rasti */
+  o += '<circle cx="560" cy="420" r="44" fill="#2fae5b"/><path d="M538,420 l16,18 l30,-34" stroke="#fff" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
+  o += '<circle cx="1400" cy="520" r="44" fill="#d9374a"/><path d="M1382,502 l36,36 M1418,502 l-36,36" stroke="#fff" stroke-width="10" stroke-linecap="round"/>';
+  return o;
+}
+
+/* ---------- 6. perhonen ---------- */
+function butterfly(x, y, s) {
+  var wing = '<path d="M0,0 C-40,-92 -152,-112 -172,-40 C-178,12 -90,22 0,0Z" fill="#ff8c1a" stroke="#1a1210" stroke-width="4" stroke-linejoin="round"/>' +
+    '<path d="M0,6 C-72,10 -132,52 -100,92 C-70,122 -20,72 0,6Z" fill="#ffb347" stroke="#1a1210" stroke-width="4" stroke-linejoin="round"/>' +
+    '<circle cx="-130" cy="-52" r="9" fill="#fff"/><circle cx="-106" cy="-74" r="6" fill="#fff"/><circle cx="-84" cy="62" r="7" fill="#1a1210" opacity=".6"/>' +
+    '<path d="M-14,-6 C-60,-40 -110,-52 -148,-30" stroke="#1a1210" stroke-width="3" fill="none" opacity=".6"/>';
+  return '<g transform="translate(' + x + "," + y + ") scale(" + s + ')"><g class="wl">' + wing + '</g><g transform="scale(-1,1)"><g class="wl">' + wing + "</g></g>" +
+    '<ellipse cx="0" cy="22" rx="10" ry="48" fill="#2a1a14"/><circle cx="0" cy="-30" r="12" fill="#2a1a14"/>' +
+    '<path d="M-4,-40 q-14,-30 -30,-34 M4,-40 q14,-30 30,-34" stroke="#2a1a14" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+    '<path d="M-6,4 l-20,50 M6,4 l20,50 M-4,24 l-26,34 M4,24 l26,34" stroke="#2a1a14" stroke-width="3" stroke-linecap="round"/></g>';
+}
+function artButterfly() {
+  var o = "<defs>" + lin("bf-sky", [[0, "#8fcdf0"], [1, "#eaf7d6"]]) + '<clipPath id="bf-mc"><circle cx="800" cy="430" r="176"/></clipPath></defs>';
+  o += '<rect x="-2000" y="-1200" width="5600" height="2100" fill="url(#bf-sky)"/>';
+  o += '<ellipse cx="200" cy="140" rx="160" ry="44" fill="#fff" opacity=".8"/><ellipse cx="1100" cy="100" rx="200" ry="46" fill="#fff" opacity=".7"/>';
+  o += '<path d="M-1000,760 Q200,700 800,770 T1800,740 T2800,780 L2800,1400 L-1000,1400Z" fill="#4a9a3c"/><path d="M-1000,860 Q300,820 900,880 T2800,860 L2800,1400 L-1000,1400Z" fill="#3a8a30"/>';
+  /* kukka */
+  o += '<path class="sway" d="M380,980 C370,820 400,700 380,560" stroke="#2f7a2c" stroke-width="16" fill="none" stroke-linecap="round"/><path d="M386,860 C320,800 270,820 250,780 C300,770 350,790 386,860Z" fill="#3f9a45"/>';
+  for (var i = 0; i < 9; i++) o += '<ellipse cx="380" cy="470" rx="34" ry="86" fill="' + (i % 2 ? "#ff6fae" : "#ff8cbd") + '" transform="rotate(' + (i * 40) + ' 380 540) translate(0,-44)" opacity=".95"/>';
+  o += '<circle cx="380" cy="540" r="48" fill="#f6c21c"/>';
+  o += '<g class="bob2">' + butterfly(380, 470, 1.1) + "</g>";
+  /* lehti ja munat */
+  o += '<path d="M1090,780 C1090,560 1280,500 1430,524 C1430,690 1310,800 1090,780Z" fill="#3f9a45" stroke="#2a6a30" stroke-width="4"/><path d="M1100,776 C1220,690 1320,610 1420,530" stroke="#2a6a30" stroke-width="5" fill="none"/>';
+  [[1230, 650], [1252, 640], [1244, 668], [1272, 664], [1268, 690], [1296, 650]].forEach(function (e) { o += '<circle cx="' + e[0] + '" cy="' + e[1] + '" r="9" fill="#fff6d8" stroke="#d9cf9a" stroke-width="2"/>'; });
+  /* suurennuslasi */
+  o += '<circle cx="800" cy="430" r="176" fill="#fdf6e6"/>';
+  o += '<g clip-path="url(#bf-mc)"><path d="M640,560 L760,450 L900,380 L1010,350" stroke="#3a2a20" stroke-width="30" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
+  [[690, 520], [730, 484], [790, 440], [850, 410], [900, 386], [950, 366]].forEach(function (p, i) {
+    o += '<path d="M' + p[0] + "," + p[1] + " l-" + (14 + i % 2 * 6) + ',-22 M' + p[0] + "," + p[1] + " l" + (10) + ',22" stroke="#3a2a20" stroke-width="4" stroke-linecap="round"/>';
+    o += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="9" fill="#ff7fb8"/><circle class="pulse" cx="' + p[0] + '" cy="' + p[1] + '" r="14" fill="none" stroke="#ff4f9a" stroke-width="3" style="animation-delay:-' + (i * .23).toFixed(2) + 's"/>';
+  });
+  o += "</g>";
+  o += '<circle cx="800" cy="430" r="176" fill="none" stroke="#5a4630" stroke-width="16"/><path d="M928,556 L1040,668" stroke="#5a4630" stroke-width="30" stroke-linecap="round"/>';
+  return o;
+}
+
+/* ---------- 7. ruletti ---------- */
+function polar(cx, cy, r, a) { return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; }
+function artRoulette() {
+  var cx = 800, cy = 480, o = "<defs>" + rad("rl-fe", [[0, "#17653f"], [1, "#062412"]], .5, .45, .8) + rad("rl-go", [[0, "#ffe9a3"], [1, "#b8851c"]], .4, .35, .8) + "</defs>";
+  o += '<rect x="-2000" y="-1200" width="5600" height="3400" fill="url(#rl-fe)"/>';
+  o += '<path d="M-300,900 Q800,860 1900,900" stroke="#d4a62a" stroke-width="6" fill="none" opacity=".6"/>';
+  o += '<circle cx="' + cx + '" cy="' + cy + '" r="352" fill="#3b2010"/><circle cx="' + cx + '" cy="' + cy + '" r="338" fill="none" stroke="#d4a62a" stroke-width="8"/>';
+  o += '<g><animateTransform attributeName="transform" type="rotate" from="0 ' + cx + " " + cy + '" to="-360 ' + cx + " " + cy + '" dur="26s" repeatCount="indefinite"/>';
+  var n = 37, step = Math.PI * 2 / n;
+  for (var i = 0; i < n; i++) {
+    var a0 = i * step - Math.PI / 2, a1 = a0 + step, p1 = polar(cx, cy, 214, a0), p2 = polar(cx, cy, 306, a0), p3 = polar(cx, cy, 306, a1), p4 = polar(cx, cy, 214, a1);
+    var col = i === 0 ? "#1b8a45" : (i % 2 ? "#c9202e" : "#161616");
+    o += '<path d="M' + p1.map(f1).join(",") + " L" + p2.map(f1).join(",") + " A306,306 0 0 1 " + p3.map(f1).join(",") + " L" + p4.map(f1).join(",") + " A214,214 0 0 0 " + p1.map(f1).join(",") + 'Z" fill="' + col + '" stroke="#d4a62a" stroke-width="2.5"/>';
+  }
+  o += '<circle cx="' + cx + '" cy="' + cy + '" r="200" fill="#1c1410" stroke="#d4a62a" stroke-width="5"/><circle cx="' + cx + '" cy="' + cy + '" r="120" fill="url(#rl-go)"/>';
+  for (var k = 0; k < 4; k++) { var pa = polar(cx, cy, 98, k * Math.PI / 2 + .4), pb = polar(cx, cy, 20, k * Math.PI / 2 + .4); o += '<path d="M' + pa.map(f1).join(",") + " L" + pb.map(f1).join(",") + '" stroke="#8a5f10" stroke-width="12" stroke-linecap="round"/>'; }
+  o += '<circle cx="' + cx + '" cy="' + cy + '" r="26" fill="#8a5f10"/><circle cx="' + cx + '" cy="' + cy + '" r="12" fill="#ffe9a3"/></g>';
+  o += '<g><animateTransform attributeName="transform" type="rotate" from="0 ' + cx + " " + cy + '" to="360 ' + cx + " " + cy + '" dur="3.2s" repeatCount="indefinite"/><circle cx="' + cx + '" cy="' + (cy - 322) + '" r="14" fill="#fff" stroke="#ccc" stroke-width="2"/></g>';
+  /* pelimerkit */
+  function stack(x, y, nn, c) { var s = ""; for (var j = 0; j < nn; j++) s += '<ellipse cx="' + x + '" cy="' + (y - j * 16) + '" rx="62" ry="22" fill="' + c + '" stroke="#fff" stroke-width="3"/><ellipse cx="' + x + '" cy="' + (y - j * 16) + '" rx="40" ry="12" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="6 6" opacity=".7"/>'; return s; }
+  o += stack(290, 880, 7, "#c9202e") + stack(400, 900, 5, "#161616") + stack(330, 930, 4, "#2457c9");
+  /* tulostaulu */
+  o += '<rect x="1180" y="110" width="240" height="460" rx="22" fill="#0c0c0c" stroke="#d4a62a" stroke-width="7"/>';
+  o += '<circle cx="1300" cy="180" r="34" fill="none" stroke="#fff" stroke-width="5" stroke-dasharray="9 8"/><text x="1300" y="198" font-family="system-ui,sans-serif" font-weight="900" font-size="52" text-anchor="middle" fill="#fff">?</text>';
+  for (var m = 0; m < 5; m++) o += '<circle cx="1300" cy="' + (262 + m * 62) + '" r="26" fill="#1c1c1c" stroke="#8a8a8a" stroke-width="5"/>';
+  return o;
+}
+function f1(v) { return v.toFixed(1); }
+
+/* ---------- 8. wombatti ---------- */
+function cube(x, y, s, c) {
+  return '<g transform="translate(' + x + "," + y + ") scale(" + s + ')"><path d="M0,-34 L34,-17 L0,0 L-34,-17Z" fill="#a67a4e"/><path d="M-34,-17 L0,0 L0,40 L-34,23Z" fill="#6b4a2c"/><path d="M0,0 L34,-17 L34,23 L0,40Z" fill="#54381f"/></g>';
+}
+function artWombat() {
+  var o = "<defs>" + lin("wb-bg", [[0, "#f7b970"], [.55, "#e9784c"], [1, "#8d3d2a"]]) + "</defs>";
+  o += '<rect x="-2000" y="-1200" width="5600" height="3400" fill="url(#wb-bg)"/>';
+  o += '<circle cx="1360" cy="250" r="120" fill="#ffe3a8" opacity=".85"/>';
+  o += '<path d="M-800,820 Q200,740 700,830 T1700,800 T2700,830 L2700,1400 L-800,1400Z" fill="#b9552e"/><path d="M-800,900 Q300,860 900,920 T2700,900 L2700,1400 L-800,1400Z" fill="#9c4526"/>';
+  /* kivi */
+  o += '<path d="M1010,900 Q1020,712 1150,690 L1390,698 Q1460,730 1470,900Z" fill="#7a3a26"/><path d="M1060,730 Q1200,700 1390,716" stroke="#a65a3c" stroke-width="6" fill="none" opacity=".6"/>';
+  o += cube(1170, 712, 1.2) + cube(1250, 722, 1.2) + cube(1330, 716, 1.2) + cube(1210, 678, 1.2) + cube(1292, 684, 1.2);
+  /* wombatti */
+  o += '<g class="bob2"><g>';
+  o += '<ellipse cx="480" cy="800" rx="196" ry="116" fill="#8b6b4e"/>';
+  [[410, 750], [470, 740], [540, 760], [380, 810], [560, 820]].forEach(function (p) { o += '<path d="M' + p[0] + "," + p[1] + ' l10,18 M' + (p[0] + 14) + "," + p[1] + ' l8,16" stroke="#745638" stroke-width="5" stroke-linecap="round"/>'; });
+  o += '<rect x="330" y="860" width="62" height="82" rx="28" fill="#6f533c"/><rect x="520" y="866" width="62" height="78" rx="28" fill="#6f533c"/><rect x="400" y="868" width="56" height="76" rx="26" fill="#7c5e44"/><rect x="580" y="860" width="56" height="78" rx="26" fill="#7c5e44"/>';
+  o += '<ellipse cx="662" cy="768" rx="92" ry="78" fill="#9b7a5a"/><circle cx="624" cy="696" r="24" fill="#8b6b4e"/><circle cx="702" cy="700" r="22" fill="#8b6b4e"/>';
+  o += '<ellipse cx="732" cy="786" rx="36" ry="26" fill="#b69373"/><ellipse cx="750" cy="778" rx="26" ry="19" fill="#2b1d18"/><circle cx="690" cy="746" r="8" fill="#1a110d"/><circle cx="692" cy="743" r="2.5" fill="#fff"/>';
+  o += "</g></g>";
+  /* suoli */
+  o += '<rect x="700" y="250" width="420" height="96" rx="48" fill="#e8a1b4" stroke="#b86a80" stroke-width="5"/><rect x="722" y="270" width="376" height="56" rx="28" fill="#7a2f35"/>';
+  [770, 850, 930, 1010].forEach(function (x, i) { o += '<rect class="bob' + (i % 2 ? "2" : "") + '" x="' + (x - 22) + '" y="280" width="44" height="36" rx="6" fill="#a67a4e" stroke="#54381f" stroke-width="4"/>'; });
+  o += '<path d="M730,240 L790,240" stroke="#5a2a3a" stroke-width="9" stroke-linecap="round"/><path d="M800,240 l12,-16 l12,16 l12,-16 l12,16 l12,-16 l12,16" stroke="#5a2a3a" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M880,240 L940,240" stroke="#5a2a3a" stroke-width="9" stroke-linecap="round"/><path d="M950,240 l12,-16 l12,16 l12,-16 l12,16 l12,-16 l12,16" stroke="#5a2a3a" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
+  return o;
+}
+
+/* ---------- sisältö ---------- */
+var FACTS = [
+  { id: "flamingo", art: artFlamingo,
+    cam: [[330, 560, .95], [1070, 700, 1.8], [960, 560, 1.15], [1400, 800, 1.1], [1400, 830, 2.5], [420, 570, 1.1], [300, 600, 1.45]],
+    fi: ["Miksi flamingot ovat pinkkejä?", "Ne syntyvät harmaina.", "Pinkki ei ole niiden oma väri.", "Se tulee ruoasta.", "Pienissä ravuissa ja levissä on punaista väriainetta.", "Flamingo syö niitä, ja väri siirtyy höyheniin.", "Ei rapuja, ei pinkkiä."],
+    sv: ["Varför är flamingor rosa?", "De föds grå.", "Rosan är inte deras egen färg.", "Den kommer från maten.", "Små kräftdjur och alger har ett rött färgämne.", "Flamingon äter dem, och färgen går över i fjädrarna.", "Inga kräftdjur, ingen rosa."],
+    en: ["Why are flamingos pink?", "They are born grey.", "Pink is not their own colour.", "It comes from food.", "Tiny shrimp and algae hold a red pigment.", "A flamingo eats them, and the colour moves into its feathers.", "No shrimp, no pink."] },
+  { id: "mustekala", art: artOcto,
+    cam: [[700, 540, .95], [700, 530, 2.4], [700, 575, 2.4], [1250, 500, 1.9], [1250, 750, 2.2], [300, 520, 2.0], [700, 540, .9]],
+    fi: ["Mustekalalla on kolme sydäntä.", "Kaksi pumppaa verta kiduksille.", "Kolmas pumppaa sen koko vartaloon.", "Ja sen veri on sinistä.", "Veressä on kuparia.", "Meillä veri on punaista raudan takia.", "Kolme sydäntä, sininen veri."],
+    sv: ["Bläckfisken har tre hjärtan.", "Två pumpar blod till gälarna.", "Det tredje pumpar ut det i hela kroppen.", "Och blodet är blått.", "Det innehåller koppar.", "Vårt blod är rött på grund av järn.", "Tre hjärtan, blått blod."],
+    en: ["An octopus has three hearts.", "Two pump blood to the gills.", "The third pumps it around the body.", "And its blood is blue.", "It contains copper.", "Our blood is red because of iron.", "Three hearts, blue blood."] },
+  { id: "hunaja", art: artHoney,
+    cam: [[800, 570, 1.2], [260, 720, 1.8], [1300, 470, 2.0], [1090, 820, 2.3], [1200, 290, 2.0], [800, 570, 1.1]],
+    fi: ["Hunaja ei käytännössä pilaannu.", "Egyptin muinaishaudoista on löytynyt tuhansia vuosia vanhaa hunajaa.", "Hunajassa on hyvin vähän vettä.", "Bakteerit eivät pärjää siinä.", "Mehiläiset lisäävät siihen vielä ainetta, joka torjuu pöpöjä.", "Siksi se säilyy purkissa lähes ikuisesti."],
+    sv: ["Honung blir nästan aldrig dålig.", "I forntida egyptiska gravar har man hittat tusentals år gammal honung.", "Honung innehåller mycket lite vatten.", "Bakterier klarar sig inte i den.", "Bina tillsätter dessutom ett ämne som motverkar bakterier.", "Därför håller den sig nästan för evigt i burken."],
+    en: ["Honey almost never goes bad.", "In ancient Egyptian tombs, people found honey thousands of years old.", "Honey has very little water in it.", "Bacteria cannot survive in it.", "Bees even add a substance that fights germs.", "That is why it keeps in a jar almost forever."] },
+  { id: "kuu", art: artMoon,
+    cam: [[700, 560, .85], [910, 250, 1.7], [1180, 790, 2.0], [560, 450, 1.5], [900, 150, 2.0]],
+    fi: ["Kuu karkaa meiltä.", "Joka vuosi 3,8 senttiä kauemmas.", "Yhtä nopeasti kuin kynnet kasvavat.", "Alussa se oli paljon lähempänä.", "Eikä se ole pysähtymässä."],
+    sv: ["Månen smyger ifrån oss.", "3,8 centimeter längre bort varje år.", "Ungefär lika fort som dina naglar växer.", "I början var den mycket närmare.", "Och den har inte slutat."],
+    en: ["The Moon is sneaking away from us.", "3.8 centimetres farther every year.", "About as fast as your fingernails grow.", "At the start it was much closer.", "And it has not stopped."] },
+  { id: "banaani", art: artBanana,
+    cam: [[330, 640, 1.5], [1250, 680, 1.55], [800, 330, 2.1], [800, 330, 3.2], [1250, 690, 3.0], [1250, 690, 2.0], [800, 600, .9]],
+    fi: ["Banaani on marja.", "Mansikka ei ole.", "Marjan siemenet ovat sisällä.", "Banaanin pienet mustat pilkut ovat niiden jäänteitä.", "Mansikan siemenet ovat ulkopinnalla.", "Ne ovat oikeasti pieniä hedelmiä.", "Mansikka ei siis ole marja, mutta banaani on."],
+    sv: ["Bananen är ett bär.", "Jordgubben är det inte.", "I ett bär sitter fröna inuti.", "De små svarta prickarna i bananen är rester av frön.", "Jordgubbens frön sitter på utsidan.", "De är egentligen små frukter.", "Botaniskt är jordgubben alltså inget bär, men bananen är det."],
+    en: ["A banana is a berry.", "A strawberry is not.", "In a berry, the seeds are inside.", "The tiny black specks in a banana are leftover seeds.", "A strawberry has its seeds on the outside.", "Each one is really a tiny fruit.", "So a strawberry is not a berry, but a banana is."] },
+  { id: "perhonen", art: artButterfly,
+    cam: [[480, 560, 1.2], [800, 430, 2.2], [1250, 650, 1.7], [1260, 660, 3.2], [480, 560, 1.5]],
+    fi: ["Perhonen maistaa jaloillaan.", "Sen jaloissa on pieniä makuaisteja.", "Se laskeutuu lehdelle ja tietää heti, sopiiko se.", "Siitä äiti tietää, mille kasville munat kuuluvat.", "Perhoselle astuminen on maistamista."],
+    sv: ["Fjärilar smakar med fötterna.", "I fötterna finns små smaksinnen.", "Den landar på ett blad och vet direkt om det passar.", "Så vet mamman var äggen ska läggas.", "För en fjäril är att kliva detsamma som att smaka."],
+    en: ["Butterflies taste with their feet.", "Their feet have tiny taste sensors.", "It lands on a leaf and knows right away if it is the right one.", "That is how a mother knows where to lay her eggs.", "For a butterfly, stepping is tasting."] },
+  { id: "ruletti", art: artRoulette,
+    cam: [[800, 480, .72], [800, 480, 1.9], [1300, 360, 2.0], [330, 800, 2.1], [800, 300, 2.4], [800, 480, 1.3], [800, 480, .72]],
+    fi: ["Jokainen kasino tietää tämän.", "Rulettipyörä ei muista mitään.", "Musta tuli viisi kertaa peräkkäin.", "Moni ajattelee: nyt on punaisen vuoro!", "Mutta pallo ei tiedä, mitä äsken tapahtui.", "Jokainen kierros alkaa alusta.", "Tätä virhettä sanotaan uhkapelurin harhaksi."],
+    sv: ["Varje kasino vet det här.", "Roulettehjulet minns ingenting.", "Svart kom fem gånger i rad.", "Många tänker: nu är det rött på tur!", "Men kulan vet inte vad som hände nyss.", "Varje varv börjar om från noll.", "Det felet kallas spelarens felslut."],
+    en: ["Every casino knows this.", "A roulette wheel remembers nothing.", "Black came up five times in a row.", "Many people think: red is due now!", "But the ball has no idea what just happened.", "Every spin starts fresh.", "This mistake is called the gambler's fallacy."] },
+  { id: "wombatti", art: artWombat,
+    cam: [[540, 780, .95], [1220, 700, 2.0], [900, 300, 2.3], [900, 300, 3.0], [1230, 690, 2.8], [560, 780, 1.1]],
+    fi: ["Wombatti tekee kuution muotoista kakkaa.", "Se on ainoa tunnettu eläin, joka osaa.", "Suolen seinä venyy joistain kohdista enemmän kuin toisista.", "Siitä puristuu kulmikkaita kuutioita.", "Kuutiot eivät vierähdä pois.", "Niillä wombatti merkitsee reviirinsä."],
+    sv: ["Vombaten bajsar kuber.", "Den är det enda kända djuret som kan.", "Tarmväggen sträcks mer på vissa ställen än på andra.", "Därför pressas kantiga kuber fram.", "Kuberna rullar inte iväg.", "Med dem märker vombaten ut sitt revir."],
+    en: ["Wombats poop cubes.", "It is the only known animal that can.", "The gut wall stretches more in some places than in others.", "So square-edged cubes get squeezed out.", "The cubes do not roll away.", "The wombat uses them to mark its territory."] }
+];
+
+/* ---------- toisto ---------- */
+var scroller = document.getElementById("scroller"), hdr = document.getElementById("hdr"), segsEl = document.getElementById("segs");
+var reels = [], cur = -1, lineI = 0, token = 0, paused = false, started = false, timers = [];
+var voices = [], speechOK = ("speechSynthesis" in window) && ("SpeechSynthesisUtterance" in window);
+
+function lang() { return LANGS[li]; }
+function clearTimers() { timers.forEach(clearTimeout); timers = []; }
+function later(fn, ms) { var t = setTimeout(fn, ms); timers.push(t); return t; }
+function loadVoices() { if (speechOK) { try { voices = speechSynthesis.getVoices() || []; } catch (e) { voices = []; } } }
+if (speechOK) { loadVoices(); try { speechSynthesis.addEventListener("voiceschanged", loadVoices); } catch (e) {} }
+function voiceFor(l) {
+  for (var i = 0; i < voices.length; i++) if (String(voices[i].lang).toLowerCase().replace("_", "-").indexOf(l) === 0) return voices[i];
+  return null;
+}
+function canSpeakNow() {
+  if (!speechOK || !soundOn) return false;
+  loadVoices();
+  if (voices.length && !voiceFor(lang())) return false;
+  return true;
+}
+function stopSpeech() { if (speechOK) { try { speechSynthesis.cancel(); } catch (e) {} } }
+function say(txt, done) {
+  var u = new SpeechSynthesisUtterance(txt), v = voiceFor(lang());
+  u.lang = { fi: "fi-FI", sv: "sv-SE", en: "en-GB" }[lang()];
+  if (v) u.voice = v;
+  u.rate = 1.0; u.pitch = 1.0;
+  var fin = false;
+  function end() { if (!fin) { fin = true; done(); } }
+  u.onend = end; u.onerror = end;
+  window.__fvu = u;
+  try { speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { end(); }
+}
+
+function buildReels() {
+  scroller.innerHTML = ""; reels = [];
+  FACTS.forEach(function (f, i) {
+    var sec = document.createElement("section");
+    sec.className = "reel"; sec.dataset.i = i;
+    sec.innerHTML = '<div class="stage"><svg xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice" viewBox="0 0 460 1000" aria-hidden="true">' + f.art(lang()) + '</svg></div>' +
+      '<div class="noise"></div><div class="shade"></div><div class="hook"></div><div class="word"></div><div class="sub" aria-live="polite"></div>' +
+      '<div class="end" hidden></div><div class="pauseicon">⏸</div>';
+    scroller.appendChild(sec);
+    var r = { el: sec, svg: sec.querySelector("svg"), stage: sec.querySelector(".stage"), hook: sec.querySelector(".hook"), word: sec.querySelector(".word"), sub: sec.querySelector(".sub"), end: sec.querySelector(".end"), picon: sec.querySelector(".pauseicon"), cx: 0, cy: 0, z: 1, raf: 0 };
+    var c0 = f.cam[0]; r.cx = c0[0]; r.cy = c0[1]; r.z = c0[2];
+    r.hook.textContent = f[lang()][0];
+    applyVB(r);
+    try { r.svg.pauseAnimations(); } catch (e) {}
+    reels.push(r);
+  });
+  io();
+}
+function applyVB(r) {
+  var w = r.stage.clientWidth || 440, h = r.stage.clientHeight || 900, a = w / h;
+  var vh = 1000 / r.z, vw = vh * a;
+  r.svg.setAttribute("viewBox", (r.cx - vw / 2).toFixed(1) + " " + (r.cy - vh / 2).toFixed(1) + " " + vw.toFixed(1) + " " + vh.toFixed(1));
+}
+function moveCam(r, c, dur, my) {
+  cancelAnimationFrame(r.raf);
+  var f = { cx: r.cx, cy: r.cy, z: r.z }, t0 = performance.now();
+  if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) dur = 1;
+  function step(t) {
+    if (my !== token) return;
+    var p = Math.min(1, (t - t0) / dur), e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+    r.cx = f.cx + (c[0] - f.cx) * e; r.cy = f.cy + (c[1] - f.cy) * e; r.z = f.z + (c[2] - f.z) * e;
+    applyVB(r);
+    if (p < 1) r.raf = requestAnimationFrame(step);
+  }
+  r.raf = requestAnimationFrame(step);
+}
+function fitWord(el) {
+  var fs = Math.min(72, Math.max(40, window.innerWidth * 0.14));
+  el.style.fontSize = fs + "px";
+  var guard = 0;
+  while (el.scrollWidth > el.clientWidth + 1 && fs > 20 && guard++ < 40) { fs -= 2; el.style.fontSize = fs + "px"; }
+}
+function setSegs(n, k) {
+  var h = "";
+  for (var i = 0; i < n; i++) h += '<i class="' + (i < k ? "done" : i === k ? "cur" : "") + '"></i>';
+  segsEl.innerHTML = h;
+}
+function speedOf(txt, speaking) { return Math.max(1500, 420 + txt.length * (speaking ? 74 : 56)); }
+
+function playLine(my, i, k, done) {
+  var r = reels[i], F = FACTS[i], L = F[lang()], txt = L[k], words = txt.split(" ");
+  var speaking = canSpeakNow(), est = speedOf(txt, speaking), hook = (k === 0);
+  setSegs(L.length, k);
+  r.end.hidden = true;
+  moveCam(r, F.cam[Math.min(k, F.cam.length - 1)], Math.min(2600, Math.max(1300, est * 0.6)), my);
+  if (hook) { r.word.textContent = ""; r.sub.innerHTML = ""; }
+  var pending = 2;
+  function part() { if (my !== token) return; pending--; if (pending === 0) later(function () { if (my === token) done(); }, hook ? 700 : 380); }
+  /* sanat yksi kerrallaan */
+  if (hook) { later(part, est); }
+  else {
+    var total = txt.length, acc = 0, span = est * (speaking ? .92 : 1) - 250;
+    r.sub.innerHTML = words.map(function (w, j) { return '<span data-j="' + j + '">' + w + " </span>"; }).join("");
+    words.forEach(function (w, j) {
+      var at = Math.max(0, span * acc / total);
+      acc += w.length + 1;
+      later(function () {
+        if (my !== token) return;
+        r.word.textContent = w.replace(/[.,!?:;]+$/, "");
+        r.word.classList.remove("pop"); void r.word.offsetWidth; r.word.classList.add("pop");
+        fitWord(r.word);
+        var sp = r.sub.querySelectorAll("span");
+        for (var q = 0; q < sp.length; q++) sp[q].className = q <= j ? "on" : "";
+        if (j === words.length - 1) part();
+      }, at + 60 + (/[,]$/.test(w) ? 0 : 0));
+    });
+  }
+  if (speaking) {
+    later(function () { part(); }, est * 2.2 + 2500);
+    say(txt, function () { part(); });
+  } else { part(); }
+}
+
+function runFrom(my, i, k) {
+  var L = FACTS[i][lang()];
+  if (my !== token) return;
+  if (k >= L.length) return finish(my, i);
+  lineI = k;
+  playLine(my, i, k, function () { runFrom(my, i, k + 1); });
+}
+function finish(my, i) {
+  var r = reels[i], L = FACTS[i][lang()], u = UI[lang()];
+  setSegs(L.length, L.length);
+  r.word.textContent = ""; r.sub.innerHTML = "";
+  r.end.hidden = false;
+  var lastOne = (i === FACTS.length - 1);
+  r.end.innerHTML = '<button type="button" data-a="again">' + u.again + "</button>" + (lastOne ? "<small>" + u.last + "</small>" : '<button type="button" class="ghost" data-a="next">' + u.next + "</button>");
+  if (!lastOne) later(function () { if (my === token && !paused) goNext(i); }, 4200);
+}
+function goNext(i) { var n = reels[i + 1]; if (n) n.el.scrollIntoView({ behavior: "smooth", block: "start" }); }
+function playFact(i) {
+  stopFact();
+  cur = i; paused = false;
+  reels.forEach(function (r, j) { r.el.classList.toggle("live", j === i); try { j === i ? r.svg.unpauseAnimations() : r.svg.pauseAnimations(); } catch (e) {} });
+  var r = reels[i], c0 = FACTS[i].cam[0];
+  r.cx = c0[0]; r.cy = c0[1]; r.z = c0[2]; applyVB(r);
+  r.hook.textContent = FACTS[i][lang()][0];
+  var my = ++token;
+  runFrom(my, i, 0);
+}
+function stopFact() { token++; clearTimers(); stopSpeech(); }
+function setPaused(p) {
+  if (!started || cur < 0) return;
+  var r = reels[cur];
+  if (p === paused) return;
+  paused = p;
+  r.picon.textContent = p ? "⏸" : "▶";
+  r.picon.classList.add("show");
+  setTimeout(function () { r.picon.classList.remove("show"); }, p ? 100000 : 500);
+  if (p) { stopFact(); }
+  else {
+    var my = ++token;
+    var L = FACTS[cur][lang()];
+    if (!r.end.hidden) { finish(my, cur); } else runFrom(my, cur, lineI);
+  }
+}
+
+/* ---------- ohjaimet ---------- */
+function io() {
+  if (!("IntersectionObserver" in window)) return;
+  var ob = new IntersectionObserver(function (es) {
+    es.forEach(function (e) {
+      if (e.isIntersecting && e.intersectionRatio >= .6) {
+        var i = +e.target.dataset.i;
+        if (started && i !== cur) playFact(i);
+      }
+    });
+  }, { root: scroller, threshold: [.6] });
+  reels.forEach(function (r) { ob.observe(r.el); });
+}
+scroller.addEventListener("click", function (e) {
+  var b = e.target.closest("button");
+  if (b && b.dataset.a) {
+    if (b.dataset.a === "again") playFact(cur);
+    if (b.dataset.a === "next") goNext(cur);
+    return;
+  }
+  if (e.target.closest("button,a")) return;
+  setPaused(!paused);
+});
+function setLang(n) {
+  li = n;
+  try { localStorage.setItem("kieli", LANGS[n]); } catch (e) {}
+  applyUI();
+  var was = cur;
+  stopFact();
+  buildReels();
+  if (started && was >= 0) { reels[was].el.scrollIntoView({ block: "start" }); playFact(was); }
+}
+function applyUI() {
+  var u = UI[lang()];
+  document.documentElement.lang = lang();
+  document.getElementById("back").textContent = u.back;
+  document.getElementById("st-h").textContent = u.title;
+  document.getElementById("st-p").textContent = u.sub;
+  document.getElementById("go").textContent = u.start;
+  document.title = u.title + " – Tommi Tampio";
+  [].forEach.call(document.querySelectorAll("[data-l]"), function (b) { b.setAttribute("aria-pressed", String(+b.dataset.l === li)); });
+  syncSnd();
+}
+function syncSnd() {
+  var b = document.getElementById("snd"), ok = speechOK && !(voices.length && !voiceFor(lang()));
+  b.textContent = (soundOn && ok) ? "🔊" : "🔇";
+  b.setAttribute("aria-pressed", String(soundOn && ok));
+}
+document.getElementById("snd").addEventListener("click", function () {
+  soundOn = !soundOn;
+  try { localStorage.setItem("fv_aani", soundOn ? "1" : "0"); } catch (e) {}
+  if (!soundOn) stopSpeech();
+  syncSnd();
+});
+[].forEach.call(document.querySelectorAll(".pill[data-l]"), function (b) { b.addEventListener("click", function () { setLang(+b.dataset.l); }); });
+(function () {
+  var lg = document.getElementById("st-lg");
+  LANGS.forEach(function (l, n) {
+    var b = document.createElement("button"); b.className = "pill"; b.textContent = l.toUpperCase();
+    b.dataset.l = n; b.setAttribute("aria-pressed", String(n === li));
+    b.addEventListener("click", function () { setLang(n); [].forEach.call(lg.children, function (x, m) { x.setAttribute("aria-pressed", String(m === n)); }); });
+    lg.appendChild(b);
+  });
+})();
+document.getElementById("go").addEventListener("click", function () {
+  document.getElementById("start").hidden = true;
+  started = true;
+  if (speechOK) { try { var u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); } catch (e) {} }
+  var want = 0;
+  try { var h = parseInt((location.hash || "").replace("#", ""), 10); if (h >= 1 && h <= FACTS.length) want = h - 1; } catch (e) {}
+  if (want) reels[want].el.scrollIntoView({ block: "start" });
+  playFact(want);
+});
+document.addEventListener("visibilitychange", function () { if (document.hidden && started && !paused) setPaused(true); });
+window.addEventListener("resize", function () { reels.forEach(applyVB); });
+
+applyUI();
+buildReels();
+})();
+</script>
+</body>
+</html>
