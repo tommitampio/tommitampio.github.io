@@ -347,7 +347,7 @@ body.bc #hud,body.bc .btn,body.bc #zoomBar,body.bc #btnReload,body.bc #hint,body
   <div class="tag" id="tagL">Valitse tehtävä</div>
   <div id="musHint">🎵 Napauta ruutua, niin musiikki alkaa</div>
   <div id="cards"></div>
-  <div id="mBtns"><button id="bShop">🔧 Asepaja</button><button id="bProp" class="alt">🏝️ Omaisuus</button><button id="bDaily" class="alt">📅 Päivän palkinto</button><button id="bSlots" class="alt">💾 Tallennukset</button><button id="bSet" class="alt">⚙ Asetukset</button></div>
+  <div id="mBtns"><button id="bShop">🔧 Asepaja</button><button id="bProp" class="alt">🏝️ Omaisuus</button><button id="bDaily" class="alt">📅 Päivän palkinto</button><button id="bSlots" class="alt">💾 Tallennukset</button><button id="bSet" class="alt">⚙ Asetukset</button><button id="bTrailer" class="alt" style="grid-column:1/-1;flex-direction:row;justify-content:center;gap:10px"><em>🎬</em>Traileri</button></div>
   <div id="load">Ladataan 3D-moottoria…</div>
   <div class="howto">Pyyhkäise ruutua kääntääksesi katsetta. Vedä vasemman reunan ZOOM-liukua ylös, niin kiikari suurentaa (tai paina 🔭). Valkoinen nappi ampuu. Ammu punaisia tynnyreitä – ne räjähtävät ja vievät lähellä olevat viholliset mukanaan. Viimeinen laukaus näytetään luotikameralla. Konekivääri (KK) ostetaan Asepajasta. Osa 2 aukeaa, kun Osa 1:n neljä tehtävää on läpäisty.</div>
 </div>
@@ -362,6 +362,7 @@ body.bc #hud,body.bc .btn,body.bc #zoomBar,body.bc #btnReload,body.bc #hint,body
   <div><button id="bPSlots" class="alt">💾 Tallennukset</button><button id="bPSet" class="alt">⚙ Asetukset</button></div>
 </div>
 <div id="appBadge" class="hidden"></div>
+<div id="trailer" class="ov hidden" style="z-index:13;background:rgba(0,0,0,.94)"><video id="trVid" playsinline controls preload="none" style="width:min(960px,96vw);max-height:72vh;border-radius:10px;background:#000"></video><div style="margin-top:10px"><button id="trDone" class="alt">Sulje</button></div></div>
 <div id="badges" class="ov hidden cf" style="z-index:12"><h1>🏅 Ansiomerkit</h1><div id="bgCount" class="howto"></div><div id="bgList"></div><div style="margin-top:10px"><button id="bgDone" class="alt">Valmis</button></div></div>
 <div id="settings" class="ov hidden cf">
   <h1>Asetukset</h1>
@@ -4145,6 +4146,7 @@ function showCredits(){toast('🏆 '+'Ensimmäiset testaajat'+'<br><small>'+(CRE
   bindBtn('tLang',langPick);bindBtn('bCred',showCredits);
   $('bCred').addEventListener('pointerdown',()=>{const n=Date.now();tbTaps=tbTaps.filter(x=>n-x<1200);tbTaps.push(n);if(tbTaps.length>=7){tbTaps=[];setTimeout(testerBonus,60);}});
   const lg=document.querySelector('#menu .logo');if(lg){const f=document.createElement('button');f.id='bFlag';f.className='alt';f.style.cssText='position:absolute;right:-64px;top:4px;margin:0;padding:6px 9px;font-size:22px;border-radius:12px';lg.appendChild(f);bindBtn('bFlag',langPick);}
+Object.assign(TRD,{'Traileri':['Trailer','Trailer','Trailer','Bande-annonce','Tráiler'],'Sulje':['Close','Stäng','Schließen','Fermer','Cerrar']});
   langUI();trStart();})();
 
 /* ===================== OSA 4: LIIKKEESSÄ ===================== */
@@ -4775,6 +4777,13 @@ function badgeList(){SAVE.badges=SAVE.badges||{};let n=0;
   $('bgCount').textContent=n+' / '+BADGES.length;}
 bindBtn('bBadge',()=>{badgeCheck();badgeList();$('badges').classList.remove('hidden');});
 bindBtn('bgDone',()=>$('badges').classList.add('hidden'));
+(function(){const v=$('trVid'),ov=$('trailer');let wasBgm=false;
+  function closeTr(){try{v.pause();}catch(e){}ov.classList.add('hidden');if(wasBgm&&typeof bgm!=='undefined'&&SET.music){try{bgm.play().catch(()=>{});}catch(e){}}wasBgm=false;}
+  bindBtn('bTrailer',()=>{initAudio();if(!v.getAttribute('src'))v.src='tarkkaampuja-traileri.mp4';
+    try{if(typeof bgm!=='undefined'&&!bgm.paused){wasBgm=true;bgm.pause();}}catch(e){}
+    ov.classList.remove('hidden');v.currentTime=0;const pr=v.play();if(pr&&pr.catch)pr.catch(()=>{});});
+  bindBtn('trDone',closeTr);v.addEventListener('ended',()=>{});
+})();
 function fpsUI(){const b=$('tFps');if(!b)return;b.textContent=SET.fps30?'Päällä':'Pois';b.classList.toggle('on',!!SET.fps30);}fpsUI();
 bindBtn('tFps',()=>{SET.fps30=!SET.fps30;saveSet();fpsUI();toast(SET.fps30?'Virransäästö päällä: 30 kuvaa sekunnissa':'Virransäästö pois',2200);});
 setInterval(badgeCheck,3000);
