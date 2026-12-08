@@ -1461,9 +1461,21 @@ function buildField(){
     c.lineWidth=6;c.strokeStyle='#5e4a2e';c.strokeRect(3,3,w-6,h-6);c.beginPath();c.moveTo(6,6);c.lineTo(w-6,h-6);c.stroke();})});
   for(let i=0;i<6;i++){const x=rnd(-6,10),z=rnd(-95,-88);add(new T.BoxGeometry(1.1,0.9,1.1),0,x,H(x,z)+0.45,z,{ry:rnd(0,1),mat:crm});}
   M.covers.push({x:4,z:-92,r:2});
-  const W=[[[-20,-70],[0,-66],[10,-72]],[[12,-90],[24,-85],[20,-76]],[[-24,-96],[-14,-100],[-4,-94]],[[2,-80],[8,-86]],[[-12,-84],[-14,-76]],[[26,-104],[30,-96]],[[-30,-82],[-26,-74]],[[6,-104],[-2,-106]]];
+  const W=[[[-20,-70],[0,-66],[10,-72]],[[12,-90],[24,-85],[20,-76]],[[-24,-96],[-14,-100],[-4,-94]],[[2,-80],[8,-86]],[[-12,-84],[-14,-76]],[[26,-104],[30,-96]],[[6,-104],[-2,-106]]];
   for(const w of W)makeSoldier(w[0][0],w[0][1],{extra:{wps:w}});
-  for(let i=0;i<55;i++){const a=rnd(0,TAU),d=rnd(55,240),x=Math.sin(a)*d,z=-85-Math.cos(a)*d;if((z>-20&&Math.abs(x)<40)||(z>-62&&Math.abs(x)<50))continue;if(Math.random()<0.6)leafTree(x,z,rnd(0.9,1.5));else pine(x,z,rnd(1,1.6));}
+  /* vartijapari: kaksi miestä kävelee jonossa suoraan kiikarin linjassa (kamera 0,4) → yksi luoti voi osua molempiin */
+  const LN={x0:-25.33,z0:-72,x1:-33.33,z1:-96},LL=Math.hypot(LN.x1-LN.x0,LN.z1-LN.z0),LDX=(LN.x1-LN.x0)/LL,LDZ=(LN.z1-LN.z0)/LL,GAP=3.4,SPAN=LL-GAP,SPD=1.3,WT=3.5,CYC=2*(SPAN/SPD+WT);
+  const pairMan=off=>{const x=LN.x0+LDX*off,z=LN.z0+LDZ*off;const q=makeSoldier(x,z,{extra:{wps:[[x,z]]}});q.clk=0;
+    q.custom=(q,dt)=>{if(!q.alive||M.alert||q.alertDelay!=null||q.mode!=='patrol')return false;
+      q.clk+=dt;const ph=q.clk%CYC,t1=SPAN/SPD;let u,dir,mov;
+      if(ph<t1){u=SPD*ph;dir=1;mov=1;}else if(ph<t1+WT){u=SPAN;dir=-1;mov=0;}else if(ph<2*t1+WT){u=SPAN-SPD*(ph-t1-WT);dir=-1;mov=1;}else{u=0;dir=1;mov=0;}
+      const g=q.g.position;g.x=LN.x0+LDX*(u+off);g.z=LN.z0+LDZ*(u+off);g.y=H(g.x,g.z);
+      turnTo(q,Math.atan2(dir*LDX,dir*LDZ),3.2,dt);q.v+=(mov*SPD-q.v)*Math.min(1,dt*3.5);q.moving=mov;
+      if(!M.pairHint&&M.state==='play'&&M.time>6){M.pairHint=1;sub('Kaksi vartijaa samassa linjassa – yksi luoti voi kaataa molemmat!',3600);}
+      animSoldier(q,dt,false);return true;};return q;};
+  pairMan(0);pairMan(GAP);
+  for(let i=0;i<55;i++){const a=rnd(0,TAU),d=rnd(55,240),x=Math.sin(a)*d,z=-85-Math.cos(a)*d;if((z>-20&&Math.abs(x)<40)||(z>-62&&Math.abs(x)<50))continue;
+    {const tx=x-LN.x0,tz=z-LN.z0,tt=tx*LDX+tz*LDZ,pp=Math.abs(tx*LDZ-tz*LDX);if(tt>-10&&tt<LL+10&&pp<7)continue;}if(Math.random()<0.6)leafTree(x,z,rnd(0.9,1.5));else pine(x,z,rnd(1,1.6));}
   for(let i=0;i<12;i++){const x=rnd(-40,40),z=rnd(-50,-25);add(new T.SphereGeometry(rnd(0.8,1.6),7,5),0x3f6a2a,x,H(x,z)+0.3,z,{cast:false});}
   M.camPos=new T.Vector3(0,H(0,4)+1.45,4);M.yaw0=0;M.pitch0=-0.07;M.yawLim=1.2;
   M.goal='Tuhoa panssarivaunu';
@@ -1656,6 +1668,7 @@ function bloodPool(s){const g=s.g,fwd=new T.Vector3(Math.sin(g.rotation.y),0,Mat
 function destroyVeh(v){
   if(v.dead)return;v.dead=true;M.score+=(v.pts||(v.type==='tank'?500:200))*(M.mult||1);if(v.killMsg)msg(v.killMsg,1500);
   if(M.viaBarrel&&v.type==='heli'){const bp=300*(M.mult||1);M.score+=bp;pop('+'+bp,'#ffb030');sub('Tynnyriammunta!',1400);}
+Object.assign(TRD,{'Kaksi yhdellä luodilla!':['Two with one bullet!','Två med en kula!','Zwei mit einer Kugel!','Deux avec une seule balle !','¡Dos con una sola bala!'],'Kaksi vartijaa samassa linjassa – yksi luoti voi kaataa molemmat!':['Two guards in one line – a single bullet can take down both!','Två vakter på rad – en enda kula kan fälla båda!','Zwei Wachen in einer Linie – eine Kugel kann beide ausschalten!','Deux gardes alignés – une seule balle peut abattre les deux !','Dos guardias en la misma línea: ¡una sola bala puede abatir a ambos!']});
 Object.assign(TRD,{'Napakymppi!':['Bullseye!','Mitt i prick!','Volltreffer!','En plein dans le mille !','¡En el blanco!']});
   v.g.traverse(m=>{if(m.isMesh)m.material=mat(0x1c1a18);});
   if(v.type==='tank'){v.turretV=8;v.turretSpin=rnd(-3,3);if(v.arrow)v.arrow.visible=false;msg('Panssarivaunu tuhottu!',1600);}
@@ -1706,20 +1719,31 @@ function fire(force){
   if(mg){if(M.mgCd>0)return;M.mgCd=0.11;}
   else{if(M.cycleT>0||M.reloadT>0){snd.click();return;}if(M.mag<=0){snd.click();startReload();return;}M.mag--;}
   M.shots++;if(mg){snd.mg();M.kick=0.45;M.shake=Math.max(M.shake,0.1);}else shotSfx();M.flash=(isSup()&&!mg)?0.35:1;
-  let h=null,dir;
+  let h=null,h2=null,dir;
   if(force){h=force;dir=force.point.clone().sub(camera.position).normalize();}
   else{const spread=mg?(M.zl>1.5?0.006:0.035):(M.zl>1.5?0:0.03);
     ray.setFromCamera(new T.Vector2(rnd(-spread,spread),rnd(-spread,spread)),camera);ray.far=1200;
-    let pen=(isHeavy()&&!mg)?2:0;for(const x of ray.intersectObjects(M.hitList,false)){const u=x.object.userData||{};if((u.sol&&!u.sol.alive)||(u.civ&&!u.civ.alive))continue;if(pen>0&&!u.sol&&!u.civ&&!u.barrel&&!u.water&&!u.tgt&&thinObj(x.object)){pen--;penHit(x);continue;}h=x;break;}
+    let pen=(isHeavy()&&!mg)?2:0;const xs=ray.intersectObjects(M.hitList,false);let hi=-1;for(let i=0;i<xs.length;i++){const x=xs[i],u=x.object.userData||{};if((u.sol&&!u.sol.alive)||(u.civ&&!u.civ.alive))continue;if(pen>0&&!u.sol&&!u.civ&&!u.barrel&&!u.water&&!u.tgt&&thinObj(x.object)){pen--;penHit(x);continue;}h=x;hi=i;break;}
+    h2=pierceTarget(xs,hi,h);
     if(M.zl>1.5&&!(h&&h.object.userData&&h.object.userData.sol))h=assist(h)||h;
     dir=ray.ray.direction.clone();}
   resolveShot(h,dir);
+  if(h2){if(M.bc&&M.bc.s===h.object.userData.sol)M.bc.second={h:h2,dir:dir.clone()};else pierceKill(h2,dir);}
   if((M.bc&&!M.bc.mini)||M.state==='over'||mg){updHud();return;}
   if(M.mag<=0){M.reloadT=relT();M.cycleT=0;setTimeout(()=>{if(M&&M.reloadT>0)snd.mag(relT()/1.8);},300*relT()/1.8);}
   else if(isSemi()){M.cycleT=cycT();snd.semi();setTimeout(ejectCase,60);}
   else{M.cycleT=cycT();snd.bolt(cycT()/0.75);setTimeout(ejectCase,330*cycT()/0.75);}
   updHud();
 }
+/* kaksi yhdellä luodilla: jos luoti jatkaa ensimmäisen vihollisen läpi toiseen vihollisen, kumpikin kaatuu ja saa bonuspisteet */
+const PIERCE_PTS=300;
+function pierceTarget(xs,hi,h){if(!h||hi<0)return null;const u1=h.object.userData||{};if(!u1.sol||u1.sol.rubber||u1.civ)return null;
+  for(let j=hi+1;j<xs.length;j++){const x=xs[j],u=x.object.userData||{};if(u.sol===u1.sol)continue;if((u.sol&&!u.sol.alive)||(u.civ&&!u.civ.alive))continue;
+    if(u.sol&&!u.sol.rubber&&!u.civ&&x.distance-h.distance<30)return x;return null;}
+  return null;}
+function pierceKill(x,dir){const u=x.object.userData||{},s=u.sol;if(!s||!s.alive)return;const mu=M.mult||1;
+  M.hitsN++;hitSoldier(s,u.part==='head',x.point,dir);M.score+=PIERCE_PTS*mu;M.doubles=(M.doubles||0)+1;
+  sub('Kaksi yhdellä luodilla!',1700);pop('+'+PIERCE_PTS*mu,'#7fe0ff');marker('#7fe0ff');updHud();}
 /* tähtäysapu: jos laukaus menee niukasti ohi näkyvästä vihollisesta, se lasketaan osumaksi */
 function assist(h){const o=ray.ray.origin,d=ray.ray.direction,lim=h?h.distance+0.4:1e9;let best=null,bt=1e9;
   for(const s of M.soldiers){if(!s.alive||!s.g.visible)continue;for(const [m,r0,up] of [[s.hm,0.17,0],[s.bm,0.3,0.35]]){const r=r0*(SAVE.sgod?3:1);if(!m)continue;m.getWorldPosition(vA);vA.y+=up*s.g.scale.y;
@@ -1779,6 +1803,7 @@ function startBcam(s,head,pt,dir,mini){
 function bcImpact(b){
   scene.remove(b.mesh);
   hitSoldier(b.s,b.head,b.pt,b.dir);
+  if(b.second){pierceKill(b.second.h,b.second.dir);b.second=null;}
   b.ph=1;b.t=0;b.from=camera.position.clone();
   snd.bcHit();
 }
