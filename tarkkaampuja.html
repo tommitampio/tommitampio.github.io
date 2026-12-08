@@ -3927,16 +3927,47 @@ function rgModes(){const m=BZ.rmode==='pistol';return '<div style="display:flex;
 function rgModesBind(){const a=$('rgM1'),b=$('rgM2');
   if(a)a.onclick=()=>{if(RG||BZ.rmode!=='pistol')return;BZ.rmode='round';bizRange();};
   if(b)b.onclick=()=>{if(RG||BZ.rmode==='pistol')return;BZ.rmode='pistol';bizRange();};}
+var PRANK=[[0,'Harjoittelija'],[30,'Konstaapeli'],[60,'Ylikonstaapeli'],[100,'Komisario'],[150,'Poliisipäällikkö']];
+function pRank(sc){let r=PRANK[0][1];for(const x of PRANK)if(sc>=x[0])r=x[1];return r;}
+function pHallHtml(){const h=SAVE.pistolHall||[];if(!h.length)return '<div class="bzSub">🏛 <b>HQ:n kunniataulu</b></div><div class="bzSub">–</div>';
+  return '<div class="bzSub">🏛 <b>HQ:n kunniataulu</b></div><div class="bzSub" style="line-height:1.7">'+h.map((x,i)=>['🥇','🥈','🥉'][i]+' <b>'+x.sc+'</b> · <span>'+x.rk+'</span> · '+x.acc+' % · '+x.d).join('<br>')+'</div>';}
 function bizPistol(){const B=$('bzBody');bzPts();const best=SAVE.pistolBest||0;
-  B.innerHTML=rgModes()+'<h2 class="bzH">🔫 Pistoolirata</h2><div class="bzSub">Poliisin harjoitusrata: ammu hahmoja pistoolilla. Pää = 3 pistettä, rinta = 2, muu vartalo = 1. Älä ammu sinisiä siviilejä (−2). Lipas on 10 laukausta, lataus kestää hetken. Jokainen piste = 20 p.</div>'+
-   '<button id="rgGo" class="bzBtn">ALOITA (30 s)</button><div id="bzRes" class="bzResT"></div><canvas id="rgC" width="360" height="420"></canvas><div class="bzSub">Paras tulos: <b>'+best+'</b> pistettä · napauta taulua aloittaaksesi</div>';
+  B.innerHTML=rgModes()+'<h2 class="bzH">🔫 Pistoolirata</h2><div class="bzSub">Poliisin harjoitusrata kellarissa: ammu hahmoja pistoolilla. Pää = 3 pistettä, rinta = 2, muu vartalo = 1. Peräkkäiset osumat kasvattavat kerrointa, ohilaukaus nollaa sen. Älä ammu sinisiä siviilejä (−2). Lipas on 10 laukausta. Jokainen piste = 20 p. HQ palkitsee ja muistaa parhaat ampujat.</div>'+
+   '<button id="rgGo" class="bzBtn">ALOITA (30 s)</button><div id="bzRes" class="bzResT"></div><div id="pRep"></div><canvas id="rgC" width="360" height="420"></canvas><div class="bzSub">Paras tulos: <b>'+best+'</b> pistettä · napauta taulua aloittaaksesi</div><div id="pHall">'+pHallHtml()+'</div>';
   rgModesBind();
-  const cv=$('rgC'),g=cv.getContext('2d'),W=360,H=420,ROWS=[{y:322,s:50},{y:268,s:37},{y:224,s:27}];
-  const bg=()=>{g.fillStyle=lg(g,0,0,0,H,[[0,'#3a4048'],[0.42,'#5b636d'],[0.43,'#2a2d31'],[1,'#17191c']]);g.fillRect(0,0,W,H);
-    g.fillStyle='rgba(255,255,225,.2)';for(let i=0;i<4;i++)g.fillRect(28+i*86,6,52,5);
-    g.strokeStyle='rgba(255,255,255,.1)';g.lineWidth=2;for(let i=-3;i<=3;i++){g.beginPath();g.moveTo(W/2+i*20,196);g.lineTo(W/2+i*84,H);g.stroke();}
-    g.fillStyle='#22262b';g.fillRect(0,H-44,W,44);g.fillStyle='#3b4148';g.fillRect(0,H-46,W,4);};
-  const drawF=t=>{const s=t.s;if(t.k<0.02)return;g.save();g.translate(t.x,t.y);g.scale(1,t.k);
+  const cv=$('rgC'),g=cv.getContext('2d'),W=360,H=420,FL=222,ROWS=[{y:344,s:54},{y:304,s:43},{y:270,s:34}];
+  /* kellariampumarata: betoniseinä harkoista, putkia, luodinpysäytin, lamput */
+  const BG=(()=>{const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+    x.fillStyle=lg(x,0,0,0,FL,[[0,'#2a2e32'],[1,'#585d61']]);x.fillRect(0,0,W,FL);
+    x.strokeStyle='rgba(0,0,0,.3)';x.lineWidth=1;for(let r=0;r<10;r++){const y=r*22.2;x.beginPath();x.moveTo(0,y);x.lineTo(W,y);x.stroke();const off=r%2?30:0;for(let b=-1;b<7;b++){x.beginPath();x.moveTo(off+b*60,y);x.lineTo(off+b*60,y+22.2);x.stroke();}}
+    for(let i=0;i<320;i++){x.fillStyle='rgba(0,0,0,'+rnd(0.03,0.1)+')';x.fillRect(rnd(0,W),rnd(0,FL),rnd(2,16),rnd(1,4));}
+    for(let i=0;i<7;i++){x.fillStyle='rgba(70,90,60,.12)';x.fillRect(rnd(0,W),rnd(120,FL),rnd(4,10),rnd(30,80));}
+    x.fillStyle='#16181a';x.fillRect(0,0,W,30);
+    x.fillStyle='#7a5240';x.fillRect(0,9,W,8);x.fillStyle='rgba(255,255,255,.18)';x.fillRect(0,10,W,2);
+    x.fillStyle='#5d6469';x.fillRect(0,21,W,5);x.fillStyle='rgba(255,255,255,.15)';x.fillRect(0,21,W,1);
+    for(const vx of [70,250]){x.fillStyle='#b23a2a';x.beginPath();x.arc(vx,13,6,0,TAU);x.fill();x.fillStyle='#222';x.fillRect(vx-1,5,2,16);}
+    x.fillStyle='#35393d';x.fillRect(0,44,W,5);x.fillStyle='rgba(255,255,255,.12)';x.fillRect(0,44,W,1);
+    x.fillStyle='#1c1f22';x.fillRect(22,62,W-44,FL-62);x.strokeStyle='#454b51';x.lineWidth=3;x.strokeRect(22,62,W-44,FL-62);
+    x.fillStyle='rgba(255,255,255,.06)';for(let i=1;i<4;i++)x.fillRect(22+i*(W-44)/4-1,62,2,FL-62);
+    x.fillStyle='#6a5a3a';for(let i=0;i<40;i++)x.fillRect(rnd(26,W-26),rnd(70,FL-6),rnd(1,3),rnd(1,3));
+    x.fillStyle='#8a7a52';x.fillRect(22,FL-14,W-44,14);
+    x.fillStyle='#1d8a45';x.fillRect(W-62,52,46,15);x.fillStyle='#eaffea';x.font='bold 10px sans-serif';x.textAlign='center';x.fillText('EXIT',W-39,63);
+    x.fillStyle='#b8261e';x.fillRect(8,150,10,34);x.fillStyle='#222';x.fillRect(10,146,6,6);
+    x.fillStyle=lg(x,0,FL,0,H,[[0,'#46484a'],[1,'#121314']]);x.fillRect(0,FL,W,H-FL);
+    x.strokeStyle='rgba(255,255,255,.07)';x.lineWidth=2;for(let i=-4;i<=4;i++){x.beginPath();x.moveTo(W/2+i*18,FL);x.lineTo(W/2+i*95,H);x.stroke();}
+    for(let i=0;i<5;i++){x.beginPath();x.moveTo(0,FL+18+i*i*9);x.lineTo(W,FL+18+i*i*9);x.stroke();}
+    for(let i=0;i<200;i++){x.fillStyle='rgba(0,0,0,'+rnd(0.05,0.14)+')';x.fillRect(rnd(0,W),rnd(FL,H),rnd(2,12),rnd(1,3));}
+    x.fillStyle='#d9b520';for(let i=0;i<W;i+=24){x.beginPath();x.moveTo(i,372);x.lineTo(i+12,372);x.lineTo(i+8,377);x.lineTo(i-4,377);x.closePath();x.fill();}
+    x.fillStyle='#1a1c1e';x.fillRect(0,H-40,W,40);x.fillStyle='#3c4247';x.fillRect(0,H-42,W,4);
+    const v=x.createRadialGradient(W/2,H/2,H*0.25,W/2,H/2,H*0.75);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.6)');x.fillStyle=v;x.fillRect(0,0,W,H);
+    return c;})();
+  const LAMPS=[60,180,300];
+  const lights=now=>{g.save();g.globalCompositeOperation='lighter';LAMPS.forEach((lx,i)=>{let a=0.3+0.04*Math.sin(now/230+i*2);if(i===1&&Math.sin(now/90)>0.93)a*=0.35;
+    const r=g.createRadialGradient(lx,46,2,lx,130,170);r.addColorStop(0,'rgba(255,240,190,'+a+')');r.addColorStop(1,'rgba(255,240,190,0)');g.fillStyle=r;g.fillRect(0,0,W,H);
+    g.fillStyle='rgba(255,246,210,'+(a*2.2)+')';g.beginPath();g.arc(lx,46,4,0,TAU);g.fill();});g.restore();};
+  const drawF=t=>{const s=t.s;if(t.k<0.02)return;g.save();g.translate(t.x,t.y);
+    if(t.hitA)g.rotate(t.hitA*t.dir*0.9);else if(t.k>=1)g.rotate(Math.sin(t.ph)*0.025);
+    g.scale(1,t.k);
     g.fillStyle='#6a4a28';g.fillRect(-0.07*s,0,0.14*s,0.4*s);
     g.fillStyle=t.civ?'#3f6fb5':'#d9caa0';g.strokeStyle='#1b1b1b';g.lineWidth=1.6;
     g.beginPath();g.moveTo(-0.18*s,-1.42*s);g.lineTo(-0.78*s,-1.2*s);g.lineTo(-0.8*s,-0.2*s);g.lineTo(-0.55*s,0);g.lineTo(0.55*s,0);g.lineTo(0.8*s,-0.2*s);g.lineTo(0.78*s,-1.2*s);g.lineTo(0.18*s,-1.42*s);g.closePath();g.fill();g.stroke();
@@ -3949,36 +3980,88 @@ function bizPistol(){const B=$('bzBody');bzPts();const best=SAVE.pistolBest||0;
     if(Math.hypot(lx,ly+1.7)<=0.3+tol)return 3;
     if(Math.abs(lx)<=0.4+tol&&ly>=-1.05-tol&&ly<=-0.45+tol)return 2;
     if(ly>=-1.42-tol&&ly<=tol&&Math.abs(lx)<=(ly<-1.2?0.18+(ly+1.42)/0.22*0.6:0.8)+tol)return 1;return 0;};
-  bg();
+  const idle=now=>{g.drawImage(BG,0,0);lights(now);};idle(performance.now());
   cv.onpointerdown=()=>{if(!RG)$('rgGo').onclick();};
-  $('rgGo').onclick=()=>{if(RG)return;$('rgGo').classList.add('hidden');$('bzRes').textContent='';
-    const R=RG={t:30,sc:0,T:[],holes:[],next:0.3,last:performance.now(),stop:false,ammo:10,rel:0,flash:0};
+  $('rgGo').onclick=()=>{if(RG)return;$('rgGo').classList.add('hidden');$('bzRes').textContent='';$('pRep').innerHTML='';
+    const R=RG={t:30,sc:0,T:[],holes:[],fx:[],next:0.3,last:performance.now(),stop:false,ammo:10,rel:0,flash:0,shake:0,streak:0,bestStreak:0,shots:0,hits:0,heads:0,civs:0};
+    const mult=()=>1+Math.min(3,Math.floor(R.streak/5));
     cv.onpointerdown=e=>{if(R.t<=0||R.stop)return;if(R.rel>0){vib&&vib(10);return;}
       const bb=cv.getBoundingClientRect(),x=(e.clientX-bb.left)*W/bb.width,y=(e.clientY-bb.top)*H/bb.height;
-      snd.shot();R.holes.push([x,y,1]);R.ammo--;if(R.ammo<=0){R.rel=1;setTimeout(()=>{try{snd.click&&snd.click();}catch(er){}},500);}
+      snd.shot();R.shake=0.1;R.holes.push([x,y,1]);R.ammo--;R.shots++;if(R.ammo<=0){R.rel=1;setTimeout(()=>{try{snd.click&&snd.click();}catch(er){}},500);}
       let hit=false;
       for(const t of R.T.slice().sort((a,b)=>b.y-a.y)){if(t.k<0.5||t.hit)continue;const p=test(t,x,y);if(!p)continue;
-        t.hit=true;t.life=Math.min(t.life,0.25);hit=true;
-        if(t.civ){R.sc-=2;R.flash=0.6;vib&&vib([40,30,40]);toast(trS('Siviili! −2'),800);}
-        else{R.sc+=p;snd.hit&&snd.hit();toast('+'+p,500);}
+        t.hit=true;t.hitA=0.01;t.dir=Math.random()<0.5?-1:1;t.life=Math.min(t.life,0.35);hit=true;
+        if(t.civ){R.sc-=2;R.civs++;R.streak=0;R.flash=0.6;vib&&vib([40,30,40]);R.fx.push({x:t.x,y:t.y-1.8*t.s,txt:trS('Siviili!')+' −2',col:'#ff6b5a',life:1});}
+        else{R.streak++;R.bestStreak=Math.max(R.bestStreak,R.streak);R.hits++;const m=mult(),pt=p*m;R.sc+=pt;if(p===3)R.heads++;snd.hit&&snd.hit();
+          R.fx.push({x:t.x,y:t.y-1.8*t.s,txt:'+'+pt+(p===3?' '+trS('PÄÄ!'):''),col:p===3?'#ffd84a':'#fff',life:0.9});if(R.streak>0&&R.streak%5===0)vib&&vib(25);}
         break;}
-      if(!hit)vib&&vib(10);};
-    const fr=now=>{if(R.stop)return;const dt=Math.min(0.05,(now-R.last)/1000);R.last=now;R.t-=dt;R.next-=dt;R.flash=Math.max(0,R.flash-dt);
+      if(!hit){R.streak=0;vib&&vib(10);}};
+    const finish=()=>{if(R.sc<0)R.sc=0;const w=R.sc*20;SAVE.pts+=w;const rec=R.sc>(SAVE.pistolBest||0);if(rec)SAVE.pistolBest=R.sc;
+      const acc=R.shots?Math.round(100*R.hits/R.shots):0,rk=pRank(R.sc),L=[];
+      L.push('<div><b>HQ</b> 📻 <span>Arvosana:</span> <b>'+'<span>'+rk+'</span></b></div>');
+      L.push('<div><span>Tarkkuus:</span> <b>'+acc+' %</b> · <span>Pisin putki:</span> <b>'+R.bestStreak+'</b> · <span>Päähän osumia:</span> <b>'+R.heads+'</b></div>');
+      if(!BZ.simo){let bonus=0;
+        const grand=R.sc>=100||(acc>=85&&R.shots>=15&&R.sc>=60),clean=R.civs===0&&R.shots>=12&&R.sc>=40&&acc>=80;
+        if(grand){bonus+=2000;L.push('<div>🎖 <span>HQ kiittää poikkeuksellisesta suorituksesta!</span> <b>+'+fmt(2000)+' p</b></div>');if((SAVE.rkt||0)<3){SAVE.rkt=(SAVE.rkt||0)+1;L.push('<div>🚀 <span>Raketti</span> <b>+1</b></div>');}}
+        if(clean){bonus+=1000;L.push('<div>✅ <span>Puhdas kierros: ei siviiliosumia.</span> <b>+'+fmt(1000)+' p</b></div>');}
+        SAVE.pts+=bonus;
+        const h=SAVE.pistolHall=SAVE.pistolHall||[];
+        if(R.sc>=30&&(h.length<3||R.sc>h[h.length-1].sc)){const d=new Date();h.push({sc:R.sc,acc:acc,rk:rk,d:d.getDate()+'.'+(d.getMonth()+1)+'.'});h.sort((a,b)=>b.sc-a.sc);h.length=Math.min(3,h.length);
+          L.push('<div>🏛 <span>HQ kirjaa tuloksesi kunniataululle.</span></div>');}
+        else if(rec)L.push('<div>🏆 <span>Uusi ennätys!</span></div>');
+        else if(R.sc<30)L.push('<div><span>HQ: Harjoitus jatkuu, yritä uudelleen.</span></div>');
+        if(grand||clean||bonus)setTimeout(()=>{try{snd.buy&&snd.buy();}catch(e){}vib&&vib([40,40,120]);},700);}
+      RG=null;$('rgGo').classList.remove('hidden');$('rgGo').textContent='UUDELLEEN (30 s)';
+      pay(w,R.sc+' pistettä = +'+fmt(w)+' p'+(rec&&R.sc>0?' · 🏆':''));
+      const rp=$('pRep');if(rp)rp.innerHTML='<div class="bzSub" style="text-align:left;background:rgba(0,0,0,.28);border:1px solid rgba(255,216,74,.4);border-radius:10px;padding:8px 10px;line-height:1.55">'+L.join('')+'</div>';
+      const ph=$('pHall');if(ph)ph.innerHTML=pHallHtml();
+      if(BZ.simo&&BZ.simoR!=null){BZ.simoR--;if(BZ.simoR<=0){BZ.simo=false;BZ.simoR=null;toast('🤫 Simo kävi neljä kierrosta ja lähtee. Voit palkata hänet uudelleen.',3200);}if(BZ.simoLab)BZ.simoLab();}
+      saveSave();};
+    const fr=now=>{if(R.stop)return;const dt=Math.min(0.05,(now-R.last)/1000);R.last=now;R.t-=dt;R.next-=dt;R.flash=Math.max(0,R.flash-dt);R.shake=Math.max(0,R.shake-dt);
+      const prog=Math.min(1,Math.max(0,(30-R.t)/30));
       if(R.rel>0){R.rel-=dt;if(R.rel<=0){R.rel=0;R.ammo=10;}}
-      if(R.next<=0&&R.t>0.5){const ri=Math.floor(Math.random()*3),rw=ROWS[ri];
-        R.T.push({x:rnd(44,W-44),y:rw.y,s:rw.s,k:0,life:rnd(1.4,2.4)-ri*0.2,hit:false,civ:R.t<27&&Math.random()<0.18});R.next=rnd(0.45,0.9);}
-      for(const t of R.T){t.life-=dt;t.k=t.life>0?Math.min(1,t.k+dt*7):Math.max(0,t.k-dt*7);}R.T=R.T.filter(t=>t.life>0||t.k>0);
-      if(BZ.simo)for(const t of R.T){if(t.hit||t.civ||t.k<0.9)continue;t.sT=(t.sT==null?rnd(0.25,0.5):t.sT)-dt;if(t.sT<=0){t.hit=true;t.life=Math.min(t.life,0.25);snd.shot();R.sc+=3;R.holes.push([t.x,t.y-1.7*t.s,1]);}}
-      bg();R.T.slice().sort((a,b)=>a.y-b.y).forEach(drawF);
+      if(R.next<=0&&R.t>0.8){const n=Math.random()<0.38?(prog>0.25&&Math.random()<0.4?3:2):1,cx=rnd(64,W-64),sp=rnd(32,50),baseLife=2.3-1.2*prog,cp=prog<0.08?0:0.12+0.12*prog,grp=[];
+        for(let i=0;i<n;i++){const ri=Math.floor(Math.random()*3),rw=ROWS[ri];grp.push({x:Math.max(30,Math.min(W-30,cx+(i-(n-1)/2)*sp)),y:rw.y,s:rw.s,k:0,ph:rnd(0,6),life:baseLife*rnd(0.85,1.15)-ri*0.15,hit:false,civ:Math.random()<cp});}
+        if(grp.every(t=>t.civ))grp[Math.floor(Math.random()*n)].civ=false;
+        R.T.push(...grp);R.next=rnd(0.55,0.95)*(1-0.45*prog);}
+      for(const t of R.T){t.life-=dt;t.ph+=dt*3;if(t.hitA)t.hitA=Math.min(1.35,t.hitA+dt*7);t.k=t.life>0?Math.min(1,t.k+dt*7):Math.max(0,t.k-dt*7);}R.T=R.T.filter(t=>t.life>0||t.k>0);
+      if(BZ.simo)for(const t of R.T){if(t.hit||t.civ||t.k<0.9)continue;t.sT=(t.sT==null?rnd(0.25,0.5):t.sT)-dt;if(t.sT<=0){t.hit=true;t.hitA=0.01;t.dir=1;t.life=Math.min(t.life,0.35);snd.shot();R.sc+=3;R.holes.push([t.x,t.y-1.7*t.s,1]);}}
+      g.save();if(R.shake>0)g.translate(rnd(-2,2)*R.shake/0.1,rnd(-2,2)*R.shake/0.1);
+      g.drawImage(BG,0,0);R.T.slice().sort((a,b)=>a.y-b.y).forEach(drawF);lights(now);
       for(const h of R.holes){h[2]-=dt*0.7;if(h[2]>0){g.fillStyle='rgba(255,230,140,'+h[2]+')';g.beginPath();g.arc(h[0],h[1],3,0,TAU);g.fill();}}R.holes=R.holes.filter(h=>h[2]>0);
+      g.font='bold 15px sans-serif';g.textAlign='center';for(const f of R.fx){f.life-=dt;f.y-=dt*34;g.globalAlpha=Math.max(0,Math.min(1,f.life*1.6));g.fillStyle='#000';g.fillText(f.txt,f.x+1,f.y+1);g.fillStyle=f.col;g.fillText(f.txt,f.x,f.y);}g.globalAlpha=1;R.fx=R.fx.filter(f=>f.life>0);
+      g.restore();
       if(R.flash>0){g.fillStyle='rgba(255,40,30,'+R.flash*0.5+')';g.fillRect(0,0,W,H);}
-      g.fillStyle='rgba(0,0,0,.55)';g.fillRect(0,0,W,34);g.fillStyle='#fff';g.font='bold 18px sans-serif';g.textAlign='left';g.fillText('⏱ '+Math.max(0,R.t).toFixed(1),10,23);g.textAlign='right';g.fillText(trS('Pisteet:')+' '+R.sc,W-10,23);
+      g.fillStyle='rgba(0,0,0,.6)';g.fillRect(0,0,W,34);g.fillStyle='#fff';g.font='bold 18px sans-serif';g.textAlign='left';g.fillText('⏱ '+Math.max(0,R.t).toFixed(1),10,23);g.textAlign='right';g.fillText(trS('Pisteet:')+' '+R.sc,W-10,23);
+      const m=mult();if(R.streak>=2){g.textAlign='center';g.fillStyle=m>1?'#ffd84a':'#cfd6dc';g.font='bold 17px sans-serif';g.fillText((m>1?'x'+m+' ':'')+'🔥'+R.streak,W/2+6,23);}
       g.textAlign='left';g.font='bold 15px monospace';g.fillStyle=R.rel>0?'#ff8a1e':'#ffd84a';
-      g.fillText(R.rel>0?trS('LADATAAN…'):'▮'.repeat(R.ammo)+'▯'.repeat(10-R.ammo),10,H-18);
-      if(R.t>0)requestAnimationFrame(fr);else{if(R.sc<0)R.sc=0;const w=R.sc*20;SAVE.pts+=w;if(R.sc>(SAVE.pistolBest||0))SAVE.pistolBest=R.sc;RG=null;$('rgGo').classList.remove('hidden');$('rgGo').textContent='UUDELLEEN (30 s)';
-        pay(w,R.sc+' pistettä = +'+fmt(w)+' p'+(R.sc>=best&&R.sc>0?' · 🏆 uusi ennätys!':''));rangeSponsor(R.sc,R.sc>=best&&R.sc>0);
-        if(BZ.simo&&BZ.simoR!=null){BZ.simoR--;if(BZ.simoR<=0){BZ.simo=false;BZ.simoR=null;toast('🤫 Simo kävi neljä kierrosta ja lähtee. Voit palkata hänet uudelleen.',3200);}if(BZ.simoLab)BZ.simoLab();}}};
+      g.fillText(R.rel>0?trS('LADATAAN…'):'▮'.repeat(R.ammo)+'▯'.repeat(10-R.ammo),10,H-16);
+      if(R.t>0)requestAnimationFrame(fr);else finish();};
     requestAnimationFrame(fr);};}
+Object.assign(TRD,{
+ 'Poliisin harjoitusrata kellarissa: ammu hahmoja pistoolilla. Pää = #pistettä, rinta = #, muu vartalo = #. Peräkkäiset osumat kasvattavat kerrointa, ohilaukaus nollaa sen. Älä ammu sinisiä siviilejä (−#). Lipas on #laukausta. Jokainen piste = #p. HQ palkitsee ja muistaa parhaat ampujat.':[
+  'Police training range in a basement: shoot the figures with a pistol. Head = #points, chest = #, rest of body = #. Consecutive hits raise your multiplier, a miss resets it. Do not shoot the blue civilians (−#). The magazine holds #shots. Each point = #p. HQ rewards and remembers the best shooters.',
+  'Polisens övningsbana i en källare: skjut figurerna med pistol. Huvud = #poäng, bröst = #, resten av kroppen = #. Träffar i rad höjer multiplikatorn, en miss nollställer den. Skjut inte de blå civila (−#). Magasinet rymmer #skott. Varje poäng = #p. HQ belönar och minns de bästa skyttarna.',
+  'Polizei-Trainingsbahn im Keller: Schieße mit der Pistole auf die Figuren. Kopf = #Punkte, Brust = #, restlicher Körper = #. Treffer in Folge erhöhen den Multiplikator, ein Fehlschuss setzt ihn zurück. Schieße nicht auf die blauen Zivilisten (−#). Das Magazin fasst #Schuss. Jeder Punkt = #p. Die Zentrale belohnt und merkt sich die besten Schützen.',
+  'Stand d’entraînement de police dans une cave : tire sur les silhouettes au pistolet. Tête = #points, poitrine = #, reste du corps = #. Les touches d’affilée augmentent le multiplicateur, un tir raté le remet à zéro. Ne tire pas sur les civils bleus (−#). Le chargeur contient #coups. Chaque point = #p. Le QG récompense et retient les meilleurs tireurs.',
+  'Campo de entrenamiento policial en un sótano: dispara a las figuras con la pistola. Cabeza = #puntos, pecho = #, resto del cuerpo = #. Los aciertos seguidos suben el multiplicador, un fallo lo reinicia. No dispares a los civiles azules (−#). El cargador tiene #disparos. Cada punto = #p. El cuartel general premia y recuerda a los mejores tiradores.'],
+ 'Siviili!':['Civilian!','Civil!','Zivilist!','Civil !','¡Civil!'],
+ 'PÄÄ!':['HEAD!','HUVUD!','KOPF!','TÊTE !','¡CABEZA!'],
+ 'HQ:n kunniataulu':['HQ Hall of Fame','HQ:s hedersgalleri','Ehrentafel der Zentrale','Tableau d’honneur du QG','Salón de la fama del cuartel'],
+ 'Arvosana:':['Rank:','Grad:','Dienstgrad:','Grade :','Rango:'],
+ 'Harjoittelija':['Trainee','Praktikant','Praktikant','Stagiaire','Aprendiz'],
+ 'Konstaapeli':['Constable','Konstapel','Wachtmeister','Gardien de la paix','Agente'],
+ 'Ylikonstaapeli':['Senior constable','Överkonstapel','Oberwachtmeister','Brigadier','Agente principal'],
+ 'Komisario':['Inspector','Kommissarie','Kommissar','Commissaire','Comisario'],
+ 'Poliisipäällikkö':['Chief of police','Polischef','Polizeichef','Chef de la police','Jefe de policía'],
+ 'Tarkkuus:':['Accuracy:','Träffsäkerhet:','Genauigkeit:','Précision :','Precisión:'],
+ 'Pisin putki:':['Best streak:','Längsta svit:','Längste Serie:','Meilleure série :','Mejor racha:'],
+ 'Päähän osumia:':['Headshots:','Huvudträffar:','Kopftreffer:','Tirs à la tête :','Disparos a la cabeza:'],
+ 'HQ kiittää poikkeuksellisesta suorituksesta!':['HQ commends an exceptional performance!','HQ berömmer en exceptionell insats!','Die Zentrale lobt eine außergewöhnliche Leistung!','Le QG salue une performance exceptionnelle !','¡El cuartel general elogia una actuación excepcional!'],
+ 'Puhdas kierros: ei siviiliosumia.':['Clean round: no civilian hits.','Ren runda: inga träffar på civila.','Saubere Runde: keine Zivilisten getroffen.','Manche propre : aucun civil touché.','Ronda limpia: ningún civil alcanzado.'],
+ 'HQ kirjaa tuloksesi kunniataululle.':['HQ enters your score on the Hall of Fame.','HQ för in ditt resultat i hedersgalleriet.','Die Zentrale trägt dein Ergebnis in die Ehrentafel ein.','Le QG inscrit ton score au tableau d’honneur.','El cuartel general anota tu resultado en el salón de la fama.'],
+ 'Uusi ennätys!':['New record!','Nytt rekord!','Neuer Rekord!','Nouveau record !','¡Nuevo récord!'],
+ 'HQ: Harjoitus jatkuu, yritä uudelleen.':['HQ: Training goes on, try again.','HQ: Träningen fortsätter, försök igen.','Zentrale: Das Training geht weiter, versuch es noch einmal.','QG : L’entraînement continue, réessaie.','Cuartel general: el entrenamiento continúa, inténtalo de nuevo.']});
 Object.assign(TRD,{
  'Pyöreät taulut':['Round targets','Runda måltavlor','Runde Scheiben','Cibles rondes','Dianas redondas'],
  'Pistoolirata':['Pistol range','Pistolbana','Pistolenbahn','Stand pistolet','Campo de pistola'],
