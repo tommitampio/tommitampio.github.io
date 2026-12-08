@@ -4678,6 +4678,9 @@ function botPick(){
   const id=M.def.id;
   const bar=b=>({k:'barrel',b,m:b.meshes[b.meshes.length-1]});
   const sns=(M.snipers||(M.sniper?[M.sniper]:[])).filter(s=>s.alive);
+  if(id==='bomb'){const B=M.bomb;if(!B||B.boom||B.done||B.gap>0)return null;
+    const need=B.seq[B.k],w=B.wires.find(x=>x.userData&&x.userData.wire&&x.userData.wire.ci===need&&!x.userData.cut);
+    return w?{k:'wire',m:w,w}:null;}
   const lit=sns.filter(s=>s.aph===1);
   if(lit.length){lit.sort((a,b)=>a.aimT-b.aimT);return {k:'sol',s:lit[0]};}
   if(id==='field'&&M.tank&&!M.tank.dead){let best=null,bd=1e9;
@@ -4693,7 +4696,7 @@ function botPick(){
   if(waitSn.length)return {k:'wait',s:waitSn[0]};
   if(id==='snow'){const bb=M.barrels.filter(b=>b.power>=3&&!b.done&&b.pending==null);if(bb.length)return bar(bb[0]);}
   return null;}
-function botValid(t){return t&&(t.k==='veh'?(!t.v.dead&&!t.v.disabled&&t.v.st==='fly'):t.k==='wait'?(t.s.alive&&t.s.aph==null):t.k==='sol'?t.s.alive:(!t.b.done&&t.b.pending==null));}
+function botValid(t){return t&&(t.k==='wire'?(!!M.bomb&&!M.bomb.boom&&M.bomb.gap<=0&&!t.w.userData.cut&&t.w.userData.wire.ci===M.bomb.seq[M.bomb.k]):t.k==='veh'?(!t.v.dead&&!t.v.disabled&&t.v.st==='fly'):t.k==='wait'?(t.s.alive&&t.s.aph==null):t.k==='sol'?t.s.alive:(!t.b.done&&t.b.pending==null));}
 /* Simo pelaa kuin täydellinen pelaaja: kiikari päälle ja pois, odottaa laseria, ampuu aina päähän */
 function botAim(p,dt,fast){const cp=camera.position,dx=p.x-cp.x,dy=p.y-cp.y,dz=p.z-cp.z;
   const ty=Math.atan2(-dx,-dz),tp=Math.atan2(dy,Math.hypot(dx,dz)),k=1-Math.exp(-dt*(fast?12:3.5));
@@ -4916,5 +4919,6 @@ loadThree(initThree);
 })();
 </script>
 <script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('ta-sw.js',{scope:'./tarkkaampuja'}).catch(()=>{}));</script>
+<script data-goatcounter="https://tommitampio.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
