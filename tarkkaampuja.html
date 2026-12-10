@@ -2862,7 +2862,7 @@ function chRender(){const box=chBuild(),S=chState(),now=Date.now();let rd=0,fr=0
   chRdy=rd;chFree=fr;}
 function chTap(i){const S=chState(),s=S[i];if(!s)return;const d=CHBOX.find(c=>c.k===s.k),left=s.t-Date.now();initAudio();
   if(left>0){const cost=Math.ceil(left/600000)*50;
-    if(chArm===i&&Date.now()-chArmT<3500){if(SAVE.pts<cost){toast('Pisteet eivät riitä',1600);chArm=-1;return;}SAVE.pts-=cost;s.t=Date.now();saveSave();chArm=-1;}
+    if(chArm===i&&Date.now()-chArmT<3500){if(SAVE.pts<cost){toast('💰 Puuttuu '+fmt(cost-SAVE.pts),1800);chArm=-1;return;}SAVE.pts-=cost;s.t=Date.now();saveSave();chArm=-1;}
     else{chArm=i;chArmT=Date.now();toast('Napauta uudelleen: avaa heti '+fmt(cost),2400);return;}}
   S[i]=null;const got=chLoot(d);saveSave();refreshShopBtn();chRender();
   try{chShow(d,got);}catch(e){console.warn(e);coBusy=false;snd.buy();toast(d.ic+' '+trS(d.n)+(got.lucky?' ✨':'')+'<br><small>'+chLine(got)+'</small>',4200);}}
@@ -3000,6 +3000,9 @@ Object.assign(TRD,{
 'Korjaa #':['Repair #','Reparera #','Reparieren #','Réparer #','Reparar #'],
 'Auto korjattu':['Car repaired','Bilen reparerad','Auto repariert','Voiture réparée','Coche reparado'],
 'Pisteet eivät riitä':['Not enough points','Poängen räcker inte','Nicht genug Punkte','Pas assez de points','Puntos insuficientes'],
+'Puuttuu #':['Need # more','Det saknas #','Es fehlen #','Il manque #','Faltan #'],
+'puuttuu #':['need # more','saknas #','es fehlen #','il manque #','faltan #'],
+'Panokseen puuttuu #':['Need # more for this bet','Det saknas # till insatsen','Für diesen Einsatz fehlen #','Il manque # pour cette mise','Faltan # para esta apuesta'],
 'Muskeliauto':['Muscle Car','Muskelbil','Muscle Car','Muscle car','Muscle car'],
 'Ratapeto':['Track Beast','Banmonstret','Rennbestie','Bête de circuit','Bestia de circuito'],
 'Punainen 60-luvun muskeliauto mustilla raidoilla':['Red 60s muscle car with black stripes','Röd 60-talsmuskelbil med svarta ränder','Rotes Muscle Car der 60er mit schwarzen Streifen','Muscle car rouge des années 60 aux bandes noires','Muscle car rojo de los 60 con franjas negras'],
@@ -3978,7 +3981,7 @@ function bizRent(){BZ.view='rent';const B=$('bzBody'),v=rentNow();bzPts();
 /* ---------- kasino ---------- */
 function betRow(){const bs=[10,50,100,500,1000,5000];return '<div class="bzBets">'+bs.map(b=>'<button class="bzBet'+(BZ.bet===b?' on':'')+'" data-b="'+b+'">'+fmt(b)+'</button>').join('')+'</div>';}
 function bindBets(re){$('bzBody').querySelectorAll('.bzBet').forEach(el=>el.onclick=()=>{BZ.bet=+el.dataset.b;snd.click();re();});}
-function canBet(){if(SAVE.pts<BZ.bet){toast('Ei tarpeeksi pisteitä tähän panokseen',1600);return false;}return true;}
+function canBet(){if(SAVE.pts<BZ.bet){toast('💰 Panokseen puuttuu '+fmt(BZ.bet-SAVE.pts),1800);return false;}return true;}
 function pay(win,txt){bzPts();const r=$('bzRes');if(r){r.textContent=txt;r.className='bzResT '+(win>0?'w':win<0?'l':'');}if(win>0){snd.buy();vib&&vib([30,40,80]);}else if(win<0)vib&&vib(40);saveSave();}
 function bizCasino(){BZ.view='casino';const B=$('bzBody');bzPts();
   B.innerHTML='<h2 class="bzH">🎰 Kasinolaiva</h2><div class="bzSub">Valitse peli. Panos vähennetään pisteistäsi.</div><div class="bzGames">'+
@@ -4963,7 +4966,7 @@ function carO(k){return OWN2.find(o=>o.k===k);}
 function carFix(k){const o=carO(k),w=(SAVE.wear&&SAVE.wear[k])||0;return o&&w>0?Math.max(50,Math.round(o.c*0.15*w/100/50)*50):0;}
 function wearHtml(o){if(!SAVE.own[o.k]||CARK.indexOf(o.k)<0)return '';const w=SAVE.wear[o.k]||0;if(w<=0)return '';const c=carFix(o.k);
   return '<span class="wear" style="color:#ffb84a">🔧 Kunto '+(100-w)+' % <button data-r="'+o.k+'" class="alt" style="padding:4px 10px;font-size:13px;min-width:0;margin-left:6px"'+(SAVE.pts<c?' disabled':'')+'>Korjaa '+fmt(c)+'</button></span>';}
-function repairCar(k){const c=carFix(k);if(!c)return;if(SAVE.pts<c){toast(trS('Pisteet eivät riitä'),1600);return;}
+function repairCar(k){const c=carFix(k);if(!c)return;if(SAVE.pts<c){toast(trS('💰 Puuttuu '+fmt(c-SAVE.pts)),1800);return;}
   SAVE.pts-=c;SAVE.wear[k]=0;saveSave();try{snd.buy();}catch(e){}try{refreshShopBtn();}catch(e){}renderProp();toast('🔧 '+trS('Auto korjattu'),1600);}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#propList [data-r]');if(!b)return;e.stopPropagation();e.preventDefault();repairCar(b.dataset.r);},true);
 function maybeLoan(force){
