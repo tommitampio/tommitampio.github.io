@@ -2582,11 +2582,14 @@ const openSlots=()=>{slotArm=null;renderSlots();$('slots').classList.remove('hid
 bindBtn('bSlots',openSlots);bindBtn('bPSlots',openSlots);bindBtn('bSlotsDone',()=>$('slots').classList.add('hidden'));
 
 /* ======================= Omaisuus 2: enemmän tavaraa, hienompi maisema ja vapaapäivän välikuvat ======================= */
+function emoImg(e,bg){return 'data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 150"><rect width="200" height="150" rx="14" fill="'+bg+'"/><text x="100" y="106" font-size="86" text-anchor="middle">'+e+'</text></svg>');}
 var OWN2=[
   {k:'bike',cat:'Kulkuneuvot',ic:'🚲',n:'Polkupyörä',c:500,d:'Kulkupeli rantaan'},
   {k:'scooter',cat:'Kulkuneuvot',ic:'🛴',n:'Sähköpotkulauta',c:1200,d:'Huristelu rantatiellä'},
+  {k:'ebike',cat:'Kulkuneuvot',ic:'🚲',n:'Sähköpyörä',c:2500,d:'Polkee melkein itsestään',img:emoImg('🚲⚡','#e4f1fb')},
   {k:'kayak',cat:'Kulkuneuvot',ic:'🛶',n:'Kajakki',c:1500,d:'Melomaan lahdelle',img:'kuvat/tarkkaampuja/vene-kajakki.webp'},
   {k:'jetski',cat:'Kulkuneuvot',ic:'🌊',n:'Vesiskootteri',c:8000,d:'Vauhtia aalloilla'},
+  {k:'caravan',cat:'Kulkuneuvot',ic:'🚐',n:'Asuntovaunu',c:9500,d:'Koti perässä – kunhan on auto vetämässä',img:emoImg('🚐','#f6efe0')},
   {k:'mboat',cat:'Kulkuneuvot',ic:'🚤',n:'Moottorivene',c:10000,d:'Nopea vene omassa laiturissa',img:'kuvat/tarkkaampuja/vene-moottorivene.webp'},
   {k:'car',cat:'Kulkuneuvot',ic:'🏎️',n:'Urheiluauto',c:20000,d:'Punainen avoauto ja CD-soitin'},
   {k:'retro',cat:'Kulkuneuvot',ic:'🚗',n:'Mivaro Classic',c:15000,d:'Vihreä retropikkuauto kermanvalkoisella katolla',img:'kuvat/tarkkaampuja/auto-mivaro-classic.webp'},
@@ -2603,11 +2606,15 @@ var OWN2=[
   {k:'supercar',cat:'Kulkuneuvot',ic:'🏎️',n:'Superauto',c:220000,d:'Tummanharmaa superauto punaisin yksityiskohdin',img:'kuvat/tarkkaampuja/auto-superauto.webp'},
   {k:'jet',cat:'Kulkuneuvot',ic:'✈️',n:'Yksityiskone',c:3000000,d:'Oma suihkukone'},
   {k:'trackbeast',cat:'Kulkuneuvot',ic:'🏎️',n:'Ratapeto',c:260000,d:'Hiilikuituinen rata-auto oranssein yksityiskohdin',img:'kuvat/tarkkaampuja/auto-ratapeto.webp'},
+  {k:'sub',cat:'Kulkuneuvot',ic:'🌊',n:'Sukellusvene',c:15000000,d:'Oma sukellusvene – kukaan ei tiedä missä olet',img:emoImg('⚓','#d7e6ef')},
+  {k:'rocket',cat:'Kulkuneuvot',ic:'🚀',n:'Avaruusraketti',c:40000000,d:'Kuu-matka – yksisuuntainen lippu ei tarvita',img:emoImg('🚀','#1d2540')},
   {k:'cabin',cat:'Kodit',ic:'🏠',n:'Rantamökki',c:5000,d:'Punainen mökki ja sauna'},
   {k:'villa',cat:'Kodit',ic:'🏡',n:'Merenrantahuvila',c:80000,d:'Valkoinen huvila ja uima-allas'},
   {k:'island',cat:'Kodit',ic:'🏝️',n:'Oma saari',c:250000,d:'Palmusaari ja oma lippu salkoon'},
   {k:'lighthouse',cat:'Kodit',ic:'🗼',n:'Majakka',c:400000,d:'Vanha majakka kalliolla'},
   {k:'castle',cat:'Kodit',ic:'🏰',n:'Linna',c:6000000,d:'Kivilinna mäen päällä'},
+  {k:'block',cat:'Kodit',ic:'🏢',n:'Kerrostalo',c:750000,d:'Koko talo, jokainen asunto sinun',img:emoImg('🏢','#e6e8ee')},
+  {k:'nation',cat:'Kodit',ic:'👑',n:'Oma pieni valtio',c:150000000,d:'Oma lippu, oma kansallislaulu, oma Simo-patsas',img:emoImg('👑','#efe3c2')},
   {k:'guitar',cat:'Vapaa-aika',ic:'🎸',n:'Kitara',c:800,d:'Iltasoitot nuotiolla'},
   {k:'stereo',cat:'Vapaa-aika',ic:'📻',n:'CD-soitin',c:1500,d:'Lempilevyt laiturilla'},
   {k:'telescope',cat:'Vapaa-aika',ic:'🔭',n:'Kaukoputki',c:3000,d:'Tähtien katseluun terassilla'},
@@ -2819,7 +2826,7 @@ Object.assign(TRD,{
 [['Raketti',['Rocket','Raket','Rakete','Roquette','Cohete']],['Palanen',['Piece','Bit','Teil','Pièce','Pieza']],['Vihje',['Hint','Tips','Hinweis','Indice','Pista']],['Palaset',['Pieces','Bitar','Teile','Pièces','Piezas']]].forEach(([k,v])=>{if(!TRD[k])TRD[k]=v;});
 const CHITEM={mg:{ic:'🔫',n:'KK',key:'mg',max:5,cv:250},rkt:{ic:'🚀',n:'Raketti',key:'rkt',max:3,cv:350},simo:{ic:'🤫',n:'Simo',key:'simo',max:4,cv:800},hint:{ic:'💡',n:'Vihje',key:'hintTok',max:3,cv:150}};
 const CHPOOL=[['mg',40],['rkt',30],['hint',30]];
-function chNeed(nx){const c=nx?nx.c:0;return c<=3000?3:c<=12000?6:c<=100000?12:25;}   // palasia tarvitaan sitä enemmän, mitä kalliimpi hankinta
+function chNeed(nx){const c=nx?nx.c:0;return c<=3000?3:c<=12000?6:c<=100000?12:c<=1000000?25:c<=20000000?60:150;}   // palasia tarvitaan sitä enemmän, mitä kalliimpi hankinta
 function chPick(){let r=Math.random()*100;for(const [k,w] of CHPOOL){if(r<w)return k;r-=w;}return 'mg';}
 function chLoot(d){const got={},add=k=>{const it=CHITEM[k];const have=SAVE[it.key]||0;if(have>=it.max){SAVE.pts+=it.cv;got.pts=(got.pts||0)+it.cv;}else{SAVE[it.key]=have+1;got[k]=(got[k]||0)+1;}};
   let n=d.it+(Math.random()<0.1?1:0);const lucky=n>d.it;
@@ -3141,7 +3148,7 @@ addEventListener('resize',()=>{if(SR.open)srResize();});
 function srStep(d){let j=SR.i;for(let n=0;n<OWN2.length;n++){j=(j+d+OWN2.length)%OWN2.length;if((SR.r&&SR.s)||OWN2[j].img)break;}srShow(j);}
 bindBtn('srPrev',()=>srStep(-1));bindBtn('srNext',()=>srStep(1));
 bindBtn('srBuy',()=>{buyOwn(SR.i);srShow(SR.i);});bindBtn('srClose',()=>{SR.open=false;$('show').classList.add('hidden');renderProp();});
-const NEWC={classic:50000,villa:60000,heli:90000,island:120000,lighthouse:150000,superyacht:200000,jet:250000,castle:300000};for(const o of OWN2)if(NEWC[o.k])o.c=NEWC[o.k];
+const NEWC={classic:50000,villa:60000,heli:90000,island:120000,lighthouse:150000};for(const o of OWN2)if(NEWC[o.k])o.c=NEWC[o.k];
 
 /* ======================= OSA 3: Pankkiryöstö, Lumimyrsky, Yösatama, Huippukokous ======================= */
 CAMO.bank=CAMO.city;CAMO.prison=CAMO.city;CAMO.storm=CAMO.snow;CAMO.harbor2=CAMO.harbor;CAMO.summit=CAMO.city;
@@ -3941,7 +3948,7 @@ var BIZ=[
   {k:'rent',ic:'🏠',n:'Vuokramökki',need:'cabin',d:'Vuokraa kotisi lomalaisille. Vuokrat kertyvät itsestään, myös kun et pelaa (enintään 12 tuntia kerrallaan).',hint:'Mökki avaa jotain…'},
   {k:'casino',ic:'🎰',n:'Kasinolaiva',need:'mboat',d:'Moottoriveneellä pääset saariston kasinolaivalle: yksikätinen rosvo, ruletti ja ventti.',hint:'Vene vie jonnekin…'},
   {k:'range',ic:'🎯',n:'Ampumarata',need:'telescope',d:'Kaukoputki paljastaa salaisen ampumaradan. Osu tauluihin 30 sekunnissa – jokainen piste on rahaa.',hint:'Optiikka paljastaa jotain…'}];
-const RENT={cabin:250,villa:900,island:1800,lighthouse:2600,castle:6500};
+const RENT={cabin:250,villa:900,island:1800,lighthouse:2600,block:4000,castle:6500};
 function bizOpen(b){return !!SAVE.own[b.need]||SAVE.god;}
 function rentRate(){let r=0;for(const k in RENT)if(SAVE.own[k])r+=RENT[k];return r;}
 function rentNow(){if(!SAVE.own.cabin)return 0;const now=Date.now();if(!SAVE.rentT){SAVE.rentT=now;saveSave();}const h=Math.min(12,(now-SAVE.rentT)/3600000);return Math.floor(h*rentRate());}
@@ -3984,6 +3991,7 @@ function bizRent(){BZ.view='rent';const B=$('bzBody'),v=rentNow();bzPts();
 function betRow(){const bs=[10,50,100,500,1000,5000];return '<div class="bzBets">'+bs.map(b=>'<button class="bzBet'+(BZ.bet===b?' on':'')+'" data-b="'+b+'">'+fmt(b)+'</button>').join('')+'</div>';}
 function bindBets(re){$('bzBody').querySelectorAll('.bzBet').forEach(el=>el.onclick=()=>{BZ.bet=+el.dataset.b;snd.click();re();});}
 function canBet(){if(SAVE.pts<BZ.bet){toast('💰 Panokseen puuttuu '+fmt(BZ.bet-SAVE.pts),1800);return false;}return true;}
+function simoRound(){if(BZ.simo&&BZ.simoR!=null){BZ.simoR--;if(BZ.simoR<=0){BZ.simo=false;BZ.simoR=null;setTimeout(()=>{try{toast('🤫 Simo kävi neljä jakoa ja lähtee. Voit palkata hänet uudelleen.',3200);}catch(e){}},900);}if(BZ.simoLab)BZ.simoLab();}}
 function pay(win,txt){bzPts();const r=$('bzRes');if(r){r.textContent=txt;r.className='bzResT '+(win>0?'w':win<0?'l':'');}if(win>0){snd.buy();vib&&vib([30,40,80]);}else if(win<0)vib&&vib(40);saveSave();}
 function bizCasino(){BZ.view='casino';const B=$('bzBody');bzPts();
   B.innerHTML='<h2 class="bzH">🎰 Kasinolaiva</h2><div class="bzSub">Valitse peli. Panos vähennetään pisteistäsi.</div><div class="bzGames">'+
@@ -3998,10 +4006,10 @@ function bizSlots(){BZ.view='game';const B=$('bzBody');bzPts();
    '<div class="bzSub">3 × 🎯 = 30× · 3 × ⭐ = 15× · 3 × 🔔 = 10× · muut kolme samaa = 5× · kaksi samaa = 1,5×</div>'+betRow()+'<button id="bzSpin" class="bzBtn">PYÖRÄYTÄ</button><div id="bzRes" class="bzResT"></div>';
   bindBets(bizSlots);let busy=false;
   $('bzSpin').onclick=()=>{if(busy||!canBet())return;busy=true;const bet=BZ.bet;SAVE.pts-=bet;bzPts();snd.click();
-    let res=[0,1,2].map(()=>pick(SYM));if((SAVE.sgod&&Math.random()<0.75)||BZ.simo){const x=pick(['🎯','⭐','🔔','🎯']);res=[x,x,x];}let t=0;const tick=setInterval(()=>{t++;for(let i=0;i<3;i++){const el=$('r'+i);if(!el){clearInterval(tick);return;}if(t<8+i*5)el.textContent=pick(SYM);else el.textContent=res[i];}
+    let res=[0,1,2].map(()=>pick(SYM));if(SAVE.sgod&&Math.random()<0.75){const x=pick(['🎯','⭐','🔔','🎯']);res=[x,x,x];}else if(BZ.simo){const x=pick(['🍒','🍋','🍊']);res=[x,x,x];}let t=0;const tick=setInterval(()=>{t++;for(let i=0;i<3;i++){const el=$('r'+i);if(!el){clearInterval(tick);return;}if(t<8+i*5)el.textContent=pick(SYM);else el.textContent=res[i];}
       snd.zoomTick&&snd.zoomTick();if(t>=18){clearInterval(tick);busy=false;
         let m=0;if(res[0]===res[1]&&res[1]===res[2])m=SPAY[res[0]];else if(res[0]===res[1]||res[1]===res[2]||res[0]===res[2])m=1.5;
-        const w=Math.floor(bet*m);SAVE.pts+=w;pay(w-bet,m?(m>=5?'🎉 JACKPOT! ':'')+'Voitit '+fmt(w):'Ei voittoa');}},70);};}
+        const w=Math.floor(bet*m);SAVE.pts+=w;pay(w-bet,m?(m>=5?'🎉 JACKPOT! ':'')+'Voitit '+fmt(w):'Ei voittoa');simoRound();}},70);};}
 /* ruletti */
 const RREDS=[1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36],RWHEEL=[0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26];
 function bizRoul(){BZ.view='game';const B=$('bzBody');bzPts();
@@ -4018,13 +4026,13 @@ function bizRoul(){BZ.view='game';const B=$('bzBody');bzPts();
     g.fillStyle='#fff';g.beginPath();g.arc(Math.cos(ball)*100,Math.sin(ball)*100,7,0,TAU);g.fill();g.restore();};draw();
   $('bzBody').querySelectorAll('.ruB button').forEach(el=>el.onclick=()=>{if(busy||!canBet())return;busy=true;const bet=BZ.bet,ch=el.dataset.r;SAVE.pts-=bet;bzPts();snd.click();
     let k=Math.floor(Math.random()*RWHEEL.length);const winOf=v=>{const col=v===0?'green':RREDS.includes(v)?'red':'black';return ch===col||(ch==='a'&&v>=1&&v<=12)||(ch==='b'&&v>=13&&v<=24)||(ch==='c'&&v>=25);};
-    if((SAVE.sgod&&Math.random()<0.9)||BZ.simo){const c=RWHEEL.map((v,i)=>i).filter(i=>winOf(RWHEEL[i]));k=pick(c);}const v=RWHEEL[k],n=RWHEEL.length;const T0=performance.now(),dur=3200;const a0=ang,b0=ball;
+    if((SAVE.sgod&&Math.random()<0.9)||(BZ.simo&&ch!=='green')){const c=RWHEEL.map((v,i)=>i).filter(i=>winOf(RWHEEL[i]));k=pick(c);}const v=RWHEEL[k],n=RWHEEL.length;const T0=performance.now(),dur=3200;const a0=ang,b0=ball;
     // pallo pysähtyy lokeroon k: pallon kulma = pyörän kulma + lokeron keskikohta
     const aEnd=a0+TAU*2+Math.random()*TAU;const bEnd=aEnd+(k+0.5)/n*TAU-TAU*5;
     const st=now=>{const e=Math.min(1,(now-T0)/dur),q=1-Math.pow(1-e,3);ang=a0+(aEnd-a0)*q;ball=b0+(bEnd-b0)*q;if(!$('ruC'))return;draw();
       if(e<1)requestAnimationFrame(st);else{busy=false;const col=v===0?'green':RREDS.includes(v)?'red':'black';
         let m=0;if(ch===col)m=col==='green'?36:2;if((ch==='a'&&v>=1&&v<=12)||(ch==='b'&&v>=13&&v<=24)||(ch==='c'&&v>=25))m=3;
-        const w=bet*m;SAVE.pts+=w;pay(w-bet,'Numero '+v+' '+(col==='red'?'🔴':col==='black'?'⚫':'🟢')+' – '+(m?'voitit '+fmt(w):'ei voittoa'));}};requestAnimationFrame(st);});}
+        const w=bet*m;SAVE.pts+=w;pay(w-bet,'Numero '+v+' '+(col==='red'?'🔴':col==='black'?'⚫':'🟢')+' – '+(m?'voitit '+fmt(w):'ei voittoa'));simoRound();}};requestAnimationFrame(st);});}
 /* ventti (21) */
 function bizBJ(){BZ.view='game';const B=$('bzBody');bzPts();
   B.innerHTML='<h2 class="bzH">🃏 Ventti</h2><div class="bjT"><div class="bjL">Jakaja <span id="bjDv"></span></div><div class="bjC" id="bjD"></div><div class="bjL">Sinä <span id="bjPv"></span></div><div class="bjC" id="bjP"></div></div>'+
@@ -4039,7 +4047,7 @@ function bizBJ(){BZ.view='game';const B=$('bzBody');bzPts();
   const end=()=>{on=false;btns(false);show(false);const p=val(P),d=val(D);let w=0,t;
     if(p>21)t='Yli 21 – hävisit';else if(P.length===2&&p===21&&!(D.length===2&&d===21)){w=Math.floor(bet*2.5);t='🎉 VENTTI! Voitit '+fmt(w);}
     else if(d>21||p>d){w=bet*2;t='Voitit '+fmt(w);}else if(p===d){w=bet;t='Tasapeli – panos palautettiin';}else t='Jakaja voitti';
-    SAVE.pts+=w;pay(w-bet,t);};
+    SAVE.pts+=w;pay(w-bet,t);simoRound();};
   $('bjDeal').onclick=()=>{if(on||!canBet())return;bet=BZ.bet;SAVE.pts-=bet;bzPts();P=[card(),card()];D=[card(),card()];if((SAVE.sgod&&Math.random()<0.5)||BZ.simo){P=[[1,'♠'],[13,'♥']];if(val(D)===21)D=[[10,'♣'],[6,'♦']];}on=true;btns(true);show(true);$('bzRes').textContent='';snd.click();if(val(P)===21){while(val(D)<17)D.push(card());end();}};
   $('bjHit').onclick=()=>{if(!on)return;P.push(card());snd.click();show(true);if(val(P)>21)end();};
   $('bjStay').onclick=()=>{if(!on)return;if(SAVE.sgod&&Math.random()<0.85&&val(P)<=21){while(val(D)<=21)D.push(card());}else while(val(D)<17)D.push(card());end();};}
@@ -4291,6 +4299,7 @@ function showCredits(){toast('🏆 '+'Ensimmäiset testaajat'+'<br><small>'+(CRE
   bindBtn('tLang',langPick);bindBtn('bCred',showCredits);
   $('bCred').addEventListener('pointerdown',()=>{const n=Date.now();tbTaps=tbTaps.filter(x=>n-x<1200);tbTaps.push(n);if(tbTaps.length>=7){tbTaps=[];setTimeout(testerBonus,60);}});
   const lg=document.querySelector('#menu .logo');if(lg){const f=document.createElement('button');f.id='bFlag';f.className='alt';f.style.cssText='position:absolute;right:-64px;top:4px;margin:0;padding:6px 9px;font-size:22px;border-radius:12px';lg.appendChild(f);bindBtn('bFlag',langPick);}
+Object.assign(TRD,{"Sähköpyörä": ["E-bike", "Elcykel", "E-Bike", "Vélo électrique", "Bicicleta eléctrica"], "Polkee melkein itsestään": ["Pedals almost by itself", "Trampar nästan av sig själv", "Tritt fast von allein", "Pédale presque tout seul", "Pedalea casi solo"], "Asuntovaunu": ["Caravan", "Husvagn", "Wohnwagen", "Caravane", "Caravana"], "Koti perässä – kunhan on auto vetämässä": ["Home on tow – as long as you have a car to pull it", "Hem på släp – om du har en bil att dra den med", "Zuhause im Schlepptau – sofern ein Auto zieht", "Maison en remorque – si une voiture la tire", "Casa a remolque, si hay coche que tire"], "Sukellusvene": ["Submarine", "Ubåt", "U-Boot", "Sous-marin", "Submarino"], "Oma sukellusvene – kukaan ei tiedä missä olet": ["Your own submarine – nobody knows where you are", "Din egen ubåt – ingen vet var du är", "Dein eigenes U-Boot – niemand weiß, wo du bist", "Ton propre sous-marin – personne ne sait où tu es", "Tu propio submarino: nadie sabe dónde estás"], "Avaruusraketti": ["Space rocket", "Rymdraket", "Weltraumrakete", "Fusée spatiale", "Cohete espacial"], "Kuu-matka – yksisuuntainen lippu ei tarvita": ["A trip to the Moon – no one-way ticket needed", "Resa till månen – ingen enkelbiljett behövs", "Reise zum Mond – kein Hinflug-Ticket nötig", "Voyage vers la Lune – pas d'aller simple", "Viaje a la Luna: sin billete solo de ida"], "Kerrostalo": ["Apartment building", "Flervåningshus", "Mehrfamilienhaus", "Immeuble", "Edificio de apartamentos"], "Koko talo, jokainen asunto sinun": ["The whole building, every flat yours", "Hela huset, varje lägenhet din", "Das ganze Haus, jede Wohnung gehört dir", "Tout l'immeuble, chaque appartement est à toi", "Todo el edificio, cada piso es tuyo"], "Oma pieni valtio": ["Your own small nation", "Din egen lilla nation", "Dein eigener kleiner Staat", "Ton propre petit État", "Tu propio pequeño país"], "Oma lippu, oma kansallislaulu, oma Simo-patsas": ["Own flag, own anthem, own Simo statue", "Egen flagga, egen nationalsång, egen Simo-staty", "Eigene Flagge, eigene Hymne, eigene Simo-Statue", "Son drapeau, son hymne, sa statue de Simo", "Bandera propia, himno propio, estatua de Simo propia"], "🤫 Simo kävi neljä jakoa ja lähtee. Voit palkata hänet uudelleen.": ["🤫 Simo played four hands and is leaving. You can hire him again.", "🤫 Simo spelade fyra given och går. Du kan anlita honom igen.", "🤫 Simo hat vier Runden gespielt und geht. Du kannst ihn wieder anheuern.", "🤫 Simo a joué quatre mains et s'en va. Tu peux le réengager.", "🤫 Simo jugó cuatro manos y se va. Puedes volver a contratarlo."], "🤫 Simo istuu pöytään: 4 jakoa": ["🤫 Simo sits at the table: 4 hands", "🤫 Simo sätter sig vid bordet: 4 givar", "🤫 Simo setzt sich an den Tisch: 4 Runden", "🤫 Simo s'assoit à la table : 4 mains", "🤫 Simo se sienta a la mesa: 4 manos"]});
 Object.assign(TRD,{'Traileri':['Trailer','Trailer','Trailer','Bande-annonce','Tráiler'],'Sulje':['Close','Stäng','Schließen','Fermer','Cerrar']});
   langUI();trStart();})();
 
@@ -4945,7 +4954,7 @@ function simoBar(){const B=$('bzBody');if(!B||$('bzSimo'))return;
   b.onclick=()=>{if(BZ.simo){BZ.simo=false;BZ.simoR=null;lab();return;}
     const st=SAVE.simo||0;if(!SAVE.god&&st<=0&&SAVE.pts<BOT.cost){toast('Simo maksaa '+fmt(BOT.cost),2200);return;}
     if(!SAVE.god){if(st>0)SAVE.simo=st-1;else SAVE.pts-=BOT.cost;}saveSave();refreshShopBtn();bzPts();
-    BZ.simo=true;BZ.simoR=$('rgGo')?4:null;lab();toast(BZ.simoR!=null?'🤫 Simo ottaa radan haltuun: 3 kierrosta':'🤫 Simo istuu pöytään',2200);
+    BZ.simo=true;BZ.simoR=4;lab();toast($('rgGo')?'🤫 Simo ottaa radan haltuun: 3 kierrosta':'🤫 Simo istuu pöytään: 4 jakoa',2200);
     if(BZ.view==='game'&&$('rgGo')&&!RG)$('rgGo').click();};}
 {const o1=bizSlots,o2=bizRoul,o3=bizBJ,o4=bizRange;bizSlots=function(){o1();simoBar();};bizRoul=function(){o2();simoBar();};bizBJ=function(){o3();simoBar();};bizRange=function(){o4();simoBar();};}
 {const o=bizList;bizList=function(){BZ.simo=false;BZ.simoR=null;o.apply(this,arguments);};}
