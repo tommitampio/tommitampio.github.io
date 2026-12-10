@@ -4956,7 +4956,7 @@ function appBuy(k){
   if(!SAVE.god&&SAVE.pts<APP.cost){toast(trS(APP.name)+' '+trS('maksaa')+' '+fmt(APP.cost)+'<br><small>Sinulla on '+fmt(SAVE.pts)+'</small>',2600);return;}
   if(!SAVE.god)SAVE.pts-=APP.cost;saveSave();refreshShopBtn();
   APP.on=true;APP.t=APP.dur;APP.next=1.2;APP.M=M;$('pause').classList.add('hidden');resumeGame();
-  toast(APP.ic+' '+trS(APP.name==='Oppipoika'?'Simon oppipoika asettuu viereesi':'Simon harjoittelija asettuu viereesi')+'<br><small>'+trS('Hän ampuu hetken. Viimeisen maalin jätät sinulle.')+'</small>',3400);}
+  toast('<img src="kuvat/tarkkaampuja/'+(APP.name==='Oppipoika'?'oppipoika':'harjoittelija')+'.webp" alt="" style="display:block;width:72px;height:72px;object-fit:cover;border-radius:12px;margin:0 auto 6px">'+APP.ic+' '+trS(APP.name==='Oppipoika'?'Simon oppipoika asettuu viereesi':'Simon harjoittelija asettuu viereesi')+'<br><small>'+trS('Hän ampuu hetken. Viimeisen maalin jätät sinulle.')+'</small>',3400);}
 function appEnd(msgText){if(!APP.on)return;APP.on=false;APP.M=null;$('appBadge').classList.add('hidden');if(msgText)toast(msgText,2600);}
 bindBtn('bPApp',()=>appBuy('app'));bindBtn('bPInt',()=>appBuy('int'));
 /* ---------- AUTON LAINAUS: oppipoika/harjoittelija pyytää välillä autoa lainaan, auto kuluu ja se pitää korjata ---------- */
