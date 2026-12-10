@@ -2585,7 +2585,7 @@ bindBtn('bSlots',openSlots);bindBtn('bPSlots',openSlots);bindBtn('bSlotsDone',()
 /* ======================= Omaisuus 2: enemmän tavaraa, hienompi maisema ja vapaapäivän välikuvat ======================= */
 function emoImg(e,bg){return 'data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 150"><rect width="200" height="150" rx="14" fill="'+bg+'"/><text x="100" y="106" font-size="86" text-anchor="middle">'+e+'</text></svg>');}
 var OWN2=[
-  {k:'bike',cat:'Kulkuneuvot',ic:'🚲',n:'Polkupyörä',c:500,d:'Kulkupeli rantaan'},
+  {k:'bike',cat:'Kulkuneuvot',ic:'🚲',n:'Polkupyörä',c:500,d:'Kulkupeli rantaan',img:'kuvat/tarkkaampuja/pyora-polkupyora.webp'},
   {k:'scooter',cat:'Kulkuneuvot',ic:'🛴',n:'Sähköpotkulauta',c:1200,d:'Huristelu rantatiellä'},
   {k:'ebike',cat:'Kulkuneuvot',ic:'🚲',n:'Sähköpyörä',c:2500,d:'Polkee melkein itsestään',img:emoImg('🚲⚡','#e4f1fb')},
   {k:'kayak',cat:'Kulkuneuvot',ic:'🛶',n:'Kajakki',c:1500,d:'Melomaan lahdelle',img:'kuvat/tarkkaampuja/vene-kajakki.webp'},
@@ -4823,7 +4823,7 @@ function pisBtn(){let b=$('btnPis');if(!b){b=document.createElement('div');b.id=
     b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();initAudio();pisToggle();});
     ['touchstart','touchmove','touchend'].forEach(ev=>b.addEventListener(ev,e=>e.preventDefault(),{passive:false}));document.body.appendChild(b);}
   const on=!!(M&&M.def&&M.def.id==='police'&&M.state==='play');b.classList.toggle('hidden',!on);
-  if(on){const t=(M.pistol?'🎯':'🔫')+'|'+(M.pistol?'Kivääri':'Pistooli');if(b.dataset.t!==t){b.dataset.t=t;b.innerHTML='<span style="font-size:22px">'+(M.pistol?'🎯':'🔫')+'</span>'+trS(M.pistol?'Kivääri':'Pistooli');}}}
+  if(on){const t=(M.pistol?'🎯':'🔫')+'|'+(M.pistol?'Kivääri':'Pistooli');if(b.dataset.t!==t){b.dataset.t=t;b.innerHTML=(M.pistol?'<span style="font-size:22px">🎯</span>':'<img src="kuvat/tarkkaampuja/ase-pistooli.webp" alt="" style="width:46px;height:auto;display:block;pointer-events:none">')+trS(M.pistol?'Kivääri':'Pistooli');}}}
 setInterval(()=>{try{pisBtn();}catch(e){}},400);
 addEventListener('keydown',e=>{if(e.code==='KeyV')pisToggle();});
 function updPolice(dt){
