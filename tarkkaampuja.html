@@ -2585,6 +2585,7 @@ var OWN2=[
   {k:'jetski',cat:'Kulkuneuvot',ic:'🌊',n:'Vesiskootteri',c:8000,d:'Vauhtia aalloilla'},
   {k:'mboat',cat:'Kulkuneuvot',ic:'🚤',n:'Moottorivene',c:10000,d:'Nopea vene omassa laiturissa'},
   {k:'car',cat:'Kulkuneuvot',ic:'🏎️',n:'Urheiluauto',c:20000,d:'Punainen avoauto ja CD-soitin'},
+  {k:'muscle',cat:'Kulkuneuvot',ic:'🚗',n:'Muskeliauto',c:22000,d:'Punainen 60-luvun muskeliauto mustilla raidoilla',img:'kuvat/tarkkaampuja/auto-muskeliauto.webp'},
   {k:'coupe',cat:'Kulkuneuvot',ic:'🚗',n:'Coupé',c:25000,d:'Punainen urheilucoupé takasiivellä',img:'kuvat/tarkkaampuja/auto-coupe.webp'},
   {k:'evsuv',cat:'Kulkuneuvot',ic:'🔋',n:'Sähkömaasturi',c:30000,d:'Sininen täyssähköinen kaupunkimaasturi',img:'kuvat/tarkkaampuja/auto-sahkomaasturi.webp'},
   {k:'yacht',cat:'Kulkuneuvot',ic:'⛵',n:'Purjejahti',c:40000,d:'Iso jahti – siinä voi asua'},
@@ -2595,6 +2596,7 @@ var OWN2=[
   {k:'superyacht',cat:'Kulkuneuvot',ic:'🛳️',n:'Superjahti',c:1500000,d:'Kolmikerroksinen luksusjahti'},
   {k:'supercar',cat:'Kulkuneuvot',ic:'🏎️',n:'Superauto',c:220000,d:'Tummanharmaa superauto punaisin yksityiskohdin',img:'kuvat/tarkkaampuja/auto-superauto.webp'},
   {k:'jet',cat:'Kulkuneuvot',ic:'✈️',n:'Yksityiskone',c:3000000,d:'Oma suihkukone'},
+  {k:'trackbeast',cat:'Kulkuneuvot',ic:'🏎️',n:'Ratapeto',c:260000,d:'Hiilikuituinen rata-auto oranssein yksityiskohdin',img:'kuvat/tarkkaampuja/auto-ratapeto.webp'},
   {k:'cabin',cat:'Kodit',ic:'🏠',n:'Rantamökki',c:5000,d:'Punainen mökki ja sauna'},
   {k:'villa',cat:'Kodit',ic:'🏡',n:'Merenrantahuvila',c:80000,d:'Valkoinen huvila ja uima-allas'},
   {k:'island',cat:'Kodit',ic:'🏝️',n:'Oma saari',c:250000,d:'Palmusaari ja oma lippu salkoon'},
@@ -2966,8 +2968,14 @@ const SPEC={bike:'Alumiinirunko · 21 vaihdetta · nahkasatula',scooter:'Kantama
   pool:'12 × 5 m · lämmitys · aurinkotuolit',yacht:'Purjejahti Aurora · 14 m · 3 hyttiä',classic:'Vuosimalli 1964 · kromipuskurit · valkosivurenkaat',villa:'5 makuuhuonetta · lasiseinät merelle',
   heli:'4 paikkaa · kantama 600 km · 250 km/h',island:'2 hehtaaria · hiekkaranta · oma laituri',lighthouse:'Korkeus 28 m · 1800-luvulta · merinäköala joka suuntaan',
   superyacht:'Pituus 60 m · 3 kantta · helikopterikenttä',jet:'8 matkustajaa · 900 km/h · nahkaistuimet',castle:'4 tornia · vallihauta · 40 huonetta'};
-Object.assign(SPEC,{coupe:'Takavetoinen · 6-vaihteinen manuaali · punaiset jarrusatulat',evsuv:'Täyssähkö · kantama 520 km · pikalataus',offroad:'4×4 · tasauspyörästölukot · maastorenkaat',sedan:'Pitkä akseliväli · nahkaistuimet · hiljainen V8',supercar:'Hiilikuitukori · 0–100 km/h 2,4 s · 340 km/h'});
+Object.assign(SPEC,{muscle:'V8 · takavetoinen · mustat kilparaidat',trackbeast:'Hiilikuitukori · iso takasiipi · 0–100 km/h 2,2 s',coupe:'Takavetoinen · 6-vaihteinen manuaali · punaiset jarrusatulat',evsuv:'Täyssähkö · kantama 520 km · pikalataus',offroad:'4×4 · tasauspyörästölukot · maastorenkaat',sedan:'Pitkä akseliväli · nahkaistuimet · hiljainen V8',supercar:'Hiilikuitukori · 0–100 km/h 2,4 s · 340 km/h'});
 Object.assign(TRD,{
+'Muskeliauto':['Muscle Car','Muskelbil','Muscle Car','Muscle car','Muscle car'],
+'Ratapeto':['Track Beast','Banmonstret','Rennbestie','Bête de circuit','Bestia de circuito'],
+'Punainen 60-luvun muskeliauto mustilla raidoilla':['Red 60s muscle car with black stripes','Röd 60-talsmuskelbil med svarta ränder','Rotes Muscle Car der 60er mit schwarzen Streifen','Muscle car rouge des années 60 aux bandes noires','Muscle car rojo de los 60 con franjas negras'],
+'Hiilikuituinen rata-auto oranssein yksityiskohdin':['Carbon-fibre track car with orange details','Kolfiberbanbil med orange detaljer','Karbon-Rennwagen mit orangefarbenen Akzenten','Voiture de circuit en carbone aux détails orange','Coche de circuito de carbono con detalles naranjas'],
+'V8 · takavetoinen · mustat kilparaidat':['V8 · rear-wheel drive · black racing stripes','V8 · bakhjulsdrift · svarta racingränder','V8 · Hinterradantrieb · schwarze Rennstreifen','V8 · propulsion · bandes de course noires','V8 · tracción trasera · franjas de carrera negras'],
+'Hiilikuitukori · iso takasiipi · 0–100 km/h 2,2 s':['Carbon-fibre body · big rear wing · 0–100 km/h 2.2 s','Kolfiberkaross · stor bakvinge · 0–100 km/h 2,2 s','Karbonkarosserie · großer Heckflügel · 0–100 km/h in 2,2 s','Carrosserie en carbone · grand aileron · 0–100 km/h en 2,2 s','Carrocería de carbono · gran alerón · 0–100 km/h en 2,2 s'],
 'Sähkömaasturi':['Electric SUV','Elektrisk SUV','Elektro-SUV','SUV électrique','SUV eléctrico'],
 'Maastoauto':['Off-road vehicle','Terrängbil','Geländewagen','Tout-terrain','Todoterreno'],
 'Edustussedan':['Executive Sedan','Representationssedan','Executive-Limousine','Berline de direction','Sedán ejecutivo'],
