@@ -1759,6 +1759,7 @@ function assist(h){const o=ray.ray.origin,d=ray.ray.direction,lim=h?h.distance+0
   for(const s of M.soldiers){if(!s.alive||!s.g.visible)continue;for(const [m,r0,up] of [[s.hm,0.17,0],[s.bm,0.3,0.35]]){const r=r0*(SAVE.sgod?3:1);if(!m)continue;m.getWorldPosition(vA);vA.y+=up*s.g.scale.y;
     const t=vB.copy(vA).sub(o).dot(d);if(t<=0||t>lim)continue;const perp=vB.copy(o).addScaledVector(d,t).distanceTo(vA);if(perp<r&&t<bt){bt=t;best={object:m,point:o.clone().addScaledVector(d,t),distance:t};}}}
   return best;}
+function simoImg(){const id=(M&&M.def&&M.def.id)||'';return 'kuvat/tarkkaampuja/'+(['snow','storm','forest'].includes(id)?'simo':id==='heli'?'simo-aavikko':'simo-kaupunki')+'.webp';}
 function mgPause(){if(!M||!(M.mg>0))return;M.mgAuto=(M.mgAuto===false);M.fireHeld=false;snd.zoomTick();updHud();}
 function activateMG(){if(!M||M.state!=='play'||M.paused||M.mg>0||(SAVE.mg<=0&&!SAVE.god))return;if(!SAVE.god)SAVE.mg--;saveSave();M.mg=20;M.mgAuto=true;M.reloadT=0;M.cycleT=0;M.grace=1.2;msg('Konekivääri 20 s',1400);snd.zoomTick();updHud();}
 function resolveShot(h,dir){
@@ -4570,7 +4571,7 @@ function giftSimo(){return !!(M&&M.def&&failsOf(M.def.id)>=4&&!(SAVE.done[M.def.
   const r=_em.apply(this,arguments);
   try{if(!win&&M&&M.def&&!M.giftT){M.giftT=1;const id=M.def.id;setTimeout(()=>{try{SAVE.giftShown=SAVE.giftShown||{};
     if(failsOf(id)>=4&&!(SAVE.done[id]>0)&&!SAVE.god&&!SAVE.giftShown[id]){SAVE.giftShown[id]=1;saveSave();
-      toast('<img src="kuvat/tarkkaampuja/simo.webp" alt="" style="display:block;width:72px;height:72px;object-fit:cover;border-radius:12px;margin:0 auto 6px">🎖️ Päämaja huomasi, että tämä tehtävä on poikkeuksellisen vaikea.<br><small>Simo lähetetään avuksesi – maksutta.</small>',6000);}}catch(e){}},4200);}}catch(e){}
+      toast('<img src="'+simoImg()+'" alt="" style="display:block;width:72px;height:72px;object-fit:cover;border-radius:12px;margin:0 auto 6px">🎖️ Päämaja huomasi, että tämä tehtävä on poikkeuksellisen vaikea.<br><small>Simo lähetetään avuksesi – maksutta.</small>',6000);}}catch(e){}},4200);}}catch(e){}
   return r;};}
 
 /* ======================= AMPUMAKOULUTUS: pelkkiä maalitauluja =======================
@@ -4862,7 +4863,7 @@ function botBuy(fromPause){
   if(gift)BOT.pay='gift';else if(SAVE.god)BOT.pay='god';else if(stock>0){SAVE.simo=stock-1;BOT.pay='stock';}else{SAVE.pts-=BOT.cost;BOT.pay='pts';}
   saveSave();refreshShopBtn();
   BOT.on=true;BOT.mi=M.i;BOT.cur=null;BOT.idle=0;
-  toast('<img src="kuvat/tarkkaampuja/simo.webp" alt="" style="display:block;width:72px;height:72px;object-fit:cover;border-radius:12px;margin:0 auto 6px">🤫 Simo ottaa kiväärin<br><small>Hän ei sano mitään. Hän vain hoitaa sen.</small>',3400);
+  toast('<img src="'+simoImg()+'" alt="" style="display:block;width:72px;height:72px;object-fit:cover;border-radius:12px;margin:0 auto 6px">🤫 Simo ottaa kiväärin<br><small>Hän ei sano mitään. Hän vain hoitaa sen.</small>',3400);
   if(fromPause){$('pause').classList.add('hidden');resumeGame();}else $('bRetry').click();}
 bindBtn('bBot',()=>botBuy(false));bindBtn('bPBot',()=>botBuy(true));
 setInterval(()=>{const fail=botVis('result')&&$('resTitle').classList.contains('fail');
