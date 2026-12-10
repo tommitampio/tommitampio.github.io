@@ -453,6 +453,8 @@ const MISSIONS=[
   {id:'chase',n:'14',part:4, icon:'🚙', name:'Takaa-ajo', tgt:'Väijyjät', desc:'Istut pakoauton lavalla. Kaada takaa-ajajat ja tien varren väijyjät.'},
   {id:'prison',n:'15',part:4, icon:'🔓', name:'Vankikarkurit', tgt:'Karkurit', desc:'Vankilan portti murtuu ja vankeja karkaa. Pysäytä heidät kumiluodeilla ennen kuin kolme pääsee pakoon.'},
   {id:'bomb',n:'16',part:4, icon:'💣', name:'Pomminpurku', tgt:'Pommit', desc:'Kolme pommia, aikaa tikittää. Lue ohje ja katkaise oikeat johdot oikeassa järjestyksessä ampumalla. Väärä johto tai aika loppuu: boom.'},
+  {id:'forest',n:'17',part:4, icon:'🌲', name:'Talvimetsä', tgt:'Metsänvartijat', desc:'Pitkät matkat ja sivutuuli. Lue lipuista tuulen suunta ja korjaa tähtäystä.'},
+  {id:'rail',n:'18',part:4, icon:'🚂', name:'Juna', tgt:'Junan vartijat', desc:'Kaada junan katoilla ja vaunuissa olevat vartijat. Juna kiertää uudestaan, joten kiirettä ei ole.'},
   {id:'train',n:'🎓',part:5, icon:'🎯', name:'Ampumakoulutus', tgt:'Taulut', desc:'Opettele ohjaus rauhassa: pelkkiä maalitauluja, ei kiirettä eikä vihollisia.'},
   {id:'police',n:'🚔',part:5, icon:'🎯', name:'Poliisin ampumarata', tgt:'Siluetit', desc:'Poliisin harjoitusrata: ammu peltisiluetteja. Keskiympyrä ja pää antavat eniten pisteitä – siviileihin ei saa osua.'},
 ];
@@ -573,7 +575,7 @@ const snd={
     if(id==='night'||id==='harbor2')loop(AU.noise,'lowpass',2600,0.4,0.018,0.2,300);
     if(id==='city'||id==='guard'||id==='parade'||id==='night'||id==='bank'||id==='summit'){loop(AU.brown,'lowpass',160,0.5,id==='night'?0.02:0.035,0,0);loop(AU.noise,'bandpass',450,0.5,0.008,0.06,180);}
     else if(id==='harbor'||id==='harbor2'){loop(AU.brown,'lowpass',380,0.7,0.05,0.12,220);loop(AU.noise,'bandpass',900,0.8,0.008,0.1,300);}
-    else if(id==='field'||id==='heli'){loop(AU.noise,'bandpass',380,0.6,0.012,0.08,160);}
+    else if(id==='field'||id==='heli'||id==='rail'){loop(AU.noise,'bandpass',380,0.6,0.012,0.08,160);}
     else{loop(AU.noise,'bandpass',620,2.8,0.022,0.05,260);loop(AU.brown,'lowpass',200,0.5,0.03,0,0);}
     AU.amb={G,nodes};},
   stopAmb(){if(!ac||!AU.amb)return;const t=ac.currentTime,a=AU.amb;a.G.gain.cancelScheduledValues(t);a.G.gain.setValueAtTime(a.G.gain.value,t);a.G.gain.linearRampToValueAtTime(0,t+0.5);for(const n of a.nodes)try{n.stop(t+0.6)}catch(e){}AU.amb=null;},
@@ -752,7 +754,7 @@ const TORSO=[[0,0.1],[0.17,0.1],[0.19,0.2],[0.205,0.34],[0.222,0.46],[0.228,0.53
 /* sotilas: lantio, polvinivelet, vartalo, pää ja ase omina osinaan, jotta ne voivat liikkua */
 function makeSoldier(x,z,o){
   const s={alive:true,mode:o.mode||'patrol',ph:Math.random()*6,ph0:Math.random()*6,wait:rnd(0,2),wi:0,fall:0,fallDir:1,crouch:0,t:0,up:false,v:0,lookT:0,lookTo:0,rec:0,pause:0,roll:rnd(-0.3,0.3),moving:0};
-  const id=M.def.id,cm=camoMat(CAMO[id]||CAMO.city),snow=id==='snow'||id==='storm';
+  const id=M.def.id,cm=camoMat(CAMO[id]||CAMO.city),snow=id==='snow'||id==='storm'||id==='forest';
   const vest=o.vest||(snow?0xc4ccd2:pick([0x3a4430,0x4a4a36,0x2e3428])),helm=o.helm||(snow?0xe8ecef:pick([0x46523a,0x4f5a3e,0x3d4632]));
   const skin=pick(SKIN),hair=pick(HAIR),boot=0x1d1a16,glove=pick([0x2a2622,0x3a342c,skin]),gunC=0x1b1b1b;
   const hg=o.cap?'cap':snow?pick(['helm','helm','helm','cap']):pick(['helm','helm','helm','cap','bare']);
@@ -1358,7 +1360,7 @@ function buildMission(i,preview){
   newM(i);if(preview)M.state='menu';
   const id=MISSIONS[i].id;
   const pt=MISSIONS[i].part||1;M.hard=pt>=2;M.p3=pt===3;M.mult=pt>=3?4:pt===2?2:1;M.p4=pt===4;
-  if(id==='chopper'||id==='chase'||id==='prison'||id==='bomb')buildCity(id);else if(id==='city')buildCity();else if(id==='field')buildField();else if(id==='guard')buildCity('guard');else if(id==='harbor')buildHarbor();else if(id==='night')buildCity('night');else if(id==='parade')buildCity('parade');else if(id==='heli')buildDesert();else if(id==='bank')buildCity('bank');else if(id==='storm'){buildSnow();stormExtras();}else if(id==='harbor2'){buildHarbor();harborNight();}else if(id==='summit')buildCity('summit');else if(id==='train')buildTrain();else if(id==='police')buildPolice();else buildSnow();
+  if(id==='chopper'||id==='chase'||id==='prison'||id==='bomb')buildCity(id);else if(id==='forest')buildForest();else if(id==='rail')buildRail();else if(id==='city')buildCity();else if(id==='field')buildField();else if(id==='guard')buildCity('guard');else if(id==='harbor')buildHarbor();else if(id==='night')buildCity('night');else if(id==='parade')buildCity('parade');else if(id==='heli')buildDesert();else if(id==='bank')buildCity('bank');else if(id==='storm'){buildSnow();stormExtras();}else if(id==='harbor2'){buildHarbor();harborNight();}else if(id==='summit')buildCity('summit');else if(id==='train')buildTrain();else if(id==='police')buildPolice();else buildSnow();
   if(id==='field')grass(5000,[0x6a8a3a,0x7a9a42,0x5a7a30,0x8a9a4a],0.55,(x,z)=>Math.hypot(x,z+85)>30);
   if(id==='heli')grass(1400,[0xb8a060,0xa89050,0xc8b070],0.45,(x,z)=>Math.hypot(x-8,z+92)>14&&Math.hypot(x,z+92)>25);
   facadeFlush();if(M.sea){const wm=waterMat(!!M.dark);if(wm)M.sea.material=wm;}if(id==='night'||id==='harbor2')rainStart(1400);if(id==='heli')M.dust=0.1;
@@ -1728,6 +1730,7 @@ function fire(force){
   if(force){h=force;dir=force.point.clone().sub(camera.position).normalize();}
   else{const spread=mg?(M.zl>1.5?0.006:0.035):(M.zl>1.5?0:0.03);
     ray.setFromCamera(new T.Vector2(rnd(-spread,spread),rnd(-spread,spread)),camera);ray.far=1200;
+    if(M.wind){ray.ray.direction.x+=M.wind*M.windK;ray.ray.direction.normalize();}
     let pen=(isHeavy()&&!mg)?2:0;const xs=ray.intersectObjects(M.hitList,false);let hi=-1;for(let i=0;i<xs.length;i++){const x=xs[i],u=x.object.userData||{};if((u.sol&&!u.sol.alive)||(u.civ&&!u.civ.alive))continue;if(pen>0&&!u.sol&&!u.civ&&!u.barrel&&!u.water&&!u.tgt&&thinObj(x.object)){pen--;penHit(x);continue;}h=x;hi=i;break;}
     h2=pierceTarget(xs,hi,h);
     if(M.zl>1.5&&!(h&&h.object.userData&&h.object.userData.sol))h=assist(h)||h;
@@ -1869,6 +1872,7 @@ function updHud(){
   if(M.def.id==='bomb'&&M.bomb)o='Pommi '+Math.min(3,M.bomb.r+1)+'/3 · Johtoja jäljellä '+(M.bomb.seq.length-M.bomb.k);
   if(M.def.id==='train'&&M.trn)o='Opastus: vaihe '+Math.min(5,M.trn.st+1)+'/5';
   if(M.def.id==='police'&&M.pol)o='Sarja '+Math.min(3,M.pol.st+1)+'/3';
+  if(M.windTxt)o+='\n'+M.windTxt;
   $('obj').textContent=o;
   $('scoreT').textContent=M.score+' p';
   const ab=$('ammoBox');
@@ -3757,6 +3761,9 @@ function thumb(id){if(!THUMB)THUMB={};if(THUMB[id])return THUMB[id];
   case 'train':sky('#4a8fd8','#d6e6f2','#9cc06a');g.fillStyle='#6fa24a';g.fillRect(0,H*0.62,W,H*0.4);for(const [x,y,r] of [[110,118,22],[250,108,30],[380,122,18]]){g.fillStyle='#6a4a2a';g.fillRect(x-2,y,4,H-y-10);for(let k=0;k<5;k++)disc(x,y,r*(1-k*0.2),['#f4f4f0','#161616','#2a6fd0','#d43a2a','#f4d03f'][k]);}break;
    case 'prison':sky('#7aa0c8','#e8d8b8');skyline(110,'#7a7468',30,80,0,6);g.fillStyle='#8a8478';g.fillRect(0,95,90,70);g.fillRect(W-90,95,90,70);g.fillStyle='#2a2a2e';g.fillRect(30,120,28,45);g.fillRect(W-58,120,28,45);g.fillStyle='#e8751a';for(let k=0;k<4;k++){g.fillRect(150+k*55,140-(k%2)*6,9,22);g.fillRect(151+k*55,132-(k%2)*6,7,8);}scope(240,100,30);break;
    case 'bomb':sky('#7aa0c8','#e8d8b8');skyline(110,'#7a7468',30,80,0,6);g.fillStyle='#3a4048';g.fillRect(190,100,100,60);g.fillStyle='#ff5030';g.fillRect(215,108,50,14);['#d8281c','#2a62d8','#e8c818','#2eae48'].forEach((c,k)=>{g.fillStyle=c;g.fillRect(208+k*20,126,6,28);});scope(240,120,34);break;
+   case 'forest':sky('#9db4c8','#e8eef2');ridge(120,34,'#9aa8b4',1.1,10);g.fillStyle='#e6edf2';g.fillRect(0,150,W,50);for(let i=0;i<14;i++)pine(20+i*24+(i%3)*5,152+(i%2)*8,28+(i%4)*6,i%2?'#3a4a44':'#2e3e3a',true);scope(W*0.62,126,26);snowf(80);break;
+   case 'rail':sky('#6a9ad0','#f0e6c8');ridge(125,26,'#7a9a68',1.1,10);g.fillStyle='#6a8a52';g.fillRect(0,140,W,60);g.fillStyle='#6e685e';g.fillRect(0,152,W,12);
+     ['#7a1e1a','#3a4a6a','#6a3a2a','#4a4a54','#6a5a3a'].forEach((c,k)=>{g.fillStyle=c;g.fillRect(30+k*72,122,66,28);g.fillStyle='#2a2a2e';g.fillRect(30+k*72,148,66,5);});scope(W*0.6,132,26);break;
    default:sky('#2a3a5a','#8aa0b8');}
   // elokuvamainen viimeistely: vinjetti ja hieno rakeisuus
   g.fillStyle=rg(g,W*0.62,H*0.5,H*0.3,W*0.75,[[0,'rgba(0,0,0,0)'],[1,'rgba(0,0,0,.55)']]);g.fillRect(0,0,W,H);
@@ -4226,6 +4233,128 @@ function p3Done(){return ['bank','storm','harbor2','summit'].filter(id=>(SAVE.do
 function p4Open(){return !!(SAVE.god||SAVE.p4||p3Done()>=4);}
 HINTS.chopper='Kopteri kiertää koko ajan, joten tähtää vähän ennen kuin painat. Ammu ensin katoilla olevat ampujat, sillä ne näkevät sinut parhaiten. Kun kaikki on kaadettu, vihollisen kopteri tulee vastaan: ammu sitä viisi kertaa, niin se putoaa.';
 HINTS.chase='Ammu ensin takaa-ajavien autojen ampujat, koska he tulevat lähemmäs. Tien varren väijyjät nousevat esiin vasta, kun auto lähestyy. Kääntele katsetta sivuille. Kun auto pysähtyy turvataloon, loput voi ampua rauhassa.';
+/* ======================= 17. Talvimetsä ja 18. Juna (osa 4, lisäys) =======================
+   Talvimetsä: pitkät matkat ja sivutuuli. Tuuli ajaa luotia sivulle (M.wind m/s, M.windK rad per m/s); liput ja HUD näyttävät sen.
+   Juna: liikkuva juna kulkee ohi kerta toisensa jälkeen, vartijat seisovat katoilla ja avovaunuissa. Kiirettä ei ole.
+   Poistaminen kokonaan: poista tämä lohko, MISSIONS-rivit id:'forest' ja id:'rail', buildMission-rivin buildForest/buildRail,
+   fire()-funktion M.wind-rivi, updHud()-funktion M.windTxt-rivi sekä esikatselukuvan case 'forest' ja case 'rail'. */
+CAMO.forest=CAMO.snow;CAMO.rail=CAMO.city;
+GRADE.forest={s:0.95,c:1.05,t:[0.96,0.99,1.06],l:[0.005,0.008,0.016]};GRADE.rail={s:1.1,c:1.06,t:[1.03,1.0,0.96],l:[0,0,0.005]};
+REV.forest=REV.snow;REV.rail=REV.field;
+HINTS.forest='Katso lippuja: ne osoittavat, mihin tuuli puhaltaa. Luoti ajautuu samaan suuntaan, joten tähtää vähän tuulta vasten. Kuvaruudun ylälaidassa lukee, kuinka paljon luoti ajautuu sadan metrin matkalla. Hahmo on noin puoli metriä leveä, joten 0,3 m on alle puolet vartalosta. Mitä kauempana vihollinen on, sitä suurempi korjaus tarvitaan. Etäisyys näkyy tähtäimessä.';
+HINTS.rail='Juna kulkee ohi uudestaan ja uudestaan, joten odota rauhassa sopivaa hetkeä. Katoilla seisovat vartijat näkyvät kokonaan. Avovaunuissa vartijan pää ja olkapäät näkyvät reunan yli, joten tähtää niihin. Kun yksi vaunu on tyhjä, siirry seuraavaan.';
+
+function forestFlag(x,z){
+  const y=H(x,z),pole=add(new T.CylinderGeometry(0.05,0.06,5.2,6),0x4a4036,x,y+2.6,z,{cast:false,hit:false});
+  const geo=new T.PlaneGeometry(1.7,0.95);geo.translate(0.85,0,0);
+  const fl=new T.Mesh(geo,new T.MeshLambertMaterial({color:0xe0482c,side:T.DoubleSide}));fl.position.set(x,y+4.8,z);scene.add(fl);
+  (M.flags||(M.flags=[])).push({m:fl,ph:rnd(0,6)});return fl;
+}
+
+function buildForest(){
+  H=(x,z)=>{let h=0.8*Math.sin(x*0.03)*Math.cos(z*0.035+1)+0.4*Math.sin(x*0.07+2)*Math.sin(z*0.06);
+    h+=Math.max(0,-z-215)*0.55*(1+0.4*Math.sin(x*0.02));h+=Math.max(0,Math.abs(x)-140)*0.45;
+    h+=7*Math.exp(-(x*x+(z-6)*(z-6))/900);return h;};
+  baseScene({fog:0xdde5ec,fogN:120,fogF:560,top:0x8ea3b8,bot:0xe4ebf0,sun:[-0.3,0.35,-0.8],sunCol:0xfdfcf4,hemiS:0xeef4fa,hemiG:0x8a96a2,hemiI:0.85,dirC:0xffffff,dirI:0.6,focusZ:-120});
+  clouds(12,0xf2f4f6,160);
+  terrain(H,(c,x,y,z)=>{const n=0.5+0.5*Math.sin(x*0.4)*Math.cos(z*0.33);c.setRGB(0.9+0.06*n,0.93+0.05*n,0.97);},1000,140,tile(noiseTex(256,[250,250,252],16),110,110));
+  const uni={uni:0xe3e7ea,pants:0xd5dade,vest:0xc0c8ce,helm:0xe8ecef,pack:0xaab2b8};
+  /* vartijat: lähemmäs 90-110 m, keskellä 120-140 m, kaukana 160-210 m */
+  const W=[[[-40,-92],[-26,-96]],[[34,-100],[48,-96]],[[-70,-124],[-54,-128]],[[10,-130],[26,-126]],[[72,-122],[84,-130]],
+    [[-30,-168],[-14,-172]],[[50,-176],[64,-170]],[[-86,-190],[-70,-196]],[[20,-204],[34,-210]]];
+  for(const w of W)makeSoldier(w[0][0],w[0][1],Object.assign({extra:{wps:w}},uni));
+  /* vartiotorni keskellä */
+  const tw=[0,-150];for(const dx of [-1.2,1.2])for(const dz of [-1.2,1.2])add(new T.CylinderGeometry(0.15,0.15,8,6),0x4a3a2a,tw[0]+dx,H(tw[0],tw[1])+4,tw[1]+dz);
+  add(new T.BoxGeometry(3.4,0.3,3.4),0x5a4632,tw[0],H(tw[0],tw[1])+8,tw[1]);add(new T.BoxGeometry(3.6,0.9,0.1),0x5a4632,tw[0],H(tw[0],tw[1])+8.6,tw[1]+1.7);
+  add(new T.ConeGeometry(2.8,1.4,4),0x3a2a1a,tw[0],H(tw[0],tw[1])+10.4,tw[1],{ry:Math.PI/4});add(new T.ConeGeometry(2.6,0.6,4),0xf4f7fa,tw[0],H(tw[0],tw[1])+10.9,tw[1],{ry:Math.PI/4,hit:false});
+  makeSoldier(tw[0],tw[1],Object.assign({extra:{wps:[tw],tower:true}},uni));M.soldiers[M.soldiers.length-1].g.position.y=H(tw[0],tw[1])+8.15;
+  /* metsästysmaja kentän reunassa */
+  add(new T.BoxGeometry(7,3.4,5),0x5a4632,58,H(58,-70)+1.7,-70);add(new T.BoxGeometry(8,0.7,6),0xf4f7fa,58,H(58,-70)+3.75,-70,{hit:false});
+  /* puut: käytävä vartijoiden luona pidetään lähes tyhjänä */
+  const spots=W.flat().concat([tw]);let placed=0;
+  for(let i=0;i<500&&placed<80;i++){const x=rnd(-190,190),z=-rnd(20,270);
+    if(Math.abs(x)<24&&z>-60)continue;
+    if(z<-60&&z>-220&&Math.abs(x)<46+(-z-60)*0.28&&Math.random()<0.9)continue;
+    if(spots.some(p=>Math.hypot(p[0]-x,p[1]-z)<10))continue;
+    /* ei puita näkölinjalle: pelaajan paikasta kunkin vartijan reittipisteeseen */
+    if(spots.some(p=>{const ax=0,az=4,bx=p[0],bz=p[1],dx=bx-ax,dz=bz-az,u=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz),0,1);return Math.hypot(x-(ax+dx*u),z-(az+dz*u))<5;}))continue;
+    pine(x,z,rnd(1,1.8),true);placed++;}
+  for(const [x,z] of [[-22,-40],[26,-95],[-38,-140],[40,-185]])forestFlag(x,z);
+  /* lumisade */
+  const n=800,pos=new Float32Array(n*3);for(let i=0;i<n;i++){pos[i*3]=rnd(-70,70);pos[i*3+1]=rnd(-10,50);pos[i*3+2]=rnd(-120,10);}
+  const pg=new T.BufferGeometry();pg.setAttribute('position',new T.BufferAttribute(pos,3));
+  M.snow=new T.Points(pg,new T.PointsMaterial({color:0xffffff,size:0.2,transparent:true,opacity:0.8,depthWrite:false}));scene.add(M.snow);
+  M.camPos=new T.Vector3(0,H(0,4)+1.6,4);M.yaw0=0;M.pitch0=-0.04;M.yawLim=1.2;
+  M.wind=rnd(2,4)*(Math.random()<0.5?-1:1);M.windTarget=M.wind;M.windK=0.0010;M.windT=rnd(8,14);M.windU=0;
+  M.goal='Kaada vartijat pitkän matkan päästä. Sivutuuli ajaa luotia: katso lippuja';
+  M.upd=updForest;
+}
+function windTxt(w){const a=Math.abs(w);return '🌬️ '+(w>=0?'→ ':'← ')+a.toFixed(1).replace('.',',')+' m/s · luoti ajautuu '+(a*0.1).toFixed(1).replace('.',',')+' m / 100 m';}
+function updForest(dt){
+  M.windT-=dt;
+  if(M.windT<=0){M.windT=rnd(10,18);let w=M.windTarget+rnd(-1.5,1.5);if(Math.random()<0.2)w=-w;w=clamp(w,-5,5);if(Math.abs(w)<1)w=(w<0?-1:1);M.windTarget=w;}
+  M.wind+=(M.windTarget-M.wind)*Math.min(1,dt*0.35);
+  const sg=M.wind>=0?1:-1,a=Math.abs(M.wind);
+  for(const f of M.flags||[]){f.m.scale.x=sg;f.m.rotation.z=-(1-clamp(a/5,0,1))*0.9+Math.sin(time*(2+a)+f.ph)*0.08*(0.4+a/5);f.m.rotation.y=Math.sin(time*1.3+f.ph)*0.12;}
+  M.windU-=dt;if(M.windU<=0){M.windU=0.3;const t=windTxt(M.wind);if(t!==M.windTxt){M.windTxt=t;updHud();}}
+}
+
+function buildRail(){
+  H=(x,z)=>{let h=1.7*Math.sin(x*0.02)*Math.cos(z*0.03+0.5)+0.8*Math.sin(x*0.06+1)*Math.sin(z*0.05);
+    h+=Math.max(0,-z-150)*0.4+Math.max(0,Math.abs(x)-170)*0.3;
+    const k=Math.exp(-(z+70)*(z+70)/300),k2=Math.exp(-(x*x+(z-4)*(z-4))/500);return h*(1-k)*(1-0.8*k2);};
+  baseScene({fog:0xbcd3e3,fogN:110,fogF:560,top:0x2f74c4,bot:0xcfe2ef,sun:[0.5,0.6,-0.5],sunCol:0xfff6d8,hemiS:0xd9ecff,hemiG:0x5a6a3a,hemiI:0.75,dirC:0xfff4dc,dirI:0.95,focusZ:-70});
+  clouds(14,0xffffff,220);
+  terrain(H,(c,x,y,z)=>{const n=0.5+0.5*Math.sin(x*0.3)*Math.cos(z*0.27);c.setRGB(0.26+0.08*n,0.42+0.1*n,0.17);},1000,140,tile(noiseTex(256,[232,232,232],46),110,110));
+  /* rata: sora-penger, ratapölkyt, kiskot ja sähköpylväät */
+  const TZ=-70;
+  add(new T.BoxGeometry(1000,0.5,6.5),0x7a746a,0,0.25,TZ,{cast:false,hit:false});
+  const slp=tile(canvasTex(64,16,(c,w,h)=>{c.fillStyle='#6e685e';c.fillRect(0,0,w,h);c.fillStyle='#3a2a1c';c.fillRect(4,0,22,h);}),1000/1.2,1);
+  add(new T.BoxGeometry(1000,0.06,3.2),0,0,0.53,TZ,{mat:new T.MeshLambertMaterial({map:slp}),cast:false,hit:false});
+  for(const dz of [-0.72,0.72])add(new T.BoxGeometry(1000,0.14,0.1),0x8a8e92,0,0.65,TZ+dz,{cast:false,hit:false});
+  for(let x=-300;x<=300;x+=40){add(new T.CylinderGeometry(0.1,0.13,7,6),0x4a3a2a,x,3.5,TZ+6.5,{cast:false,hit:false});add(new T.BoxGeometry(0.2,0.2,2.2),0x4a3a2a,x,6.6,TZ+6.5,{cast:false,hit:false});}
+  /* puita radan takana ja reunoilla */
+  let placed=0;for(let i=0;i<300&&placed<45;i++){const x=rnd(-230,230),z=-rnd(88,230);if(Math.abs(x)<4&&z>-95)continue;pine(x,z,rnd(1.2,2.2),false);placed++;}
+  for(const [x,z] of [[-60,-30],[70,-26],[-110,-20],[120,-34]])pine(x,z,rnd(1.2,2),false);
+  /* juna: veturi + 6 vaunua, kulkee oikealle. Ryhmän origo on veturin keskellä. */
+  const TG=new T.Group();scene.add(TG);const R={g:TG,x:-30,v:7};M.rail=R;TG.position.x=R.x;
+  const y0=0.9,own={parent:TG};
+  const wheels=(cx,n)=>{for(const dx of n)for(const dz of [-1.0,1.0])add(new T.CylinderGeometry(0.45,0.45,0.16,10),0x1a1a1c,cx+dx,0.95,TZ+dz,{parent:TG,rx:Math.PI/2,cast:false,hit:false});
+    add(new T.BoxGeometry(11.4,0.4,2.2),0x26272a,cx,y0+0.1,TZ,{parent:TG,cast:false,hit:false});};
+  /* veturi */
+  add(new T.BoxGeometry(11,3.2,3.0),0x7a1e1a,0,y0+1.7,TZ,own);add(new T.BoxGeometry(4,1.8,3.0),0x5a1410,-3.5,y0+4.1,TZ,own);add(new T.BoxGeometry(4.4,0.2,3.3),0x2a2a2a,-3.5,y0+5.1,TZ,own);
+  add(new T.CylinderGeometry(0.5,0.65,1.7,10),0x222224,3.4,y0+4.0,TZ,{parent:TG});add(new T.CylinderGeometry(0.2,0.2,0.4,8),0xf6e6a0,5.55,y0+1.9,TZ,{parent:TG,rz:Math.PI/2,cast:false,hit:false});
+  wheels(0,[-3.5,-1.2,1.2,3.5]);
+  const riders=[];
+  const cols=[0x3a4a6a,0x6a3a2a,0x3a5a3a,0x6a5a3a,0x4a4a54,0x7a4a2a];
+  const types=['box','gon','flat','gon','box','gon'];
+  types.forEach((ty,k)=>{const cx=-(9.4+k*12.8),L=11.6;
+    if(ty==='box'){add(new T.BoxGeometry(L,2.8,2.8),cols[k],cx,y0+1.5,TZ,own);add(new T.BoxGeometry(L+0.4,0.25,3.1),0x3a3a3a,cx,y0+3.0,TZ,own);
+      riders.push({cx,dx:-2.4,y:y0+3.13,dz:0},{cx,dx:2.4,y:y0+3.13,dz:0.2});}
+    else if(ty==='gon'){add(new T.BoxGeometry(L,0.3,2.8),0x3a3a3a,cx,y0+0.15,TZ,own);
+      for(const dz of [-1.3,1.3])add(new T.BoxGeometry(L,0.9,0.2),cols[k],cx,y0+0.75,TZ+dz,own);
+      for(const dx of [-L/2+0.1,L/2-0.1])add(new T.BoxGeometry(0.2,0.9,2.8),cols[k],cx+dx,y0+0.75,TZ,own);
+      riders.push({cx,dx:-1.8,y:y0+0.3,dz:0},{cx,dx:2.2,y:y0+0.3,dz:0});}
+    else{add(new T.BoxGeometry(L,0.3,2.8),0x4a4a4e,cx,y0+0.15,TZ,own);
+      for(const [dx,dz] of [[-2.4,-0.7],[-2.4,0.7],[-3.8,0],[1.2,0.7]])add(new T.BoxGeometry(1.4,1.0,1.4),pick([0x8a6a3a,0x6a5a3a,0x7a5a2e]),cx+dx,y0+0.8,TZ+dz,own);
+      riders.push({cx,dx:0.4,y:y0+0.3,dz:-0.5});}
+    wheels(cx,[-3.8,-2.3,2.3,3.8]);
+    if(k<5)add(new T.BoxGeometry(1.2,0.2,0.2),0x222224,cx-L/2-0.6,y0+0.35,TZ,{parent:TG,cast:false,hit:false});});
+  add(new T.BoxGeometry(1.2,0.2,0.2),0x222224,-5.9,y0+0.35,TZ,{parent:TG,cast:false,hit:false});
+  const crew={vest:0x2c2a26,helm:0x35352c,pack:0x222222};
+  const custom=(s,dt)=>{const r=s.rider,cp=camera.position,g=s.g;
+    g.position.set(TG.position.x+r.cx+r.dx,r.y,TZ+r.dz);s.v=0;s.moving=0;
+    const al=!!M.alert;
+    turnTo(s,al?Math.atan2(cp.x-g.position.x,cp.z-g.position.z):Math.PI/2,al?5:1.5,dt);
+    if(al&&M.state==='play'){s.shT=(s.shT==null?rnd(1.5,4):s.shT)-dt;if(s.shT<=0){s.shT=rnd(4,8);enemyShoot(s);}}
+    animSoldier(s,dt,al);return true;};
+  for(const r of riders){const s=makeSoldier(0,TZ,Object.assign({extra:{wps:[[0,TZ]],tower:true,rider:r,custom}},crew));s.g.position.set(R.x+r.cx+r.dx,r.y,TZ+r.dz);}
+  M.camPos=new T.Vector3(0,H(0,4)+1.6,4);M.yaw0=0;M.pitch0=-0.02;M.yawLim=1.35;
+  M.goal='Kaada junan vartijat. Juna kiertää uudestaan, joten kiirettä ei ole';
+  M.upd=updRail;
+}
+function updRail(dt){const R=M.rail;R.x+=R.v*dt;if(R.x>240)R.x=-170;R.g.position.x=R.x;}
+
 function rideFrame(parts,col){const G=new T.Group(),m=mat(col||0x2c2e24);
   for(const [w,h,d,x,y,z,rz] of parts){const me=new T.Mesh(new T.BoxGeometry(w,h,d),m);me.position.set(x,y,z);if(rz)me.rotation.z=rz;G.add(me);}
   scene.add(G);return G;}
@@ -4698,7 +4827,7 @@ function botPick(){
   return null;}
 function botValid(t){return t&&(t.k==='wire'?(!!M.bomb&&!M.bomb.boom&&M.bomb.gap<=0&&!t.w.userData.cut&&t.w.userData.wire.ci===M.bomb.seq[M.bomb.k]):t.k==='veh'?(!t.v.dead&&!t.v.disabled&&t.v.st==='fly'):t.k==='wait'?(t.s.alive&&t.s.aph==null):t.k==='sol'?t.s.alive:(!t.b.done&&t.b.pending==null));}
 /* Simo pelaa kuin täydellinen pelaaja: kiikari päälle ja pois, odottaa laseria, ampuu aina päähän */
-function botAim(p,dt,fast){const cp=camera.position,dx=p.x-cp.x,dy=p.y-cp.y,dz=p.z-cp.z;
+function botAim(p,dt,fast){const cp=camera.position,dz=p.z-cp.z,dx=p.x-cp.x-(M.wind?M.wind*M.windK*Math.hypot(p.x-cp.x,dz):0),dy=p.y-cp.y;
   const ty=Math.atan2(-dx,-dz),tp=Math.atan2(dy,Math.hypot(dx,dz)),k=1-Math.exp(-dt*(fast?12:3.5));
   yaw+=botWrap(ty-yaw)*k;pitch+=(tp-pitch)*k;
   if(M.yawLim)yaw=clamp(yaw,M.yaw0-M.yawLim,M.yaw0+M.yawLim);
