@@ -479,7 +479,7 @@ const SAVE={pts:0,up:{},goldOn:false,semi:0,wpn:'bolt',mg:0,heavy:0,sup:0,supOn:
 if(!SAVE.wear)SAVE.wear={};SAVE.resp=Math.max(0,Math.min(100,+SAVE.resp||0));
 function saveSave(){if(window.XFER)return;try{localStorage.setItem('ta_save',JSON.stringify(SAVE));}catch(e){}}
 const RELT=[1.8,1.5,1.2,0.9],CYCT=[0.75,0.65,0.55,0.45],STAB=[1,0.7,0.45,0.25],ARM=[1,0.8,0.65,0.5];
-const lvl=k=>SAVE.up[k]||0,isSemi=()=>!!SAVE.semi&&SAVE.wpn==='semi',maxZ=()=>8+2*lvl('zoom'),magSize=()=>(isSemi()?10:5)+lvl('mag'),relT=()=>RELT[lvl('rel')]*(isSemi()?1.15:isHeavy()?1.2:1),cycT=()=>isSemi()?0.22:CYCT[lvl('rel')]*(isHeavy()?1.25:1),stabK=()=>STAB[lvl('stab')]*(isSemi()?1.15:1)*(M&&M.mg>0?1.3:1),armK=()=>ARM[lvl('armor')];
+const lvl=k=>SAVE.up[k]||0,isSemi=()=>!!SAVE.semi&&SAVE.wpn==='semi'&&!(M&&M.pistol),maxZ=()=>(M&&M.pistol)?3:8+2*lvl('zoom'),magSize=()=>(M&&M.pistol)?12:(isSemi()?10:5)+lvl('mag'),relT=()=>(M&&M.pistol)?1.4:RELT[lvl('rel')]*(isSemi()?1.15:isHeavy()?1.2:1),cycT=()=>(M&&M.pistol)?0.2:isSemi()?0.22:CYCT[lvl('rel')]*(isHeavy()?1.25:1),stabK=()=>STAB[lvl('stab')]*(isSemi()?1.15:1)*(M&&M.mg>0?1.3:1),armK=()=>ARM[lvl('armor')];
 function saveSet(){if(window.XFER)return;try{localStorage.setItem('ta_set',JSON.stringify(SET));}catch(e){}}
 function initAudio(){try{if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();aInit();}if(ac.state==='suspended')ac.resume();}catch(e){}}
 function aInit(){
@@ -1356,7 +1356,7 @@ function baseScene(o){
 }
 function newM(i){
   M={i,def:MISSIONS[i],soldiers:[],barrels:[],vehicles:[],covers:[],fx:[],timers:[],hitList:[],health:100,mag:magSize(),cycleT:0,reloadT:0,zoom:0,zt:1,zl:1,paused:false,bc:null,distT:0,distTxt:'',drops:[],pools:[],decals:[],civs:[],civHits:0,rockets:[],boss:null,bossName:'',upd:null,esc:null,heli:null,boat:null,sniper:null,laser:null,water:null,therm:false,thApplied:false,nvOn:false,rktArmed:false,alertT:0,mult:1,hard:false,guard:null,boomed:false,mg:0,mgCd:0,fireHeld:false,slow:0,grace:0,lastBc:-99,
-     shots:0,hitsN:0,heads:0,kills:0,score:0,time:0,state:'play',alert:false,shake:0,kick:0,flash:0,dmgFlash:0,convoy:null,tank:null,endT:-1,camPos:null,snow:null};
+     shots:0,hitsN:0,heads:0,kills:0,score:0,time:0,state:'play',alert:false,shake:0,kick:0,flash:0,dmgFlash:0,convoy:null,tank:null,endT:-1,camPos:null,snow:null};M.mag=magSize();
 }
 function buildMission(i,preview){
   newM(i);if(preview)M.state='menu';
@@ -1730,7 +1730,7 @@ function fire(force){
   M.shots++;if(mg){snd.mg();M.kick=0.45;M.shake=Math.max(M.shake,0.1);}else shotSfx();M.flash=(isSup()&&!mg)?0.35:1;
   let h=null,h2=null,dir;
   if(force){h=force;dir=force.point.clone().sub(camera.position).normalize();}
-  else{const spread=mg?(M.zl>1.5?0.006:0.035):(M.zl>1.5?0:0.03);
+  else{const spread=mg?(M.zl>1.5?0.006:0.035):M.pistol?(M.zl>1.5?0.004:0.03):(M.zl>1.5?0:0.03);
     ray.setFromCamera(new T.Vector2(rnd(-spread,spread),rnd(-spread,spread)),camera);ray.far=1200;
     if(M.wind){ray.ray.direction.x+=M.wind*M.windK;ray.ray.direction.normalize();}
     let pen=(isHeavy()&&!mg)?2:0;const xs=ray.intersectObjects(M.hitList,false);let hi=-1;for(let i=0;i<xs.length;i++){const x=xs[i],u=x.object.userData||{};if((u.sol&&!u.sol.alive)||(u.civ&&!u.civ.alive))continue;if(pen>0&&!u.sol&&!u.civ&&!u.barrel&&!u.water&&!u.tgt&&thinObj(x.object)){pen--;penHit(x);continue;}h=x;hi=i;break;}
@@ -1741,7 +1741,7 @@ function fire(force){
   if(h2){if(M.bc&&M.bc.s===h.object.userData.sol)M.bc.second={h:h2,dir:dir.clone()};else pierceKill(h2,dir);}
   if((M.bc&&!M.bc.mini)||M.state==='over'||mg){updHud();return;}
   if(M.mag<=0){M.reloadT=relT();M.cycleT=0;setTimeout(()=>{if(M&&M.reloadT>0)snd.mag(relT()/1.8);},300*relT()/1.8);}
-  else if(isSemi()){M.cycleT=cycT();snd.semi();setTimeout(ejectCase,60);}
+  else if(isSemi()||M.pistol){M.cycleT=cycT();snd.semi();setTimeout(ejectCase,60);}
   else{M.cycleT=cycT();snd.bolt(cycT()/0.75);setTimeout(ejectCase,330*cycT()/0.75);}
   updHud();
 }
@@ -1862,6 +1862,7 @@ function aliveCount(){return M.soldiers.filter(s=>s.alive).length;}
 let popTO=0;
 function pop(t,col){const p=$('pop');p.textContent=t;p.style.color=col||'#ffd84a';p.classList.remove('go');void p.offsetWidth;p.classList.add('go');clearTimeout(popTO);popTO=setTimeout(()=>p.classList.remove('go'),950);}
 function updHud(){
+  try{pisBtn();}catch(e){}
   if(!M)return;
   $('hpTxt').textContent=SAVE.god?'∞':Math.ceil(M.health);$('hpBar').style.width=M.health+'%';
   $('hpBar').style.background=M.health>50?'linear-gradient(90deg,#3ec46d,#9be15d)':M.health>25?'linear-gradient(90deg,#e0a020,#f0d040)':'linear-gradient(90deg,#c02020,#ff5040)';
@@ -2322,7 +2323,7 @@ function toast(h,ms){const t=$('toast');t.innerHTML=h;
   /* vaakatilassa tulospaneelin ollessa auki ilmoitus siirtyy paneelin vasemmalle puolelle, ettei se peitä otsikkoa */
   try{const rp=$('result').querySelector('.rp'),w=(!$('result').classList.contains('hidden')&&innerWidth>innerHeight&&rp)?rp.offsetWidth:0;t.style.left=w?((innerWidth-w)/2)+'px':'';t.style.maxWidth=w?(innerWidth-w-24)+'px':'';}catch(e){}
   t.style.opacity=1;clearTimeout(toastTO);toastTO=setTimeout(()=>t.style.opacity=0,ms||1800);}
-function isHeavy(){return !!SAVE.heavy&&SAVE.wpn==='heavy';}
+function isHeavy(){return !!SAVE.heavy&&SAVE.wpn==='heavy'&&!(M&&M.pistol);}
 function isSup(){return !!SAVE.sup&&SAVE.supOn!==false;}
 const P1=['city','field','snow','guard'];
 function p1Done(){return P1.filter(id=>(SAVE.done[id]||0)>0).length;}
@@ -2392,7 +2393,7 @@ function rifleExtras(){if(!rifle||!T)return;
   const hv=isHeavy(),sp=isSup();
   RX.mag.visible=isSemi();RX.brake.visible=hv&&!sp;RX.barrel.visible=hv;RX.bip.visible=hv;RX.sup.visible=sp;
   flashSpr.position.z=sp?-1.34:hv?-1.15:-1.1;const fs=sp?0.12:hv?0.5:0.35;flashSpr.scale.set(fs,fs,fs);}
-function shotSfx(){if(isHeavy()){snd.heavy();M.kick=1.5;M.shake=Math.max(M.shake,0.22);}else if(isSup()){snd.sup();M.kick=0.8;}else{snd.shot();M.kick=1;}}
+function shotSfx(){if(M&&M.pistol){snd.shot();M.kick=0.45;M.shake=Math.max(M.shake,0.03);return;}if(isHeavy()){snd.heavy();M.kick=1.5;M.shake=Math.max(M.shake,0.22);}else if(isSup()){snd.sup();M.kick=0.8;}else{snd.shot();M.kick=1;}}
 
 /* ---------- raskas kivääri: luoti läpäisee ohuet esteet ---------- */
 function thinObj(o){const g=o.geometry;if(o.userData&&o.userData.veh)return true;if(!g||!g.attributes||!g.attributes.position)return false;
@@ -4300,6 +4301,7 @@ function showCredits(){toast('🏆 '+'Ensimmäiset testaajat'+'<br><small>'+(CRE
   $('bCred').addEventListener('pointerdown',()=>{const n=Date.now();tbTaps=tbTaps.filter(x=>n-x<1200);tbTaps.push(n);if(tbTaps.length>=7){tbTaps=[];setTimeout(testerBonus,60);}});
   const lg=document.querySelector('#menu .logo');if(lg){const f=document.createElement('button');f.id='bFlag';f.className='alt';f.style.cssText='position:absolute;right:-64px;top:4px;margin:0;padding:6px 9px;font-size:22px;border-radius:12px';lg.appendChild(f);bindBtn('bFlag',langPick);}
 Object.assign(TRD,{"Sähköpyörä": ["E-bike", "Elcykel", "E-Bike", "Vélo électrique", "Bicicleta eléctrica"], "Polkee melkein itsestään": ["Pedals almost by itself", "Trampar nästan av sig själv", "Tritt fast von allein", "Pédale presque tout seul", "Pedalea casi solo"], "Asuntovaunu": ["Caravan", "Husvagn", "Wohnwagen", "Caravane", "Caravana"], "Koti perässä – kunhan on auto vetämässä": ["Home on tow – as long as you have a car to pull it", "Hem på släp – om du har en bil att dra den med", "Zuhause im Schlepptau – sofern ein Auto zieht", "Maison en remorque – si une voiture la tire", "Casa a remolque, si hay coche que tire"], "Sukellusvene": ["Submarine", "Ubåt", "U-Boot", "Sous-marin", "Submarino"], "Oma sukellusvene – kukaan ei tiedä missä olet": ["Your own submarine – nobody knows where you are", "Din egen ubåt – ingen vet var du är", "Dein eigenes U-Boot – niemand weiß, wo du bist", "Ton propre sous-marin – personne ne sait où tu es", "Tu propio submarino: nadie sabe dónde estás"], "Avaruusraketti": ["Space rocket", "Rymdraket", "Weltraumrakete", "Fusée spatiale", "Cohete espacial"], "Kuu-matka – yksisuuntainen lippu ei tarvita": ["A trip to the Moon – no one-way ticket needed", "Resa till månen – ingen enkelbiljett behövs", "Reise zum Mond – kein Hinflug-Ticket nötig", "Voyage vers la Lune – pas d'aller simple", "Viaje a la Luna: sin billete solo de ida"], "Kerrostalo": ["Apartment building", "Flervåningshus", "Mehrfamilienhaus", "Immeuble", "Edificio de apartamentos"], "Koko talo, jokainen asunto sinun": ["The whole building, every flat yours", "Hela huset, varje lägenhet din", "Das ganze Haus, jede Wohnung gehört dir", "Tout l'immeuble, chaque appartement est à toi", "Todo el edificio, cada piso es tuyo"], "Oma pieni valtio": ["Your own small nation", "Din egen lilla nation", "Dein eigener kleiner Staat", "Ton propre petit État", "Tu propio pequeño país"], "Oma lippu, oma kansallislaulu, oma Simo-patsas": ["Own flag, own anthem, own Simo statue", "Egen flagga, egen nationalsång, egen Simo-staty", "Eigene Flagge, eigene Hymne, eigene Simo-Statue", "Son drapeau, son hymne, sa statue de Simo", "Bandera propia, himno propio, estatua de Simo propia"], "🤫 Simo kävi neljä jakoa ja lähtee. Voit palkata hänet uudelleen.": ["🤫 Simo played four hands and is leaving. You can hire him again.", "🤫 Simo spelade fyra given och går. Du kan anlita honom igen.", "🤫 Simo hat vier Runden gespielt und geht. Du kannst ihn wieder anheuern.", "🤫 Simo a joué quatre mains et s'en va. Tu peux le réengager.", "🤫 Simo jugó cuatro manos y se va. Puedes volver a contratarlo."], "🤫 Simo istuu pöytään: 4 jakoa": ["🤫 Simo sits at the table: 4 hands", "🤫 Simo sätter sig vid bordet: 4 givar", "🤫 Simo setzt sich an den Tisch: 4 Runden", "🤫 Simo s'assoit à la table : 4 mains", "🤫 Simo se sienta a la mesa: 4 manos"]});
+Object.assign(TRD,{"Pistooli": ["Pistol", "Pistol", "Pistole", "Pistolet", "Pistola"], "Kivääri": ["Rifle", "Gevär", "Gewehr", "Fusil", "Rifle"], "Pistooli: 12 panosta, nopea, kantama lyhyt": ["Pistol: 12 rounds, fast, short range", "Pistol: 12 skott, snabb, kort räckvidd", "Pistole: 12 Schuss, schnell, kurze Reichweite", "Pistolet : 12 cartouches, rapide, courte portée", "Pistola: 12 balas, rápida, corto alcance"]});
 Object.assign(TRD,{'Traileri':['Trailer','Trailer','Trailer','Bande-annonce','Tráiler'],'Sulje':['Close','Stäng','Schließen','Fermer','Cerrar']});
   langUI();trStart();})();
 
@@ -4814,6 +4816,16 @@ function buildPolice(){
   M.goal='Ammu peltisiluetit';M.trnT=[];M.pol={st:0,done:false,ct:0,cs:'',tg:[],cur:null,gap:1};M.upd=updPolice;
   polSpawn(0);
 }
+/* ---------- poliisin ampumarata: pistooli (vain tässä tehtävässä) ---------- */
+function pisToggle(){if(!M||M.state!=='play'||!M.def||M.def.id!=='police')return;M.pistol=!M.pistol;M.reloadT=0;M.cycleT=0;M.mag=magSize();setZt(M.zt);snd.zoomTick();msg(M.pistol?trS('Pistooli: 12 panosta, nopea, kantama lyhyt'):trS('Kivääri'),1500);updHud();pisBtn();}
+function pisBtn(){let b=$('btnPis');if(!b){b=document.createElement('div');b.id='btnPis';b.className='btn hidden cf';
+    b.style.cssText='right:118px;bottom:176px;width:64px;height:64px;box-sizing:border-box;background:linear-gradient(#585c61,#2a2c30);border:2px solid rgba(255,255,255,.4);font-size:11px;color:#fff;flex-direction:column;box-shadow:0 3px 10px rgba(0,0,0,.6)';
+    b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();initAudio();pisToggle();});
+    ['touchstart','touchmove','touchend'].forEach(ev=>b.addEventListener(ev,e=>e.preventDefault(),{passive:false}));document.body.appendChild(b);}
+  const on=!!(M&&M.def&&M.def.id==='police'&&M.state==='play');b.classList.toggle('hidden',!on);
+  if(on){const t=(M.pistol?'🎯':'🔫')+'|'+(M.pistol?'Kivääri':'Pistooli');if(b.dataset.t!==t){b.dataset.t=t;b.innerHTML='<span style="font-size:22px">'+(M.pistol?'🎯':'🔫')+'</span>'+trS(M.pistol?'Kivääri':'Pistooli');}}}
+setInterval(()=>{try{pisBtn();}catch(e){}},400);
+addEventListener('keydown',e=>{if(e.code==='KeyV')pisToggle();});
 function updPolice(dt){
   const P=M.pol;if(!P||M.state!=='play')return;
   for(const t of M.trnT){
