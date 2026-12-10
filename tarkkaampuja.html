@@ -164,7 +164,7 @@ body.bc #hud,body.bc .btn,body.bc #zoomBar,body.bc #btnReload,body.bc #hint,body
 #shopPts{color:#ffd84a}
 .shopw{font-size:19px;font-weight:700;margin:-2px 0 10px}
 .up{display:flex;align-items:center;gap:10px;box-sizing:border-box;text-align:left;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:7px 10px;margin:0}
-.up .ic{font-size:28px;width:36px;text-align:center}.up .ic.ph{width:108px}.up .cimg{display:block;width:108px;height:58px;object-fit:contain;border-radius:6px;background:#f4f2ee}
+.up .ic{font-size:28px;width:36px;text-align:center}.up .ic.ph{width:108px}.up .ic.pt{width:58px}.up .pimg{display:block;width:58px;height:58px;object-fit:cover;border-radius:10px;border:1px solid #3a4452}.up .cimg{display:block;width:108px;height:58px;object-fit:contain;border-radius:6px;background:#f4f2ee}
 #srImg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:none;box-sizing:border-box;padding:14px;pointer-events:none}
 .up .tx{flex:1;min-width:0}
 .up b{display:block;font-size:17px}
@@ -2289,7 +2289,7 @@ const UPG=[
   {k:'armor',ic:'🦺',n:'Luotiliivi',max:3,cost:[800,1700,3000],d:l=>'Osumista vahinkoa '+Math.round(ARM[l]*100)+' %'+(l<3?' → '+Math.round(ARM[l+1]*100)+' %':'')},
   {k:'semi',ic:'🔫',n:'Puoliautomaattinen kivääri',type:'wpn',cost:[4500],d:()=>'Isompi lipas (10+), ei lukon vetoa laukausten välissä'},
   {k:'mg',ic:'💥',n:'Konekivääri 20 s',type:'cons',cost:[1200],d:()=>'Sarjatulta 20 sekuntia, käyttöön KK-napista · varastossa '+SAVE.mg+'/5'},
-  {k:'simo',ic:'🤫',n:'Simo – hiljainen legenda',type:'cons',cost:[6000],d:()=>'Pelaa yhden tehtävän puolestasi virheettä ja ampuu aina päähän. Odottaa laserin kuin pelaaja. Ei puhu. Käyttö: tulosruudun tai tauon Simo-napista · varastossa '+(SAVE.simo||0)+'/4'},
+  {k:'simo',ic:'🤫',img:'kuvat/tarkkaampuja/simo.webp',n:'Simo – hiljainen legenda',type:'cons',cost:[6000],d:()=>'Pelaa yhden tehtävän puolestasi virheettä ja ampuu aina päähän. Odottaa laserin kuin pelaaja. Ei puhu. Käyttö: tulosruudun tai tauon Simo-napista · varastossa '+(SAVE.simo||0)+'/4'},
   {k:'gold',ic:'✨',n:'Kultainen kivääri',max:1,cost:[5000],d:l=>l?'Kiväärin metalliosat kullattu':'Kultaa kiväärin metalliosat'}];
 function refreshShopBtn_old(){}
 function renderShop_old(){$('shopPts').textContent=SAVE.pts;
@@ -2357,7 +2357,7 @@ function shopCard(u,i,sec,open){const l=lvl(u.k);let lbl,dis=!open,on=false;
   else if(u.type==='cons'){const n=SAVE[u.k]||0;if(n>=consMax(u.k)){lbl='Täynnä';dis=true;}else{lbl='Osta '+fmt(u.cost[0]);dis=dis||SAVE.pts<u.cost[0];}}
   else if(u.k==='gold'&&l>=1){on=SAVE.goldOn;lbl=on?'Käytössä':'Ota käyttöön';}
   else{const full=l>=u.max;lbl=full?'Täysi':'Osta '+fmt(u.cost[l]);dis=dis||full||SAVE.pts<u.cost[l];}
-  return '<div class="up'+(open?'':' lock')+'"><div class="ic">'+u.ic+'</div><div class="tx"><b>'+u.n+'</b><span>'+u.d(l)+'</span>'+(u.max>1?'<span class="pips">'+'●'.repeat(l)+'○'.repeat(u.max-l)+'</span>':'')+'</div><button data-s="'+sec+'" data-i="'+i+'"'+(dis?' disabled':'')+(on?' class="on"':'')+'>'+lbl+'</button></div>';}
+  return '<div class="up'+(open?'':' lock')+'"><div class="ic'+(u.img?' pt':'')+'">'+(u.img?'<img class="pimg" src="'+u.img+'" alt="">':u.ic)+'</div><div class="tx"><b>'+u.n+'</b><span>'+u.d(l)+'</span>'+(u.max>1?'<span class="pips">'+'●'.repeat(l)+'○'.repeat(u.max-l)+'</span>':'')+'</div><button data-s="'+sec+'" data-i="'+i+'"'+(dis?' disabled':'')+(on?' class="on"':'')+'>'+lbl+'</button></div>';}
 function renderShop(){$('shopPts').textContent=fmt(SAVE.pts);const open=p2Open();
   let h=UPG.map((u,i)=>shopCard(u,i,1,true)).join('');
   h+='<div class="shead">'+(open?'OSA 2 · UUDET ASEET':'🔒 OSA 2 · aukeaa, kun Osa 1 on läpäisty ('+p1Done()+'/4)')+'</div>';
@@ -4569,7 +4569,7 @@ function giftSimo(){return !!(M&&M.def&&failsOf(M.def.id)>=4&&!(SAVE.done[M.def.
   const r=_em.apply(this,arguments);
   try{if(!win&&M&&M.def&&!M.giftT){M.giftT=1;const id=M.def.id;setTimeout(()=>{try{SAVE.giftShown=SAVE.giftShown||{};
     if(failsOf(id)>=4&&!(SAVE.done[id]>0)&&!SAVE.god&&!SAVE.giftShown[id]){SAVE.giftShown[id]=1;saveSave();
-      toast('🎖️ Päämaja huomasi, että tämä tehtävä on poikkeuksellisen vaikea.<br><small>Simo lähetetään avuksesi – maksutta.</small>',6000);}}catch(e){}},4200);}}catch(e){}
+      toast('<img src="kuvat/tarkkaampuja/simo.webp" alt="" style="display:block;width:72px;height:72px;object-fit:cover;border-radius:12px;margin:0 auto 6px">🎖️ Päämaja huomasi, että tämä tehtävä on poikkeuksellisen vaikea.<br><small>Simo lähetetään avuksesi – maksutta.</small>',6000);}}catch(e){}},4200);}}catch(e){}
   return r;};}
 
 /* ======================= AMPUMAKOULUTUS: pelkkiä maalitauluja =======================
@@ -4861,7 +4861,7 @@ function botBuy(fromPause){
   if(gift)BOT.pay='gift';else if(SAVE.god)BOT.pay='god';else if(stock>0){SAVE.simo=stock-1;BOT.pay='stock';}else{SAVE.pts-=BOT.cost;BOT.pay='pts';}
   saveSave();refreshShopBtn();
   BOT.on=true;BOT.mi=M.i;BOT.cur=null;BOT.idle=0;
-  toast('🤫 Simo ottaa kiväärin<br><small>Hän ei sano mitään. Hän vain hoitaa sen.</small>',3400);
+  toast('<img src="kuvat/tarkkaampuja/simo.webp" alt="" style="display:block;width:72px;height:72px;object-fit:cover;border-radius:12px;margin:0 auto 6px">🤫 Simo ottaa kiväärin<br><small>Hän ei sano mitään. Hän vain hoitaa sen.</small>',3400);
   if(fromPause){$('pause').classList.add('hidden');resumeGame();}else $('bRetry').click();}
 bindBtn('bBot',()=>botBuy(false));bindBtn('bPBot',()=>botBuy(true));
 setInterval(()=>{const fail=botVis('result')&&$('resTitle').classList.contains('fail');
