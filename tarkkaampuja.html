@@ -1759,7 +1759,8 @@ function assist(h){const o=ray.ray.origin,d=ray.ray.direction,lim=h?h.distance+0
   for(const s of M.soldiers){if(!s.alive||!s.g.visible)continue;for(const [m,r0,up] of [[s.hm,0.17,0],[s.bm,0.3,0.35]]){const r=r0*(SAVE.sgod?3:1);if(!m)continue;m.getWorldPosition(vA);vA.y+=up*s.g.scale.y;
     const t=vB.copy(vA).sub(o).dot(d);if(t<=0||t>lim)continue;const perp=vB.copy(o).addScaledVector(d,t).distanceTo(vA);if(perp<r&&t<bt){bt=t;best={object:m,point:o.clone().addScaledVector(d,t),distance:t};}}}
   return best;}
-function activateMG(){if(!M||M.state!=='play'||M.paused||M.mg>0||(SAVE.mg<=0&&!SAVE.god))return;if(!SAVE.god)SAVE.mg--;saveSave();M.mg=20;M.reloadT=0;M.cycleT=0;M.grace=1.2;msg('Konekivääri 20 s',1400);snd.zoomTick();updHud();}
+function mgPause(){if(!M||!(M.mg>0))return;M.mgAuto=(M.mgAuto===false);M.fireHeld=false;snd.zoomTick();updHud();}
+function activateMG(){if(!M||M.state!=='play'||M.paused||M.mg>0||(SAVE.mg<=0&&!SAVE.god))return;if(!SAVE.god)SAVE.mg--;saveSave();M.mg=20;M.mgAuto=true;M.reloadT=0;M.cycleT=0;M.grace=1.2;msg('Konekivääri 20 s',1400);snd.zoomTick();updHud();}
 function resolveShot(h,dir){
   let hitPt=null;
   if(h){const u=h.object.userData||{};hitPt=h.point;
@@ -1880,7 +1881,7 @@ function updHud(){
   const ab=$('ammoBox');
   if(M.mg>0){if(!ab.classList.contains('mg')){ab.classList.add('mg');ab.innerHTML='<b>∞</b>';}}
   else{if(ab.classList.contains('mg')){ab.classList.remove('mg');ab.innerHTML='';}if(ab.children.length!==magSize())ab.innerHTML='<i></i>'.repeat(magSize());const bs=ab.children;for(let i=0;i<bs.length;i++)bs[i].className=i<M.mag?'':'s';}
-  $('btnMG').classList.toggle('hidden',!(M.state==='play'&&(SAVE.mg>0||M.mg>0||SAVE.god)));$('mgN').textContent=M.mg>0?Math.ceil(M.mg)+' s':SAVE.god?'∞':'×'+SAVE.mg;$('btnMG').classList.toggle('act',M.mg>0);$('btnFire').classList.toggle('mg',M.mg>0);
+  $('btnMG').classList.toggle('hidden',!(M.state==='play'&&(SAVE.mg>0||M.mg>0||SAVE.god)));$('mgN').textContent=M.mg>0?Math.ceil(M.mg)+' s':SAVE.god?'∞':'×'+SAVE.mg;$('btnMG').classList.toggle('act',M.mg>0&&(!SET.one||M.mgAuto!==false));$('btnFire').classList.toggle('mg',M.mg>0);
   $('btnRkt').classList.toggle('hidden',!(M.state==='play'&&(SAVE.rkt>0||SAVE.god||M.rktArmed)));$('rktN').textContent=M.rktArmed?'VALMIS':SAVE.god?'∞':'×'+(SAVE.rkt||0);$('btnRkt').classList.toggle('act',!!M.rktArmed);
   $('btnTh').classList.toggle('hidden',!(M.state==='play'&&SAVE.therm));$('btnTh').classList.toggle('act',!!M.therm);
   $('btnReload').classList.toggle('hidden',!(M.state==='play'&&M.mag<magSize()&&M.reloadT<=0&&!(M.mg>0)));
@@ -1967,13 +1968,13 @@ function bindInput(){
   cvs.addEventListener('pointerdown',e=>{if(lookId!==null)return;lookId=e.pointerId;lx=e.clientX;ly=e.clientY;tapX=e.clientX;tapY=e.clientY;tapT=Date.now();try{cvs.setPointerCapture(e.pointerId)}catch(_){}});
   cvs.addEventListener('pointermove',e=>{if(e.pointerId!==lookId||!M||M.state!=='play'||M.paused)return;const dx=e.clientX-lx,dy=e.clientY-ly;lx=e.clientX;ly=e.clientY;if(pinched)return;
     const k=0.0048*(camera.fov/baseFov)*(e.pointerType==='mouse'?0.8:1);yaw-=dx*k;pitch-=dy*k;yaw=clamp(yaw,M.yaw0-M.yawLim,M.yaw0+M.yawLim);pitch=clamp(pitch,-1.0,0.45);});
-  const up=e=>{if(e.pointerId===lookId){lookId=null;if(e.type==='pointerup'&&SET.one&&e.pointerType!=='mouse'&&Date.now()-tapT<350&&Math.hypot(e.clientX-tapX,e.clientY-tapY)<14){initAudio();fire();}}};cvs.addEventListener('pointerup',up);cvs.addEventListener('pointercancel',up);
+  const up=e=>{if(e.pointerId===lookId){lookId=null;if(e.type==='pointerup'&&SET.one&&e.pointerType!=='mouse'&&Date.now()-tapT<350&&Math.hypot(e.clientX-tapX,e.clientY-tapY)<14){initAudio();if(M&&M.mg>0)mgPause();else fire();}}};cvs.addEventListener('pointerup',up);cvs.addEventListener('pointercancel',up);
   cvs.addEventListener('contextmenu',e=>{e.preventDefault();toggleZoom();});
   cvs.addEventListener('wheel',e=>{if(!M||M.state!=='play'||M.paused)return;e.preventDefault();setZt(M.zt-Math.sign(e.deltaY)*0.5);},{passive:false});
   ['touchstart','touchmove'].forEach(ev=>cvs.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
   const fb=$('btnFire');fb.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();initAudio();fb.classList.add('on');if(M)M.fireHeld=true;fire();});
   const rel=()=>{fb.classList.remove('on');if(M)M.fireHeld=false;};['pointerup','pointercancel','pointerleave'].forEach(ev=>fb.addEventListener(ev,rel));
-  const mb=$('btnMG');mb.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();initAudio();activateMG();});['touchstart','touchend'].forEach(ev=>mb.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
+  const mb=$('btnMG');mb.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();initAudio();if(M&&M.mg>0&&SET.one)mgPause();else activateMG();});['touchstart','touchend'].forEach(ev=>mb.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
   fb.addEventListener('pointerup',()=>fb.classList.remove('on'));fb.addEventListener('pointerleave',()=>fb.classList.remove('on'));
   const zb=$('btnZoom');zb.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();initAudio();toggleZoom();});
   const rb=$('btnReload');rb.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();initAudio();startReload();});
@@ -2137,7 +2138,7 @@ function update(dt){
     const gh=H(o.position.x,o.position.z)+0.05;if(o.position.y<gh){o.position.y=gh;d.v.y=Math.abs(d.v.y)*0.25;d.v.x*=0.5;d.v.z*=0.5;d.sp.multiplyScalar(0.4);if(d.v.lengthSq()<0.2)d.rest=true;}}
   for(const p of M.pools){if(p.t>3)continue;p.t+=wdt;const r=p.r*Math.sqrt(Math.min(1,p.t/3));p.m.scale.set(r,r,1);}
   if(M.snow){const a=M.snow.geometry.attributes.position;for(let i=0;i<a.count;i++){let y=a.getY(i)-wdt*rnd(1.5,2.5);if(y<-10)y=50;a.setY(i,y);a.setX(i,a.getX(i)+Math.sin(time+i)*0.01*(wdt/dt||0));}a.needsUpdate=true;M.snow.position.set(camera.position.x,camera.position.y-20,camera.position.z);}
-  if(M.mg>0&&play){M.mg-=dt;M.mgCd=Math.max(0,M.mgCd-dt);if(M.fireHeld||SET.one)fire();if(M.mg<=0){M.mg=0;M.fireHeld=false;msg('Konekivääri loppui',1200);}const q=Math.ceil(M.mg);if(q!==M.mgQ){M.mgQ=q;updHud();}}
+  if(M.mg>0&&play){M.mgCd=Math.max(0,M.mgCd-dt);if(M.fireHeld||(SET.one&&M.mgAuto!==false)){M.mg-=dt;fire();}if(M.mg<=0){M.mg=0;M.fireHeld=false;msg('Konekivääri loppui',1200);}const q=Math.ceil(M.mg);if(q!==M.mgQ){M.mgQ=q;updHud();}}
   if(play){checkWin();if(M.endT>=0){M.endT+=dt;if(M.endT>1.8)endMission(true);}}
   // oma kivääri
   rifle.visible=play&&M.zoom<0.85;
