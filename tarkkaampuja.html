@@ -113,6 +113,9 @@ body.therm #ret line{stroke:#bdf}body.therm #ret text{fill:#eef}
 #dmg{position:fixed;inset:0;pointer-events:none;z-index:4;background:radial-gradient(ellipse at center,rgba(255,0,0,0) 45%,rgba(200,0,0,.75) 100%);opacity:0}
 #pop{position:fixed;left:50%;top:38%;z-index:8;font-size:32px;font-weight:800;opacity:0;pointer-events:none;text-shadow:0 2px 4px #000;transform:translate(-50%,0);white-space:nowrap}
 #pop.go{animation:popA .9s ease-out forwards}
+#chainB{position:fixed;left:50%;top:30%;z-index:8;transform:translate(-50%,0);font-size:26px;font-weight:900;color:#ffb030;text-shadow:0 2px 6px #000,0 0 14px rgba(255,120,20,.7);opacity:0;pointer-events:none;white-space:nowrap;letter-spacing:1px}
+#chainB.go{animation:chainA 1.3s ease-out forwards}
+@keyframes chainA{0%{opacity:0;transform:translate(-50%,10px) scale(.7)}12%{opacity:1;transform:translate(-50%,0) scale(1.18)}25%{transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-26px) scale(1)}}
 @keyframes popA{0%{opacity:0;transform:translate(-50%,12px) scale(.8)}15%{opacity:1;transform:translate(-50%,0) scale(1.12)}100%{opacity:0;transform:translate(-50%,-44px) scale(1)}}
 /* kiikari */
 #scope{position:fixed;inset:0;pointer-events:none;z-index:3;opacity:0;transition:opacity .12s}
@@ -1636,9 +1639,28 @@ function openSpot(s){
   }
   return null;
 }
+/* sarjatuli: kun kaadat vihollisia nopeasti peräkkäin, saat pienen lisäpisteen ja 🔥-merkin (ei vaikuta tähtiin) */
+const CHAIN_WIN=3.5;
+function chainKill(){
+  try{
+    if(!M||isTR(M.def.id)||M.pistol)return;
+    const t=M.time;
+    if(M.chainT!=null&&t-M.chainT<0.15)return;
+    if(M.chainT!=null&&t-M.chainT<=CHAIN_WIN)M.chain=(M.chain||1)+1;else M.chain=1;
+    M.chainT=t;
+    if(M.chain<2)return;
+    const mu=M.mult||1,b=25*Math.min(M.chain-1,4)*mu;
+    M.score+=b;M.chainPts=(M.chainPts||0)+b;M.chainBest=Math.max(M.chainBest||0,M.chain);
+    let el=$('chainB');if(!el){el=document.createElement('div');el.id='chainB';document.body.appendChild(el);}
+    el.textContent='🔥 ×'+M.chain+'  +'+b;
+    el.classList.remove('go');void el.offsetWidth;el.classList.add('go');
+    try{vib&&vib(M.chain>=4?[20,30,20]:15);}catch(e){}
+  }catch(e){}
+}
 function killSoldier(s,head,dirV,thrown,noPts){
   if(!s.alive)return;s.alive=false;s.arrow.visible=false;
   if(!s.civ){M.kills++;let pts=100;if(head){pts+=50;M.heads++;}if(thrown)pts+=50;pts*=M.mult||1;if(!noPts)M.score+=pts;}
+  if(!s.civ&&!noPts)chainKill();
   s.fall=0;s.d0=[s.hip.position.y,s.legs[0].rotation.x,s.legs[1].rotation.x,s.knees[0].rotation.x,s.knees[1].rotation.x,s.body.rotation.x];
   let dd=dirV||null;
   if(thrown){const d=new T.Vector3(s.g.position.x-thrown.x,0,s.g.position.z-thrown.z).normalize();dd=d;s.vel=new T.Vector3(d.x*rnd(6,10),rnd(6,10),d.z*rnd(6,10));s.spin=rnd(4,8)*(Math.random()<.5?1:-1);}

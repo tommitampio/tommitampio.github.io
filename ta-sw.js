@@ -1,5 +1,5 @@
 /* Tarkka-ampuja: offline-välimuisti. Vaihda versionumero, kun peli päivittyy. */
-const V='ta-v32';
+const V='ta-v33';
 const CORE=['tarkkaampuja.html','ta-three.min.js','ta-manifest.webmanifest','ta-kuvake-192.png','ta-kuvake-512.png','kuvat/tarkkaampuja/simo.webp','kuvat/tarkkaampuja/menu-simo.webp','kuvat/tarkkaampuja/simo-kaupunki.webp','kuvat/tarkkaampuja/simo-aavikko.webp','kuvat/tarkkaampuja/oppipoika.webp','kuvat/tarkkaampuja/harjoittelija.webp','tarkka-ampuja-musiikki.mp3','tarkkaampuja-tietosuoja.html'];
 const LIB=['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js','https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(V).then(async c=>{
