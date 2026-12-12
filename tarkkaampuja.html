@@ -2487,9 +2487,9 @@ function setTherm(on){M.thApplied=on;document.body.classList.toggle('therm',on);
 /* ---------- jumal-moodi: napauta Äänitehosteet-nappia 20 kertaa ---------- */
 let godTaps=[],sfx0=null;
 function toggleGod(){SAVE.god=!SAVE.god;
-  if(SAVE.god){SAVE.pts=Math.max(SAVE.pts,9999999);for(const u of UPG)if(u.max)SAVE.up[u.k]=u.max;SAVE.goldOn=true;SAVE.semi=1;SAVE.heavy=1;SAVE.sup=1;SAVE.therm=1;SAVE.mg=5;SAVE.rkt=3;SAVE.p2=1;SAVE.p3=1;}
+  if(SAVE.god){SAVE.pts=Math.max(SAVE.pts,1000000000);for(const u of UPG)if(u.max)SAVE.up[u.k]=u.max;SAVE.goldOn=true;SAVE.semi=1;SAVE.heavy=1;SAVE.sup=1;SAVE.therm=1;SAVE.mg=5;SAVE.rkt=3;SAVE.p2=1;SAVE.p3=1;}
   saveSave();applySkin();refreshShopBtn();renderCards();setUI();initAudio();snd.god(SAVE.god);
-  toast(SAVE.god?'⚡ JUMAL-MOODI PÄÄLLÄ ⚡<br><small>Kaikki varusteet, 9 999 999, Osa 2 auki ja kuolemattomuus</small>':'Jumal-moodi pois päältä<br><small>Varusteet ja rahat jäävät sinulle</small>',3400);}
+  toast(SAVE.god?'⚡ JUMAL-MOODI PÄÄLLÄ ⚡<br><small>Kaikki varusteet, 1 000 000 000, Osa 2 auki ja kuolemattomuus</small>':'Jumal-moodi pois päältä<br><small>Varusteet ja rahat jäävät sinulle</small>',3400);}
 function codeHash(s){let x=2166136261;for(const c of 'ta|'+s+'|3d'){x^=c.charCodeAt(0);x=Math.imul(x,16777619);}return (x>>>0).toString(36);}
 const CODE_OK='1jhecw9';   // vain tiiviste, ei itse koodia
 [['Syötä koodi',['Enter code','Ange kod','Code eingeben','Saisis le code','Introduce el código']],['Väärä koodi',['Wrong code','Fel kod','Falscher Code','Mauvais code','Código incorrecto']],['Peruuta',['Cancel','Avbryt','Abbrechen','Annuler','Cancelar']],['OK',['OK','OK','OK','OK','OK']]].forEach(([k,v])=>{if(!TRD[k])TRD[k]=v;});
