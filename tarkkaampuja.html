@@ -2515,7 +2515,7 @@ let spTaps=[];$('tGfx').parentNode.addEventListener('pointerdown',()=>{const now
 const OWN=[
   {k:'bike',ic:'🚲',n:'Polkupyörä',c:500,d:'Kulkupeli rantaan'},
   {k:'kayak',ic:'🛶',n:'Kajakki',c:1500,d:'Melomaan lahdelle'},
-  {k:'cabin',ic:'🏠',n:'Rantamökki',c:5000,d:'Punainen mökki ja sauna'},
+  {k:'cabin',ic:'🏠',n:'Rantamökki',c:5000,d:'Punainen mökki ja sauna',img:'kuvat/tarkkaampuja/rantamokki.webp'},
   {k:'mboat',ic:'🚤',n:'Moottorivene',c:10000,d:'Nopea vene omassa laiturissa'},
   {k:'car',ic:'🏎️',n:'Urheiluauto',c:20000,d:'Punainen avoauto',img:'kuvat/tarkkaampuja/urheiluauto.webp'},
   {k:'yacht',ic:'⛵',n:'Purjejahti',c:40000,d:'Iso jahti – siinä voi asua'},
@@ -2634,18 +2634,18 @@ var OWN2=[
   {k:'trackbeast',cat:'Kulkuneuvot',ic:'🏎️',n:'Ratapeto',c:260000,d:'Hiilikuituinen rata-auto oranssein yksityiskohdin',img:'kuvat/tarkkaampuja/auto-ratapeto.webp'},
   {k:'sub',cat:'Kulkuneuvot',ic:'🌊',n:'Sukellusvene',c:15000000,d:'Oma sukellusvene – kukaan ei tiedä missä olet',img:'kuvat/tarkkaampuja/sukellusvene.webp'},
   {k:'rocket',cat:'Kulkuneuvot',ic:'🚀',n:'Avaruusraketti',c:40000000,d:'Kuu-matka – yksisuuntainen lippu ei tarvita',img:'kuvat/tarkkaampuja/raketti.webp'},
-  {k:'cabin',cat:'Kodit',ic:'🏠',n:'Rantamökki',c:5000,d:'Punainen mökki ja sauna'},
+  {k:'cabin',cat:'Kodit',ic:'🏠',n:'Rantamökki',c:5000,d:'Punainen mökki ja sauna',img:'kuvat/tarkkaampuja/rantamokki.webp'},
   {k:'villa',cat:'Kodit',ic:'🏡',n:'Merenrantahuvila',c:80000,d:'Valkoinen huvila ja uima-allas',img:'kuvat/tarkkaampuja/huvila.webp'},
   {k:'island',cat:'Kodit',ic:'🏝️',n:'Oma saari',c:250000,d:'Palmusaari ja oma lippu salkoon',img:'kuvat/tarkkaampuja/saari.webp'},
   {k:'lighthouse',cat:'Kodit',ic:'🗼',n:'Majakka',c:400000,d:'Vanha majakka kalliolla',img:'kuvat/tarkkaampuja/majakka.webp'},
-  {k:'castle',cat:'Kodit',ic:'🏰',n:'Linna',c:6000000,d:'Kivilinna mäen päällä'},
+  {k:'castle',cat:'Kodit',ic:'🏰',n:'Linna',c:6000000,d:'Kivilinna mäen päällä',img:'kuvat/tarkkaampuja/linna.webp'},
   {k:'block',cat:'Kodit',ic:'🏢',n:'Kerrostalo',c:750000,d:'Koko talo, jokainen asunto sinun',img:emoImg('🏢','#e6e8ee')},
-  {k:'nation',cat:'Kodit',ic:'👑',n:'Oma pieni valtio',c:150000000,d:'Oma lippu, oma kansallislaulu, oma Simo-patsas',img:emoImg('👑','#efe3c2')},
-  {k:'guitar',cat:'Vapaa-aika',ic:'🎸',n:'Kitara',c:800,d:'Iltasoitot nuotiolla'},
+  {k:'nation',cat:'Kodit',ic:'👑',n:'Oma pieni valtio',c:150000000,d:'Oma lippu, oma kansallislaulu, oma Simo-patsas',img:'kuvat/tarkkaampuja/kruunu.webp'},
+  {k:'guitar',cat:'Vapaa-aika',ic:'🎸',n:'Kitara',c:800,d:'Iltasoitot nuotiolla',img:'kuvat/tarkkaampuja/kitara.webp'},
   {k:'stereo',cat:'Vapaa-aika',ic:'📻',n:'CD-soitin',c:1500,d:'Lempilevyt laiturilla'},
   {k:'telescope',cat:'Vapaa-aika',ic:'🔭',n:'Kaukoputki',c:3000,d:'Tähtien katseluun terassilla'},
-  {k:'hottub',cat:'Vapaa-aika',ic:'♨️',n:'Palju',c:12000,d:'Kuuma palju mökin vieressä'},
-  {k:'pool',cat:'Vapaa-aika',ic:'🏊',n:'Uima-allas',c:30000,d:'Allas ja aurinkotuolit huvilalle'}];
+  {k:'hottub',cat:'Vapaa-aika',ic:'♨️',n:'Palju',c:12000,d:'Kuuma palju mökin vieressä',img:'kuvat/tarkkaampuja/palju.webp'},
+  {k:'pool',cat:'Vapaa-aika',ic:'🏊',n:'Uima-allas',c:30000,d:'Allas ja aurinkotuolit huvilalle',img:'kuvat/tarkkaampuja/uima-allas.webp'}];
 /* ---------- piirtoapurit ---------- */
 function lg(g,x0,y0,x1,y1,st){const r=g.createLinearGradient(x0,y0,x1,y1);st.forEach(([o,c])=>r.addColorStop(o,c));return r;}
 function rg(g,x,y,r0,r1,st){const r=g.createRadialGradient(x,y,r0,x,y,r1);st.forEach(([o,c])=>r.addColorStop(o,c));return r;}
