@@ -1503,7 +1503,52 @@ function buildMountainRoad(){
   for(const [x,z] of [[-52,-66.5],[38,-77.5],[64,-66.5],[-80,-77.5],[-118,-66.5],[96,-77.5]])makeCar(x,z,Math.random()<0.5?0:Math.PI,pick([0x9a2a2a,0x2a4a8a,0xd8d8d8,0x2a2a2a,0xb8b8b4]),pick(['sedan','sedan','hatch']));
   buildChaseContent(true);
 }
-function buildCity(kind){if(kind==='convoy'){buildMountainRoad();return;}const night=kind==='night'||kind==='copter',nightM=kind==='night',parade=kind==='parade',dusk=kind==='convoy';
+
+function buildHarborRoad(){
+  H=(x,z)=>z>=-96.5?0:-3;
+  baseScene({fog:0xb4c6d3,fogN:110,fogF:620,top:0x5a8cc0,bot:0xd2e0ea,sun:[0.55,0.5,-0.65],sunCol:0xfff0c8,hemiS:0xdce8f2,hemiG:0x6a6a62,hemiI:0.78,dirC:0xfff2de,dirI:0.9,focusZ:-72});
+  clouds(12,0xf2f5f8,210);
+  const conc=new T.MeshLambertMaterial({map:tile(realTex('conc','#a6a49c',256,[152,150,144],20,(c,w,h)=>{c.strokeStyle='rgba(70,70,70,.35)';c.lineWidth=2;c.strokeRect(1,1,w-2,h-2);}),90,32)});
+  add(new T.BoxGeometry(1400,3,320),0,0,-1.5,63.5,{mat:conc,cast:false});
+  add(new T.BoxGeometry(1400,0.04,13),0,0,0.02,-72,{cast:false,mat:new T.MeshLambertMaterial({map:tile(realTex('asph','#d0d0d4',512,[70,71,75],26),350,3.2)})});
+  for(let x=-300;x<300;x+=9)add(new T.BoxGeometry(3.5,0.05,0.22),0xeeeeee,x,0.05,-72,{cast:false,hit:false});
+  for(const z of [-78.3,-65.7])add(new T.BoxGeometry(1400,0.05,0.18),0xdddddd,0,0.05,z,{cast:false,hit:false});
+  add(new T.BoxGeometry(1400,0.04,0.5),0xe0b81e,0,0.02,-95.9,{cast:false,hit:false});
+  for(let x=-300;x<=300;x+=9)add(new T.CylinderGeometry(0.45,0.45,0.5,10),0x141414,x,-1.1,-96.8,{rx:Math.PI/2,cast:false,hit:false});
+  for(let x=-300;x<=300;x+=14){add(new T.CylinderGeometry(0.2,0.26,0.55,10),0x2a2a2a,x,0.28,-95.6,{cast:false});}
+  const wt=tile(noiseTex(256,[44,96,128],34),70,70);M.water=wt;
+  const sea=new T.Mesh(new T.PlaneGeometry(3200,3200),new T.MeshPhongMaterial({color:0x5a8fb0,map:wt,shininess:70,specular:0x8aa8bb}));
+  sea.rotation.x=-Math.PI/2;sea.position.set(0,-0.9,-96.5-1600);sea.receiveShadow=true;sea.userData={water:true};scene.add(sea);M.hitList.push(sea);M.sea=sea;
+  // rahtilaivat laiturissa
+  const hs=new T.Shape();[[-48,-7],[50,-7],[64,0],[50,7],[-48,7],[-50,0]].forEach((q,i)=>i?hs.lineTo(q[0],q[1]):hs.moveTo(q[0],q[1]));
+  for(const [sx,col] of [[-150,0x1f3048],[135,0x3a2a2a]]){
+    const hg=new T.ExtrudeGeometry(hs,{depth:9.5,bevelEnabled:false});hg.rotateX(-Math.PI/2);add(hg,col,sx,-3.6,-110.5);
+    const bg=new T.ExtrudeGeometry(hs,{depth:1.2,bevelEnabled:false});bg.rotateX(-Math.PI/2);bg.scale(1.004,1,1.02);add(bg,0x8a2a1e,sx,-1.5,-110.5,{cast:false});
+    const dg=new T.ExtrudeGeometry(hs,{depth:0.15,bevelEnabled:false});dg.rotateX(-Math.PI/2);add(dg,0x7a3a2a,sx,5.85,-110.5,{cast:false});
+    add(new T.BoxGeometry(10,12,12.5),0xf0f0ea,sx-40,12,-110.5);add(new T.BoxGeometry(10.2,1.2,12.7),0x1e2a36,sx-40,16.6,-110.5,{cast:false});
+    add(new T.BoxGeometry(3.4,6,3.4),0xb8322a,sx-44,21,-110.5);}
+  const CC=['#b8452f','#2f5f8a','#3f7f4a','#c9a227','#7a3a6a','#d0d0c8','#2a6a6a','#8a5a2a'],cmC={},cmat=c=>cmC[c]||(cmC[c]=new T.MeshLambertMaterial({map:corrTex(c)}));
+  for(const sx of [-150,135])for(let x=sx-24;x<=sx+36;x+=6.6)for(const zc of [-113,-107]){const h=1+Math.floor(Math.random()*3);add(new T.BoxGeometry(6.06,2.59*h,6),0,x,6+1.295*h,zc,{mat:cmat(pick(CC))});}
+  // nosturit
+  const crane=(cx,col)=>{for(const lx of [-5.5,5.5]){for(const lz of [-86,-95])add(new T.BoxGeometry(0.9,28,0.9),col,cx+lx,14,lz);add(new T.BoxGeometry(0.8,0.8,9.5),col,cx+lx,9,-90.5,{cast:false});}
+    for(const lz of [-86,-95])add(new T.BoxGeometry(12,1.3,1.3),col,cx,27.6,lz);
+    add(new T.BoxGeometry(2.6,1.8,74),col,cx,29.2,-104);add(new T.BoxGeometry(6,3.2,7),0xe8e8e2,cx,31.6,-82);add(new T.BoxGeometry(2.4,2.2,2.6),0x2a2e34,cx,27,-108);
+    for(const lx of [-1.4,1.4])add(new T.BoxGeometry(0.45,0.45,18),col,cx+lx,35,-91,{rx:0.62,cast:false});};
+  crane(-125,0xd8642a);crane(72,0x2f6a9a);
+  // varastot ja konttipinot etelälaidalla
+  const wh=(x,z,w,h,d,col)=>{add(new T.BoxGeometry(w,h,d),0,x,h/2,z,{mat:new T.MeshLambertMaterial({map:tile(corrTex(col),Math.max(1,Math.round(w/6)),Math.max(1,Math.round(h/3)))})});add(new T.BoxGeometry(w+0.6,0.5,d+0.6),0x4a4a4a,x,h+0.25,z,{cast:false});};
+  for(let x=-280;x<280;){const w=rnd(26,44),h=rnd(8,13),d=rnd(18,26);wh(x+w/2,-30-d/2,w,h,d,pick(['#8a8f94','#a0886a','#7a8a90','#9a9488']));x+=w+rnd(4,16);}
+  for(let x=-260;x<=260;x+=rnd(14,26)){const h=1+Math.floor(Math.random()*3);if(Math.random()<0.7)for(let i=0;i<h;i++)add(new T.BoxGeometry(6.06,2.59,2.44),0,x,1.3+i*2.59,-48+rnd(-1,1),{mat:cmat(pick(CC))});}
+  for(let x=-120;x<=120;x+=24)for(const z of [-61.5,-82.5]){const dz=z>-70?-1:1;
+    add(new T.CylinderGeometry(0.07,0.11,6.2,8),0x2f3133,x,3.3,z);add(new T.CylinderGeometry(0.035,0.035,1.5,6),0x2f3133,x,6.3,z+dz*0.72,{rx:Math.PI/2,cast:false});add(new T.BoxGeometry(0.32,0.13,0.62),0x6a6d70,x,6.26,z+dz*1.45,{cast:false});}
+  // tarkastuspisteet: vartiokoppi ja nostettu puomi
+  for(const cx of [-55,120]){add(new T.BoxGeometry(3.2,2.8,3.2),0xd9d4c4,cx+7,1.4,-61.2);add(new T.BoxGeometry(3.6,0.3,3.6),0x555a5e,cx+7,2.95,-61.2,{cast:false});add(new T.BoxGeometry(2.0,0.9,0.05),0x2a3f55,cx+7,1.9,-59.55,{cast:false,hit:false});
+    add(new T.BoxGeometry(0.3,1.4,0.3),0xc0392b,cx+9,0.7,-65.8);add(new T.BoxGeometry(0.2,0.2,7),0xf2f2f2,cx+9,2.4,-69.2,{rx:0,cast:false});add(new T.BoxGeometry(0.22,0.22,1.1),0xc0392b,cx+9,2.4,-66.6,{cast:false});}
+  for(const [x,z] of [[-52,-66.5],[38,-77.5],[64,-66.5],[-80,-77.5],[-118,-66.5],[96,-77.5]])makeCar(x,z,Math.random()<0.5?0:Math.PI,pick([0x9a2a2a,0x2a4a8a,0xd8d8d8,0x2a2a2a,0xb8b8b4]),pick(['sedan','sedan','hatch']));
+  buildChaseContent('armored');
+  const u=M.upd;M.upd=dt=>{if(M.water){M.water.offset.x+=dt*0.012;M.water.offset.y+=dt*0.007;}u(dt);};
+}
+function buildCity(kind){if(kind==='armored'){buildHarborRoad();return;}if(kind==='convoy'){buildMountainRoad();return;}const night=kind==='night'||kind==='copter',nightM=kind==='night',parade=kind==='parade',dusk=kind==='convoy';
   H=(x,z)=>(Math.abs(z+63.2)<2.25||Math.abs(z+80.8)<2.25)?0.2:(Math.abs(z+72)<6.5?0.04:0);
   baseScene(night?{fog:0x0b1120,fogN:70,fogF:430,top:0x03060e,bot:0x18223a,sun:[0.35,0.42,-0.83],sunCol:0xc8d8ff,hemiS:0x5a6e96,hemiG:0x15151c,hemiI:0.5,dirC:0x8aa4d0,dirI:0.32,focusZ:-72}:dusk?{fog:0xd9a77a,fogN:70,fogF:470,top:0x4d6396,bot:0xf2a766,sun:[0.3,0.2,-0.9],sunCol:0xffa24a,hemiS:0xf0b890,hemiG:0x4a3c34,hemiI:0.66,dirC:0xffb066,dirI:1.0,focusZ:-72}:{fog:0xbcc7c5,fogN:90,fogF:520,top:0x6f92ad,bot:0xd3dcd9,sun:[-0.5,0.55,-0.6],sunCol:0xfff1c8,hemiS:0xdfe8ec,hemiG:0x6b6258,hemiI:0.75,dirC:0xfff0d8,dirI:0.85,focusZ:-72});
   if(night)starSky();else clouds(12,dusk?0xffc9a0:0xeef1ef,200);
