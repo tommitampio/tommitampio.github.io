@@ -1470,10 +1470,10 @@ function buildMission(i,preview){
   M.total=M.bomb?3:M.soldiers.length;
 }
 
-function buildCity(kind){const night=kind==='night'||kind==='copter',nightM=kind==='night',parade=kind==='parade';
+function buildCity(kind){const night=kind==='night'||kind==='copter',nightM=kind==='night',parade=kind==='parade',dusk=kind==='convoy';
   H=(x,z)=>(Math.abs(z+63.2)<2.25||Math.abs(z+80.8)<2.25)?0.2:(Math.abs(z+72)<6.5?0.04:0);
-  baseScene(night?{fog:0x0b1120,fogN:70,fogF:430,top:0x03060e,bot:0x18223a,sun:[0.35,0.42,-0.83],sunCol:0xc8d8ff,hemiS:0x5a6e96,hemiG:0x15151c,hemiI:0.5,dirC:0x8aa4d0,dirI:0.32,focusZ:-72}:{fog:0xbcc7c5,fogN:90,fogF:520,top:0x6f92ad,bot:0xd3dcd9,sun:[-0.5,0.55,-0.6],sunCol:0xfff1c8,hemiS:0xdfe8ec,hemiG:0x6b6258,hemiI:0.75,dirC:0xfff0d8,dirI:0.85,focusZ:-72});
-  if(night)starSky();else clouds(12,0xeef1ef,200);
+  baseScene(night?{fog:0x0b1120,fogN:70,fogF:430,top:0x03060e,bot:0x18223a,sun:[0.35,0.42,-0.83],sunCol:0xc8d8ff,hemiS:0x5a6e96,hemiG:0x15151c,hemiI:0.5,dirC:0x8aa4d0,dirI:0.32,focusZ:-72}:dusk?{fog:0xd9a77a,fogN:70,fogF:470,top:0x4d6396,bot:0xf2a766,sun:[0.3,0.2,-0.9],sunCol:0xffa24a,hemiS:0xf0b890,hemiG:0x4a3c34,hemiI:0.66,dirC:0xffb066,dirI:1.0,focusZ:-72}:{fog:0xbcc7c5,fogN:90,fogF:520,top:0x6f92ad,bot:0xd3dcd9,sun:[-0.5,0.55,-0.6],sunCol:0xfff1c8,hemiS:0xdfe8ec,hemiG:0x6b6258,hemiI:0.75,dirC:0xfff0d8,dirI:0.85,focusZ:-72});
+  if(night)starSky();else clouds(12,dusk?0xffc9a0:0xeef1ef,200);
   const g=new T.Mesh(new T.PlaneGeometry(1400,1400),new T.MeshLambertMaterial({map:tile(realTex('conc','#8e8a82',256,[126,122,114],26),140,140)}));g.rotation.x=-Math.PI/2;g.receiveShadow=true;scene.add(g);M.hitList.push(g);
   add(new T.BoxGeometry(1400,0.04,13),0,0,0.02,-72,{cast:false,mat:new T.MeshLambertMaterial({map:tile(realTex('asph','#d0d0d4',512,[70,71,75],26),350,3.2)})});
   for(let x=-300;x<300;x+=9)add(new T.BoxGeometry(3.5,0.05,0.22),0xeeeeee,x,0.05,-72,{cast:false,hit:false});
