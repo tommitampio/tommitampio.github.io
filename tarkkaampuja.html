@@ -998,21 +998,57 @@ function bossFlee(s,dt){if(s.mode!=='escape')return false;const g=s.g,v=s.ride;
 function bossOut(b,v){b.inside=false;b.mode='run';b.g.visible=true;const d=v.g.localToWorld(new T.Vector3(b.door[0],0,b.door[1]));b.g.position.set(d.x,H(d.x,d.z),d.z);b.dest=coverFor(b);}
 
 /* ---------- 5. Satama ---------- */
+function boatGeo(){if(boatGeo.c)return boatGeo.c;
+  const N=18,xs=[],hw=[],yd=[],yk=[];
+  for(let i=0;i<=N;i++){const t=i/N,u=Math.max(0,(t-0.5)/0.5);xs.push(-3.4+7*t);hw.push(1.15*Math.pow(Math.max(0,1-Math.pow(u,1.7)),0.6));yd.push(0.70+0.30*Math.pow(Math.max(0,(t-0.4)/0.6),1.8));yk.push(-0.45+0.62*Math.pow(t,3.2));}
+  const mk=(pos,idx)=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return g;};
+  // runko: 5 pistettä / asema
+  let pos=[],idx=[];
+  for(let i=0;i<=N;i++){const d=yd[i],k=yk[i],c=k+(d-k)*0.42,w=hw[i];pos.push(xs[i],d,-w, xs[i],c,-w*0.93, xs[i],k,0, xs[i],c,w*0.93, xs[i],d,w);}
+  for(let i=0;i<N;i++)for(let j=0;j<4;j++){const a=i*5+j,b=a+1,c=a+6,d=a+5;idx.push(a,b,c,a,c,d);}
+  idx.push(0,1,2,0,2,3,0,3,4);
+  const hull=mk(pos,idx);
+  const deckG=(i0,lift)=>{const p=[],ix=[];for(let i=i0;i<=N;i++){const y=yd[i]+lift;p.push(xs[i],y,-hw[i]*0.99,xs[i],y+0.03,0,xs[i],y,hw[i]*0.99);}
+    const n=N-i0;for(let i=0;i<n;i++)for(let j=0;j<2;j++){const a=i*3+j,b=a+1,c=a+4,d=a+3;ix.push(a,b,c,a,c,d);}return mk(p,ix);};
+  const ribbon=(f)=>{const p=[],ix=[];for(let i=0;i<=N;i++)for(const sd of [-1,1]){const r=f(i,sd);p.push(...r[0],...r[1]);}
+    // asemat: [-1 ylä,-1 ala,+1 ylä,+1 ala]
+    for(let i=0;i<N;i++)for(const sd of [0,2]){const a=i*4+sd,b=a+1,c=a+5,d=a+4;ix.push(a,b,c,a,c,d);}return mk(p,ix);};
+  const stripe=ribbon((i,sd)=>[[xs[i],yd[i]-0.05,sd*hw[i]*1.004],[xs[i],yd[i]-0.2,sd*hw[i]*0.986]]);
+  const pin=ribbon((i,sd)=>[[xs[i],yd[i]-0.22,sd*hw[i]*0.985],[xs[i],yd[i]-0.26,sd*hw[i]*0.981]]);
+  const edge=(()=>{const p=[],ix=[];for(let i=0;i<=N;i++)for(const sd of [-1,1]){p.push(xs[i],yd[i]+0.012,sd*hw[i]*0.995,xs[i],yd[i]+0.012,sd*hw[i]*0.9);}
+    for(let i=0;i<N;i++)for(const sd of [0,2]){const a=i*4+sd,b=a+1,c=a+5,d=a+4;ix.push(a,b,c,a,c,d);}return mk(p,ix);})();
+  return boatGeo.c={hull,deck:deckG(0,0),fore:deckG(10,0.014),stripe,pin,edge};}
 function makeBoat(x,z,ry){const v={type:'boat',dead:false,hp:4,size:3.2,wheels:[],smokeT:0,spd:0,hd:ry,pts:300,hitTxt:'Osuma veneeseen',killMsg:'Vene tuhottu!'};
   const g=new T.Group();v.g=g;const ud={veh:v},P=(geo,m,px,py,pz,o)=>vpart(g,ud,geo,m,px,py,pz,o);
-  const s=new T.Shape();[[-3.4,-1.15],[1.8,-1.15],[3.6,0],[1.8,1.15],[-3.4,1.15]].forEach((p,i)=>i?s.lineTo(p[0],p[1]):s.moveTo(p[0],p[1]));
-  const hg=new T.ExtrudeGeometry(s,{depth:1.0,bevelEnabled:false});hg.rotateX(-Math.PI/2);
-  P(hg,phong(0xf4f4f0,70),0,-0.3,0,{sh:true});
-  P(new T.BoxGeometry(5.0,0.16,2.36),0xc0392b,-0.9,0.42,0);
-  P(new T.BoxGeometry(5.0,0.05,2.12),0xc8a878,-0.9,0.72,0);
-  P(new T.BoxGeometry(0.8,0.85,1.0),0xeeeeee,0.4,1.15,0);
-  P(new T.BoxGeometry(0.05,0.45,1.15),mats().glass,0.85,1.75,0,{rz:-0.55});
-  P(new T.BoxGeometry(0.9,0.35,1.9),0x24344e,-1.8,0.92,0);
-  P(new T.BoxGeometry(0.6,0.95,0.5),0x111111,-3.65,0.85,0);
-  P(new T.BoxGeometry(0.22,1.1,0.18),0x1a1a1a,-3.75,0.0,0);
-  P(new T.BoxGeometry(0.22,1.1,0.18),0x1a1a1a,-3.75,0.0,0.55);P(new T.BoxGeometry(0.22,1.1,0.18),0x1a1a1a,-3.75,0.0,-0.55);
-  P(new T.BoxGeometry(6.6,0.12,0.06),0xc0392b,0.1,0.2,1.17);P(new T.BoxGeometry(6.6,0.12,0.06),0xc0392b,0.1,0.2,-1.17);
-  P(new T.BoxGeometry(0.05,0.7,0.05),0x222222,-3.1,1.3,0.95);P(new T.BoxGeometry(0.05,0.7,0.05),0x222222,-3.1,1.3,-0.95);
+  const BG=boatGeo(),HM=new T.MeshPhongMaterial({color:0xf6f7f4,shininess:90,specular:0x999999,side:T.DoubleSide}),
+    DM=new T.MeshPhongMaterial({color:0xb98d58,shininess:25,specular:0x222222,side:T.DoubleSide}),
+    WM=new T.MeshPhongMaterial({color:0xf2f4f6,shininess:60,specular:0x555555,side:T.DoubleSide}),
+    SM=new T.MeshPhongMaterial({color:0x17365e,shininess:80,specular:0x667788,side:T.DoubleSide}),
+    RM=new T.MeshPhongMaterial({color:0xc0392b,shininess:60,side:T.DoubleSide}),
+    CH=new T.MeshPhongMaterial({color:0xd8dde2,shininess:120,specular:0xffffff});
+  P(BG.hull,HM,0,0,0,{sh:true});P(BG.deck,DM,0,0,0);P(BG.fore,WM,0,0,0);P(BG.edge,WM,0,0,0);
+  P(BG.stripe,SM,0,0,0);P(BG.pin,RM,0,0,0);
+  // ohjaamo: kojelauta, tuulilasi kromikehyksellä
+  P(new T.BoxGeometry(0.85,0.62,1.5),WM,0.45,1.04,0);
+  P(new T.BoxGeometry(0.55,0.05,1.38),SM,0.28,1.37,0);
+  P(new T.BoxGeometry(0.32,0.22,0.5),0x10151c,0.62,1.46,0);
+  P(new T.BoxGeometry(0.04,0.5,1.56),mats().glass,0.88,1.6,0,{rz:0.45});
+  P(new T.BoxGeometry(0.05,0.04,1.62),CH,0.77,1.84,0,{rz:0.45});P(new T.BoxGeometry(0.05,0.04,1.62),CH,0.99,1.37,0,{rz:0.45});
+  for(const zz of [-0.79,0.79])P(new T.BoxGeometry(0.04,0.55,0.04),CH,0.88,1.6,zz,{rz:0.45});
+  // penkki ja selkänoja perässä
+  P(new T.BoxGeometry(0.9,0.34,1.9),SM,-1.9,0.92,0);P(new T.BoxGeometry(0.16,0.5,1.9),SM,-2.38,1.3,0);
+  // tutkakaari
+  for(const zz of [-0.9,0.9])P(new T.BoxGeometry(0.06,1.3,0.06),CH,-1.2,1.37,zz);
+  P(new T.BoxGeometry(0.07,0.07,1.86),CH,-1.2,2.03,0);P(new T.CylinderGeometry(0.2,0.2,0.08,14),WM,-1.2,2.12,0);P(new T.BoxGeometry(0.55,0.04,0.07),0x222222,-1.2,2.2,0);
+  // keulaluukku ja nostosilmukka
+  P(new T.BoxGeometry(0.75,0.05,0.7),0xe8eef2,2.1,0.88,0);P(new T.BoxGeometry(0.6,0.02,0.55),0xaab4bc,2.1,0.915,0);
+  P(new T.BoxGeometry(0.1,0.1,0.1),CH,2.9,0.98,0);
+  // kaksi perämoottoria
+  for(const zz of [-0.55,0.55]){P(new T.BoxGeometry(0.62,0.62,0.44),0x14181e,-3.68,0.92,zz);P(new T.BoxGeometry(0.64,0.08,0.46),RM,-3.68,1.14,zz);
+    P(new T.BoxGeometry(0.24,1.0,0.2),0x555b62,-3.82,0.12,zz);P(new T.BoxGeometry(0.5,0.12,0.16),0x555b62,-3.88,-0.38,zz);}
+  // perän kaiteet
+  for(const zz of [-0.95,0.95])P(new T.BoxGeometry(0.05,0.55,0.05),CH,-3.05,1.0,zz);
+  P(new T.BoxGeometry(0.04,0.04,1.95),CH,-3.05,1.29,0);
   g.position.set(x,-0.9,z);g.rotation.y=ry;scene.add(g);v.pos=g.position;M.vehicles.push(v);
   v.onDisable=()=>{v.go=false;const b=M.boss;if(b&&b.alive&&b.inside&&b.ride===v){b.seat=[-2.5,0.78,0];b.seatRy=0;b.g.visible=true;msg('Moottori sammui! Pomo jäi veneeseen – ammu hänet tai upota vene',2600);}else msg('Veneen moottori sammui!',1500);};
   v.onDestroy=()=>{explode(v.pos.clone().setY(v.pos.y+1.4),6,1.5,true);const b=M.boss;if(b&&b.alive&&b.inside&&b.ride===v)killSoldier(b,false,null,v.pos.clone());};
