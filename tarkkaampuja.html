@@ -680,7 +680,7 @@ function makeTextures(){
 }
 
 function initThree(){
-  T=window.THREE;
+  T=window.THREE;ctLoad();
   vC=new T.Vector3();vT=new T.Vector3();vL=new T.Vector3();vA=new T.Vector3();vB=new T.Vector3();
   renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,SET.gfx==='low'?1:1.5));
@@ -1296,7 +1296,16 @@ const CARS={
   van:{L:4.6,W:1.9,r:0.34,wx:1.5,gx:2.32,body:[[-2.3,0.35],[2.3,0.35],[2.32,0.7],[2.15,0.95],[1.2,1.05],[0.65,1.75],[-2.25,1.78],[-2.32,1.0]],
     win:[[1.14,1.08],[0.68,1.7],[-2.1,1.72],[-2.18,1.12]],ws:[[1.2,1.05],[0.65,1.75]],rw:null,front:[2.25,0.8],rear:[-2.31,1.1]}};
 /* siviiliauto rekvisiitaksi */
-function makeCar(x,z,ry,col,kind){const S=CARS[kind]||CARS.sedan,G=new T.Group(),W=S.W,paint=phong(col,70),MT=mats();
+const CT={ok:false,n:0};
+function ctLoad(){try{const LD=new T.TextureLoader();for(const k of ['kylki','etu','taka'])LD.load('kuvat/tarkkaampuja/auto-sedan-'+k+'.webp',t=>{t.anisotropy=4;if(T.sRGBEncoding)t.encoding=T.sRGBEncoding;CT[k]=t;if(++CT.n===3)CT.ok=true;},undefined,()=>{});}catch(e){}}
+function carPhoto(G,S,dark){const tint=dark?0xa8a8ac:0xffffff,mk=t=>new T.MeshLambertMaterial({map:t,color:tint,transparent:true,alphaTest:0.5,side:T.DoubleSide}),W=S.W;
+  const side=new T.Mesh(new T.PlaneGeometry(S.L,1.45),mk(CT.kylki));
+  for(const zz of [-1,1]){const m=side.clone();m.position.set(0,0.725,zz*(W/2+0.025));G.add(m);}
+  const f=new T.Mesh(new T.PlaneGeometry(2.0,2.0*315/400),mk(CT.etu));f.rotation.y=Math.PI/2;f.position.set(S.L/2+0.04,0.79,0);G.add(f);
+  const b=new T.Mesh(new T.PlaneGeometry(2.0,2.0*327/400),mk(CT.taka));b.rotation.y=-Math.PI/2;b.position.set(-S.L/2-0.04,0.82,0);G.add(b);}
+function makeCar(x,z,ry,col,kind){const S=CARS[kind]||CARS.sedan,G=new T.Group(),W=S.W,tx=kind==='sedan'&&CT.ok;
+  if(tx){const br=((col>>16&255)+(col>>8&255)+(col&255))/3;col=br<90?0x3d3e42:0x74777c;}
+  const paint=phong(col,70),MT=mats();
   prof(G,null,S.body,W,paint);
   prof(G,null,S.win,W+0.02,MT.glass,0,false);
   slopeGlass(G,null,S.ws[0],S.ws[1],W-0.14,[0,0.8]);if(S.rw)slopeGlass(G,null,S.rw[0],S.rw[1],W-0.2,[0,0.8]);
@@ -1306,6 +1315,7 @@ function makeCar(x,z,ry,col,kind){const S=CARS[kind]||CARS.sedan,G=new T.Group()
     for(const zz of [-1,1])vpart(G,null,new T.BoxGeometry(0.05,e>0?0.09:0.11,0.3),e>0?MT.head:MT.tail,L[0]+e*0.012,L[1],zz*(W/2-0.27));}
   vpart(G,null,new T.BoxGeometry(0.04,0.12,0.62),MT.dark,S.gx,0.52,0);
   for(const wx of [S.wx,-S.wx])for(const zz of [-1,1])wheelG(G,null,wx,S.r,zz*(W/2-0.1),S.r,0.22,MT.chrome);
+  if(tx)carPhoto(G,S,col===0x3d3e42);
   G.position.set(x,H(x,z),z);G.rotation.y=ry||0;scene.add(G);return G;}
 function makeVehicle(x,z,type,o){o=o||{};
   const v={type,dead:false,explosive:type==='tanker',wheels:[],size:type==='tank'?4:3.2,smokeT:0};const g=new T.Group();v.g=g;const ud={veh:v},MT=mats();
