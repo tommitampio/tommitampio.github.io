@@ -3279,14 +3279,18 @@ function chState(){const now=Date.now();let ch=false;
   if(!SAVE.chests||!Array.isArray(SAVE.chests)){SAVE.chests=[{k:'w',t:now+5*60000},{k:'g',t:now+480*60000},null,null];ch=true;}   // alussa kaksi laatikkoa tikittämässä
   while(SAVE.chests.length<CHSLOTS){SAVE.chests.push(null);ch=true;}
   for(const s of SAVE.chests){if(!s)continue;const d=CHBOX.find(c=>c.k===s.k);if(!d){s.k='w';ch=true;}const dur=(d||CHBOX[0]).m*60000;if(s.t-now>dur){s.t=now+dur;ch=true;}}   // suoja kellon taaksepäin kääntämistä vastaan
+  if(!Array.isArray(SAVE.chQ)){SAVE.chQ=[];ch=true;}
+  while(SAVE.chQ.length){const fi=SAVE.chests.findIndex(x=>!x);if(fi<0)break;const q=CHBOX.find(c=>c.k===SAVE.chQ[0])||CHBOX[0];SAVE.chQ.shift();SAVE.chests[fi]={k:q.k,t:now+q.m*60000};ch=true;}   // jonossa odottava laatikko siirtyy vapautuneeseen paikkaan
   if(ch)saveSave();return SAVE.chests;}
-function chDrop(stars){const S=chState(),i=S.findIndex(x=>!x);if(i<0)return 'Paikat täynnä';
+function chDrop(stars){const S=chState(),i=S.findIndex(x=>!x);if(i<0&&SAVE.chQ.length>=CHQMAX)return 'Paikat täynnä';
   const w=stars>=3?[35,35,20,10]:[50,30,15,5];let r=Math.random()*100,k=0;for(;k<3;k++){if(r<w[k])break;r-=w[k];}
-  const d=CHBOX[k];S[i]={k:d.k,t:Date.now()+d.m*60000};saveSave();return d.n;}
+  const d=CHBOX[k];if(i<0)SAVE.chQ.push(d.k);else S[i]={k:d.k,t:Date.now()+d.m*60000};saveSave();return d.n;}
+var CHQMAX=3;
+Object.assign(TRD,{'Paikat täynnä, avaa laatikko niin voitot mahtuvat taas':['Slots full, open a crate so new wins fit again','Platserna fulla, öppna en låda så ryms nya vinster','Plätze voll, öffne eine Kiste, damit neue Gewinne wieder passen','Places pleines, ouvre une caisse pour que les gains tiennent de nouveau','Huecos llenos, abre una caja para que quepan nuevos premios']});
 function chMin(ms){const m=Math.max(1,Math.ceil(ms/60000)),h=Math.floor(m/60);return h?h+' h '+(m%60)+' min':m+' min';}
 function chBuild(){let box=$('chests');if(box)return box;box=document.createElement('div');box.id='chests';
   let h='';for(let i=0;i<CHSLOTS;i++)h+='<div class="ch" data-i="'+i+'"><span class="ci"></span><b></b><i class="cb"><u></u></i><small class="ct"></small></div>';
-  box.innerHTML='<div class="chH">Laatikot</div><div class="chRow">'+h+'</div><div class="chP"></div><div class="chN"></div>';
+  box.innerHTML='<div class="chH">Laatikot<span class="chQ"></span></div><div class="chRow">'+h+'</div><div class="chP"></div><div class="chN"></div>';
   $('cards').parentNode.insertBefore(box,$('cards'));
   box.addEventListener('click',e=>{const el=e.target.closest('.ch');if(el)chTap(+el.dataset.i);});
   const st=document.createElement('style');st.textContent='#chests{width:min(420px,92vw);margin-top:14px}#chests .chH{font-size:12px;letter-spacing:1.4px;text-transform:uppercase;opacity:.7;margin-bottom:6px}'
@@ -3294,7 +3298,7 @@ function chBuild(){let box=$('chests');if(box)return box;box=document.createElem
    +'#chests .ci{font-size:24px;line-height:1}#chests .ch b{font-size:10.5px;max-width:96%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#chests .cb{display:block;width:80%;height:5px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}#chests .cb u{display:block;height:100%;background:#ffb04a;width:0}'
    +'#chests .ct{font-size:11px;opacity:.85}#chests .ch.emp{background:none;border:1px dashed rgba(255,255,255,.2);cursor:default}#chests .ch.emp .ci{opacity:.25}#chests .ch.emp .cb{visibility:hidden}#chests .ch.emp b,#chests .ch.emp .ct{opacity:.5}'
    +'#chests .ch.rdy{border-color:#ffd84a;background:linear-gradient(#6a5410,#3a2d08);animation:chPulse 1.6s ease-in-out infinite}#chests .ch.rdy .ct{color:#ffd84a;font-weight:800;opacity:1}#chests .ch.rdy .cb u{background:#ffd84a}'
-   +'#chests .chP{font-size:12px;opacity:.85;margin-top:6px}#chests .chN{font-size:12px;color:#ffd84a;margin-top:6px;min-height:15px}@keyframes chPulse{0%,100%{box-shadow:0 0 0 rgba(255,216,74,0)}50%{box-shadow:0 0 14px rgba(255,216,74,.65)}}';
+   +'#chests .chQ{margin-left:6px;color:#ffd84a;font-weight:800}#chests .chP{font-size:12px;opacity:.85;margin-top:6px}#chests .chN{font-size:12px;color:#ffd84a;margin-top:6px;min-height:15px}@keyframes chPulse{0%,100%{box-shadow:0 0 0 rgba(255,216,74,0)}50%{box-shadow:0 0 14px rgba(255,216,74,.65)}}';
   document.head.appendChild(st);return box;}
 var chRdy=0,chFree=0,chArm=-1,chArmT=0;
 function chSet(el,sel,v,prop){const n=el.querySelector(sel);if(n.dataset.v!==v){n.dataset.v=v;n[prop||'textContent']=v;}}
@@ -3304,7 +3308,7 @@ function chRender(){const box=chBuild(),S=chState(),now=Date.now();let rd=0,fr=0
     const d=CHBOX.find(c=>c.k===s.k),left=s.t-now,ready=left<=0;if(ready)rd++;
     el.classList.remove('emp');el.classList.toggle('rdy',ready);chSet(el,'.ci',d.ic);chSet(el,'b',d.n);
     el.querySelector('u').style.width=(ready?100:Math.max(2,(1-left/(d.m*60000))*100))+'%';chSet(el,'.ct',ready?'Avaa!':chMin(left));});
-  const n=box.querySelector('.chN'),msg=!fr?'Kaikki paikat ovat täynnä: uusia laatikoita ei tule, ennen kuin avaat jonkin.':rd?'Valmis laatikko odottaa avaamista!':'';chSet(box,'.chN',msg);
+  const qn=SAVE.chQ.length,msg=(!fr&&qn>=CHQMAX)?'Paikat täynnä, avaa laatikko niin voitot mahtuvat taas':rd?'Valmis laatikko odottaa avaamista!':'';chSet(box,'.chN',msg);chSet(box,'.chQ',qn?'+'+qn:'');
   const nx=nextOwn();chSet(box,'.chP',nx?'🧩 '+(SAVE.pieces||0)+'/'+chNeed(nx)+' · '+nx.ic+' '+nx.n:'');
   chRdy=rd;chFree=fr;}
 function chTap(i){const S=chState(),s=S[i];if(!s)return;const d=CHBOX.find(c=>c.k===s.k),left=s.t-Date.now();initAudio();
@@ -4345,7 +4349,7 @@ function refreshShopBtn(){const b=$('bShop');if(b)b.innerHTML='<em>🔧</em>Asep
 let newArm=0;
 bindBtn('bNew',()=>{const b=$('bNew');
   if(Date.now()-newArm>3500){newArm=Date.now();b.textContent='Varmasti?';toast('Napauta uudelleen, niin peli alkaa alusta',2600);setTimeout(()=>{if(Date.now()-newArm>=3400)b.textContent='Aloita';},3500);return;}
-  const keep={daily:SAVE.daily,chests:SAVE.chests,tBonus:SAVE.tBonus,mig0:1};
+  const keep={daily:SAVE.daily,chests:SAVE.chests,chQ:SAVE.chQ,tBonus:SAVE.tBonus,mig0:1};
   try{localStorage.setItem('ta_save',JSON.stringify(keep));}catch(e){}
   for(const k of Object.keys(SAVE))delete SAVE[k];
   Object.assign(SAVE,{pts:0,up:{},goldOn:false,semi:0,wpn:'bolt',mg:0,heavy:0,sup:0,supOn:true,therm:0,rkt:0,god:false,p2:0,done:{},own:{}},keep);saveSave();
