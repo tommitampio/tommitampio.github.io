@@ -5558,7 +5558,7 @@ setInterval(()=>{if(!APP.on)return;
     APP.dbg=t?('kohde: '+t.k):'ei kohdetta';
     if(t&&t.k==='car'){const left=M.ride&&M.ride.cars?M.ride.cars.filter(c=>!c.dead&&!c.disabled&&!c.escaped).length:0;
       const pt=new T.Vector3();t.m.getWorldPosition(pt);snd.shot&&snd.shot();
-      const hit=Math.random()<APP.acc;if(hit)vehHit(t.v,1,pt);else puff(pt.clone().add(new T.Vector3(rnd(-1,1),rnd(-.5,.5),0)),0xb0a490,0.6,0.6,0.5,1,0.6);
+      const hit=Math.random()<APP.acc;if(hit)vehHit(t.v,t.v.hp||3,pt);else puff(pt.clone().add(new T.Vector3(rnd(-1,1),rnd(-.5,.5),0)),0xb0a490,0.6,0.6,0.5,1,0.6);
       APP.dbg=(t.v.hp!=null?'auto hp '+t.v.hp:'auto')+(hit?' osuma':' huti');return;}
     if(!t||t.k!=='sol'||!t.s.alive||!t.s.g.visible)return;const sol=t.s;
     if(wouldWin(sol))return;
