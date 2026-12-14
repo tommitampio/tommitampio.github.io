@@ -123,6 +123,9 @@ body.therm #ret line{stroke:#bdf}body.therm #ret text{fill:#eef}
 #ret{position:absolute;left:50%;top:50%;width:90vmin;height:90vmin;margin:-45vmin 0 0 -45vmin;overflow:visible}
 #scope .ring{position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,rgba(0,0,0,0) 0,rgba(0,0,0,0) 44.7vmin,#0b0b0b 45vmin,#3d3d3d 46vmin,#1d1d1d 47vmin,#363636 48.1vmin,#070707 49.2vmin,#000 50.5vmin,#000 100%)}
 #dist{position:absolute;left:50%;top:calc(50% + 33.5vmin);transform:translateX(-50%);background:rgba(18,18,18,.82);border:1px solid rgba(255,255,255,.18);border-radius:6px;padding:2px 14px 3px;text-align:center;line-height:1.05;white-space:nowrap}
+#windS{position:absolute;left:50%;top:calc(50% - 38vmin);transform:translateX(-50%);background:rgba(18,18,18,.82);border:1px solid rgba(255,255,255,.18);border-radius:6px;padding:2px 12px 3px;text-align:center;line-height:1.05;white-space:nowrap;font-size:15px;font-weight:600;display:none}
+#windS small{display:block;font-size:9px;font-weight:700;opacity:.7;letter-spacing:1px}
+#scope .lens::after{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,rgba(0,0,0,0) 0,rgba(0,0,0,0) 41vmin,rgba(40,170,180,.10) 43vmin,rgba(120,220,230,.16) 44.6vmin,rgba(0,0,0,0) 44.8vmin),radial-gradient(ellipse 14vmin 5vmin at 36% 30%,rgba(255,255,255,.09),rgba(255,255,255,0))}
 #dist small{display:block;font-size:10px;font-weight:700;opacity:.7;letter-spacing:1px}
 #dist b{font-size:22px;font-weight:600}
 /* luotikamera */
@@ -369,7 +372,7 @@ body.bc #hud,body.bc .btn,body.bc #zoomBar,body.bc #btnReload,body.bc #hint,body
 <div id="life" class="hidden cf"><canvas id="lifeCv"></canvas><div id="lifeScene"><div class="bgk"></div><div class="sw"><div class="sq"><div class="swin"><img class="ss" alt=""></div><img class="sc sc1" alt=""><div class="sglow"></div></div></div></div><div id="lifeT"></div><div id="lifeFade"></div><div class="lh">Napauta jatkaaksesi</div></div>
 <div id="dmg"></div>
 <div id="edge" style="position:fixed;inset:0;pointer-events:none;z-index:4"></div>
-<div id="scope" class="cf"><div class="lens"></div><svg id="ret" viewBox="-100 -100 200 200"></svg><div class="ring"></div><div id="dist"><small>ETÄISYYS</small><b id="distV">–</b></div></div>
+<div id="scope" class="cf"><div class="lens"></div><svg id="ret" viewBox="-100 -100 200 200"></svg><div class="ring"></div><div id="windS"><small>TUULI</small><span id="windV"></span></div><div id="dist"><small>ETÄISYYS</small><b id="distV">–</b></div></div>
 <div id="bcFx"><div class="lines"></div><div class="bar t"></div><div class="bar b"></div></div>
 <div id="zoomBar" class="hidden cf"><div id="zLvl">1x</div><div id="zTrack"><div id="zKnob">ZOOM<i>▲<br>▼</i></div></div></div>
 <div id="btnZoom" class="btn hidden cf">🔭<span>KIIKARI</span></div>
@@ -2230,7 +2233,7 @@ function startReload(){if(!M||M.state!=='play'||M.reloadT>0||M.mag>=magSize())re
 /* etäisyys tähtäyspisteeseen kiikarissa */
 function measure(){ray.setFromCamera(new T.Vector2(0,0),camera);ray.far=1200;let d=null;
   for(const h of ray.intersectObjects(M.hitList,false)){const u=h.object.userData||{};if((u.sol&&!u.sol.alive)||(u.civ&&!u.civ.alive))continue;d=h.distance;break;}
-  const t=d==null?'–':Math.round(d)+' m';if(t!==M.distTxt){M.distTxt=t;$('distV').textContent=t;}}
+  const t=d==null?'–':Math.round(d)+' m';if(t!==M.distTxt){M.distTxt=t;$('distV').textContent=t;}{const w=M.wind?(M.wind>=0?'→ ':'← ')+Math.abs(M.wind).toFixed(1).replace('.',',')+' m/s':'';if(w!==M.windS){M.windS=w;const e=$('windS');e.style.display=w?'block':'none';$('windV').textContent=w;}}}
 
 /* ---------- luotikamera: viimeinen laukaus seurataan luodin perässä ---------- */
 function wouldWin(s){
@@ -2909,7 +2912,7 @@ function toggleGod(){SAVE.god=!SAVE.god;
   toast(SAVE.god?'⚡ JUMAL-MOODI PÄÄLLÄ ⚡<br><small>Kaikki varusteet, 1 000 000 000, Osa 2 auki ja kuolemattomuus</small>':'Jumal-moodi pois päältä<br><small>Varusteet ja rahat jäävät sinulle</small>',3400);}
 function codeHash(s){let x=2166136261;for(const c of 'ta|'+s+'|3d'){x^=c.charCodeAt(0);x=Math.imul(x,16777619);}return (x>>>0).toString(36);}
 const CODE_OK='1jhecw9';   // vain tiiviste, ei itse koodia
-[['Syötä koodi',['Enter code','Ange kod','Code eingeben','Saisis le code','Introduce el código']],['Väärä koodi',['Wrong code','Fel kod','Falscher Code','Mauvais code','Código incorrecto']],['Peruuta',['Cancel','Avbryt','Abbrechen','Annuler','Cancelar']],['OK',['OK','OK','OK','OK','OK']]].forEach(([k,v])=>{if(!TRD[k])TRD[k]=v;});
+[['TUULI',['WIND','VIND','WIND','VENT','VIENTO']],['Syötä koodi',['Enter code','Ange kod','Code eingeben','Saisis le code','Introduce el código']],['Väärä koodi',['Wrong code','Fel kod','Falscher Code','Mauvais code','Código incorrecto']],['Peruuta',['Cancel','Avbryt','Abbrechen','Annuler','Cancelar']],['OK',['OK','OK','OK','OK','OK']]].forEach(([k,v])=>{if(!TRD[k])TRD[k]=v;});
 function askCode(kind){let o=$('codeBox');if(!o){o=document.createElement('div');o.id='codeBox';o.className='ov hidden cf';o.style.zIndex=60;
   o.innerHTML='<h1 style="font-size:24px">Syötä koodi</h1><input id="codeIn" type="tel" inputmode="numeric" autocomplete="off" maxlength="12" style="font-size:28px;text-align:center;width:min(260px,70vw);padding:10px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.5);color:#fff;letter-spacing:4px"><div style="margin-top:14px"><button id="codeOk">OK</button> <button id="codeNo" class="alt">Peruuta</button></div>';
   document.body.appendChild(o);
