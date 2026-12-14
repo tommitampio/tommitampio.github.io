@@ -5068,6 +5068,7 @@ function updChase(dt){const R=M.ride,c=R.car;R.t+=dt;
     else v.vx=Math.max(0,(v.vx||0)-8*dt);
     v.g.position.x+=v.vx*dt;for(const w of v.wheels)w.rotation.y+=v.vx*dt*2;}
   if(M.state==='play'&&R.t>2&&!R.hello){R.hello=true;msg(R.kind==='armored'?'Tarkastuspiste edessä!':R.kind==='convoy'?'Väijytys edessä!':'Takaa-ajajat tulevat!',1800);}}
+function carBot(){const R=M.ride;if(!R||!R.cars)return null;const v=R.cars.find(c=>c.started&&!c.dead&&!c.disabled&&!c.escaped);if(!v)return null;let m=null;v.g.traverse(o=>{if(!m&&o.isMesh&&o.userData&&o.userData.veh===v)m=o;});return m?{k:'car',v,m}:null;}
 function rideBot(){const R=M.ride;if(!R||!R.eh||R.eh.st!=='fly')return null;let m=null;R.eh.g.traverse(o=>{if(!m&&o.isMesh&&o.userData&&o.userData.veh===R.eh)m=o;});return m?{k:'veh',v:R.eh,m}:null;}
 
 /* ===== APUA VAIKEISIIN KOHTIIN: jumiutuneet viholliset, päämajan Simo, kevenevä vaikeus ===== */
@@ -5452,10 +5453,11 @@ function botPick(){
     let best=null,bs=1e9;for(const s of al){const sc=(s===M.boss?-1e6:0)+s.g.position.distanceTo(ref);if(sc<bs){bs=sc;best=s;}}
     return {k:'sol',s:best};}
   {const rv=rideBot();if(rv)return rv;}
+  {const cv=carBot();if(cv)return cv;}
   if(waitSn.length)return {k:'wait',s:waitSn[0]};
   if(id==='snow'){const bb=M.barrels.filter(b=>b.power>=3&&!b.done&&b.pending==null);if(bb.length)return bar(bb[0]);}
   return null;}
-function botValid(t){return t&&(t.k==='wire'?(!!M.bomb&&!M.bomb.boom&&M.bomb.gap<=0&&!t.w.userData.cut&&t.w.userData.wire.ci===M.bomb.seq[M.bomb.k]):t.k==='veh'?(!t.v.dead&&!t.v.disabled&&t.v.st==='fly'):t.k==='wait'?(t.s.alive&&t.s.aph==null):t.k==='sol'?t.s.alive:(!t.b.done&&t.b.pending==null));}
+function botValid(t){return t&&(t.k==='car'?(!t.v.dead&&!t.v.disabled&&!t.v.escaped&&!!t.v.started):t.k==='wire'?(!!M.bomb&&!M.bomb.boom&&M.bomb.gap<=0&&!t.w.userData.cut&&t.w.userData.wire.ci===M.bomb.seq[M.bomb.k]):t.k==='veh'?(!t.v.dead&&!t.v.disabled&&t.v.st==='fly'):t.k==='wait'?(t.s.alive&&t.s.aph==null):t.k==='sol'?t.s.alive:(!t.b.done&&t.b.pending==null));}
 /* Simo pelaa kuin täydellinen pelaaja: kiikari päälle ja pois, odottaa laseria, ampuu aina päähän */
 function botAim(p,dt,fast){const cp=camera.position,dz=p.z-cp.z,dx=p.x-cp.x-(M.wind?M.wind*M.windK*Math.hypot(p.x-cp.x,dz):0),dy=p.y-cp.y;
   const ty=Math.atan2(-dx,-dz),tp=Math.atan2(dy,Math.hypot(dx,dz)),k=1-Math.exp(-dt*(fast?12:3.5));
