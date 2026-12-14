@@ -2377,7 +2377,7 @@ function endMission0(win,reason){
   let stars=win?1:0;if(win&&acc>=50)stars++;if(win&&M.health>=50)stars++;
   if(win&&M.rd){const wasAll=rdAll(M.rd);SAVE.rd=SAVE.rd||{};const o=SAVE.rd[M.rd]=SAVE.rd[M.rd]||{};o[M.def.id]=Math.max(o[M.def.id]||0,stars);saveSave();renderCards();if(!wasAll&&rdAll(M.rd))setTimeout(()=>toast(M.rd<3?'🏆 Kierros läpäisty! Seuraava kierros avautui: '+RDN[M.rd+1]:'🏆 Mestari-kierros läpäisty!',3600),600);}else if(win){const was=p2Open(),was3=p3Open();SAVE.done[M.def.id]=Math.max(SAVE.done[M.def.id]||0,stars);if(!was&&p2Open()){SAVE.p2=1;M.unlocked=true;}if(!was3&&p3Open()){SAVE.p3=1;M.unlocked='3';}saveSave();renderCards();}
   if(win)M.lifeK=lifePick();
-  M.stars3=win&&stars===3;try{if(!TR)dailyProg(win);}catch(e){console.warn(e);}try{M.chest=(win&&!TR)?chDrop(stars):null;}catch(e){M.chest=null;}
+  M.stars3=win&&stars===3;recordStats(win);try{if(!TR)dailyProg(win);}catch(e){console.warn(e);}try{M.chest=(win&&!TR)?chDrop(stars):null;}catch(e){M.chest=null;}
   setTimeout(()=>{
     $('hud').classList.add('hidden');
     const t=$('resTitle');t.innerHTML=win?'Tehtävä<br>suoritettu':'Tehtävä<br>epäonnistui';t.classList.toggle('fail',!win);
@@ -5446,7 +5446,7 @@ function botBuy(fromPause){
   try{initAudio();}catch(e){}
   if(gift)BOT.pay='gift';else if(SAVE.god)BOT.pay='god';else if(stock>0){SAVE.simo=stock-1;BOT.pay='stock';}else{SAVE.pts-=BOT.cost;BOT.pay='pts';}
   saveSave();refreshShopBtn();
-  BOT.on=true;BOT.mi=M.i;BOT.cur=null;BOT.idle=0;
+  BOT.on=true;BOT.mi=M.i;BOT.cur=null;BOT.idle=0;M.helped=true;
   toast('<img src="'+simoImg()+'" alt="" style="display:block;width:72px;height:72px;object-fit:cover;border-radius:12px;margin:0 auto 6px">🤫 Simo ottaa kiväärin<br><small>Hän ei sano mitään. Hän vain hoitaa sen.</small>',3400);
   if(fromPause){$('pause').classList.add('hidden');resumeGame();}else $('bRetry').click();}
 bindBtn('bBot',()=>botBuy(false));bindBtn('bPBot',()=>botBuy(true));
@@ -5542,7 +5542,7 @@ function appBuy(k){
   Object.assign(APP,APPT[k||'app']);
   if(!SAVE.god&&SAVE.pts<APP.cost){toast(trS(APP.name)+' '+trS('maksaa')+' '+fmt(APP.cost)+'<br><small>Sinulla on '+fmt(SAVE.pts)+'</small>',2600);return;}
   if(!SAVE.god)SAVE.pts-=APP.cost;saveSave();refreshShopBtn();
-  APP.on=true;APP.t=(M.def&&M.def.id==='copter')?120:APP.dur;APP.next=1.2;APP.M=M;$('pause').classList.add('hidden');resumeGame();
+  APP.on=true;M.helped=true;APP.t=(M.def&&M.def.id==='copter')?120:APP.dur;APP.next=1.2;APP.M=M;$('pause').classList.add('hidden');resumeGame();
   toast('<img src="kuvat/tarkkaampuja/'+(APP.name==='Oppipoika'?'oppipoika':'harjoittelija')+'.webp" alt="" style="display:block;width:72px;height:72px;object-fit:cover;border-radius:12px;margin:0 auto 6px">'+APP.ic+' '+trS(APP.name==='Oppipoika'?'Simon oppipoika asettuu viereesi':'Simon harjoittelija asettuu viereesi')+'<br><small>'+trS('Hän ampuu hetken. Viimeisen maalin jätät sinulle.')+'</small>',3400);}
 function appEnd(msgText){if(!APP.on)return;APP.on=false;APP.M=null;$('appBadge').classList.add('hidden');if(msgText)toast(msgText,2600);}
 bindBtn('bPApp',()=>appBuy('app'));bindBtn('bPInt',()=>appBuy('int'));
@@ -5615,7 +5615,13 @@ const BADGES=[
  {k:'own',ic:'🏠',n:'Omistaja',d:'Osta ensimmäinen omaisuus',t:()=>Object.keys(SAVE.own||{}).length>=1},
  {k:'s3',ic:'🔥',n:'Kolmen päivän putki',d:'Hae päivän palkinto 3 päivänä putkeen',t:()=>(dState().streak||0)>=3},
  {k:'s7',ic:'⭐',n:'Viikon putki',d:'Hae päivän palkinto 7 päivänä putkeen',t:()=>(dState().streak||0)>=7},
- {k:'s14',ic:'🌟',n:'Sitkeä pelaaja',d:'Hae päivän palkinto 14 päivänä putkeen',t:()=>(dState().streak||0)>=14}
+ {k:'s14',ic:'🌟',n:'Sitkeä pelaaja',d:'Hae päivän palkinto 14 päivänä putkeen',t:()=>(dState().streak||0)>=14},
+ {k:'solo',ic:'🥷',n:'Yksin läpi',d:'Voita tehtävä ilman Simoa tai oppilasta',t:()=>(SAVE.st||{}).solo>=1},
+ {k:'clean',ic:'🕊️',n:'Puhdas tehtävä',d:'Voita tehtävä ilman yhtään siviiliosumaa',t:()=>(SAVE.st||{}).clean>=1},
+ {k:'heads10',ic:'💀',n:'Pääosumakone',d:'Tee 10 pääosumaa yhdessä tehtävässä',t:()=>(SAVE.st||{}).heads>=10},
+ {k:'hardwin',ic:'⚔️',n:'Kovan tason mestari',d:'Voita tehtävä vaikeimmalla tasolla',t:()=>(SAVE.st||{}).hard>=1},
+ {k:'stars3',ic:'✨',n:'Täydet tähdet',d:'Voita tehtävä kolmella tähdellä',t:()=>(SAVE.st||{}).stars3>=1},
+ {k:'own5',ic:'🏘️',n:'Kauppaneuvos',d:'Omista viisi omaisuutta',t:()=>Object.keys(SAVE.own||{}).length>=5}
 ];
 [['🏅 Ansiomerkit',['🏅 Badges','🏅 Märken','🏅 Abzeichen','🏅 Badges','🏅 Insignias']],
  ['🔋 Virransäästö (30 kuvaa/s)',['🔋 Battery saver (30 fps)','🔋 Batterisparläge (30 bilder/s)','🔋 Energiesparmodus (30 Bilder/s)','🔋 Économie d’énergie (30 i/s)','🔋 Ahorro de batería (30 fps)']],
@@ -5650,6 +5656,26 @@ const BADGES=[
  ['🏅 Uusia ansiomerkkejä! Katso ne asetuksista.',['🏅 New badges! See them in Settings.','🏅 Nya märken! Se dem i inställningarna.','🏅 Neue Abzeichen! Sieh sie dir in den Einstellungen an.','🏅 Nouveaux badges ! Vois-les dans les réglages.','🏅 ¡Nuevas insignias! Míralas en Ajustes.']],
  ['📡 HQ huomasi, että harjoittelet vapaa-ajalla ja sponsoroi aktiivisuuttasi:',['📡 HQ noticed you practise in your free time and is sponsoring your effort:','📡 Högkvarteret såg att du tränar på fritiden och sponsrar din insats:','📡 Das Hauptquartier hat bemerkt, dass du in deiner Freizeit trainierst, und sponsert dein Engagement:','📡 Le QG a remarqué que tu t’entraînes pendant ton temps libre et sponsorise ton effort :','📡 El cuartel general ha visto que practicas en tu tiempo libre y patrocina tu esfuerzo:']]
 ].forEach(([k,v])=>{if(!TRD[k])TRD[k]=v;});
+[['Yksin läpi',['Solo Run','Ensam seger','Im Alleingang','Seul','En solitario']],
+ ['Voita tehtävä ilman Simoa tai oppilasta',['Win a mission without Simo or an apprentice','Vinn ett uppdrag utan Simo eller lärling','Gewinne einen Einsatz ohne Simo oder Lehrling','Gagne une mission sans Simo ni apprenti','Gana una misión sin Simo ni aprendiz']],
+ ['Puhdas tehtävä',['Clean Mission','Ren mission','Saubere Mission','Mission propre','Misión limpia']],
+ ['Voita tehtävä ilman yhtään siviiliosumaa',['Win a mission without a single civilian hit','Vinn ett uppdrag utan en enda civil träff','Gewinne einen Einsatz ohne einen einzigen Zivilistentreffer','Gagne une mission sans toucher un seul civil','Gana una misión sin un solo impacto civil']],
+ ['Pääosumakone',['Headshot Machine','Huvudträffsmaskin','Kopftreffer-Maschine','Machine à tirs à la tête','Máquina de disparos a la cabeza']],
+ ['Tee 10 pääosumaa yhdessä tehtävässä',['Make 10 headshots in one mission','Gör 10 huvudträffar i ett uppdrag','Erziele 10 Kopftreffer in einem Einsatz','Réussis 10 tirs à la tête dans une mission','Haz 10 disparos a la cabeza en una misión']],
+ ['Kovan tason mestari',['Hard Mode Master','Mästare på svår nivå','Meister des schweren Modus','Maître du mode difficile','Maestro del modo difícil']],
+ ['Voita tehtävä vaikeimmalla tasolla',['Win a mission on the hardest level','Vinn ett uppdrag på svåraste nivån','Gewinne einen Einsatz auf der schwersten Stufe','Gagne une mission au niveau le plus difficile','Gana una misión en el nivel más difícil']],
+ ['Täydet tähdet',['Full Stars','Fulla stjärnor','Volle Sterne','Étoiles complètes','Estrellas completas']],
+ ['Voita tehtävä kolmella tähdellä',['Win a mission with three stars','Vinn ett uppdrag med tre stjärnor','Gewinne einen Einsatz mit drei Sternen','Gagne une mission avec trois étoiles','Gana una misión con tres estrellas']],
+ ['Kauppaneuvos',['Trade Tycoon','Handelsmagnat','Handelsmagnat','Magnat du commerce','Magnate del comercio']],
+ ['Omista viisi omaisuutta',['Own five properties','Ägg fem egendomar','Besitze fünf Besitztümer','Possède cinq biens','Posee cinco propiedades']]
+].forEach(([k,v])=>{if(!TRD[k])TRD[k]=v;});
+function recordStats(win){try{if(!win||!M||!M.def||isTR(M.def.id))return;const st=SAVE.st=SAVE.st||{};
+  st.heads=Math.max(st.heads||0,M.heads||0);
+  if(!M.helped)st.solo=(st.solo||0)+1;
+  if(!M.civHits)st.clean=(st.clean||0)+1;
+  if(M.hard)st.hard=1;
+  if(M.stars3)st.stars3=1;
+  saveSave();}catch(e){}}
 function badgeCheck(){if(M&&M.state==='play')return;SAVE.badges=SAVE.badges||{};const fresh=[];
   for(const b of BADGES){if(SAVE.badges[b.k])continue;let ok=false;try{ok=b.t();}catch(e){}if(ok){SAVE.badges[b.k]=Date.now();fresh.push(b);}}
   if(!fresh.length)return;saveSave();
