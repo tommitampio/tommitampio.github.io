@@ -2324,8 +2324,8 @@ function startMission(i){
   buildMission(i,false);
   if(ac){setReverb(MISSIONS[i].id);snd.ambient(MISSIONS[i].id);}
   PLAY_UI.forEach(id=>$(id).classList.remove('hidden'));
-  $('hint').style.opacity=1;setTimeout(()=>$('hint').style.opacity=0,6000);
-  coachHide();zoomUI();updHud();msg((isTR(MISSIONS[i].id)?'':MISSIONS[i].n+'. ')+MISSIONS[i].name+((M.rd||0)?' · '+RDN[M.rd]:''),2200);setTimeout(()=>{if(M&&M.state==='play')sub(M.goal,M.guard?6500:2200);},1200);
+  $('hint').style.opacity=1;setTimeout(()=>$('hint').style.opacity=0,Math.max(9000,$('hint').textContent.length*110));
+  coachHide();zoomUI();updHud();msg((isTR(MISSIONS[i].id)?'':MISSIONS[i].n+'. ')+MISSIONS[i].name+((M.rd||0)?' · '+RDN[M.rd]:''),2200);setTimeout(()=>{if(M&&M.state==='play')sub(M.goal,Math.max(M.guard?6500:2200,(M.goal||'').length*110));},1200);
 }
 function toMenu(){
   coachHide();try{bombHudHide();}catch(e){}
