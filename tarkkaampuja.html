@@ -933,7 +933,7 @@ function updPerson(s,dt){
   const g=s.g.position,G=M.guard;s.moving=0;
   if(s.kind==='terror'&&s.mode==='wander'){
     // Huippukokous: hälytys ei lähetä kaikkia terroristeja yhtä aikaa, vaan yksi kerrallaan muutaman sekunnin välein
-    const sm=M.def&&(M.def.id==='summit'||M.def.id==='parade'),pa=M.def&&M.def.id==='parade';if(sm){if((M.alert||M.pan)&&s.alT==null){M.alQ=(M.alQ||0)+1;s.alT=M.time+(pa?8:5)+M.alQ*(pa?8:7);}if(((s.alT!=null&&M.time>s.alT)||M.time>s.goT)&&!(pa&&paradeBusy(s)))s.mode='approach';}
+    const sm=M.def&&(M.def.id==='summit'||M.def.id==='parade'),pa=M.def&&M.def.id==='parade';if(sm){if((M.alert||M.pan)&&s.alT==null){M.alQ=(M.alQ||0)+1;s.alT=M.time+(pa?8:5)+M.alQ*(pa?8:7);}if(((s.alT!=null&&M.time>s.alT)||M.time>s.goT)&&!(pa&&paradeBusy(s))){if(pa&&s.wnT==null)s.wnT=M.time+5;if(!pa||M.time>=s.wnT)s.mode='approach';}}
     else if(M.alert||M.time>s.goT)s.mode='approach';}
   if(s.mode==='wander'){
     if(s.wait>0){s.wait-=dt;if(s.faceStage&&G)turnTo(s,Math.atan2(G.vip.g.position.x-g.x,G.vip.g.position.z-g.z),2,dt);}
@@ -952,7 +952,7 @@ function panic(){const G=M.guard;if(!G)return;
   for(const s of M.soldiers)if(s.alive&&s.kind)s.mode='approach';}
 /* paraati: vain yksi uhka kerrallaan (yksi terroristi TAI ampujan tähtäys), jotta uhat eivät osu päällekkäin */
 function paradeRaw(self){const sn=M.sniper;if(sn&&sn!==self&&sn.alive&&sn.aph===1)return true;
-  for(const t of M.soldiers)if(t!==self&&t.alive&&t.kind==='terror'&&t.mode==='approach')return true;return false;}
+  for(const t of M.soldiers)if(t!==self&&t.alive&&t.kind==='terror'&&(t.mode==='approach'||t.wnT!=null))return true;return false;}
 /* uhan jälkeen pieni hengähdystauko (8 s), ennen kuin seuraava terroristi tai ampuja aloittaa */
 function paradeBusy(self){if(!M||!M.guard||!M.guard.parade)return false;if(paradeRaw(self))return true;return M.pbT!=null&&M.time<M.pbT+8;}
 /* terroristi ehti puhujan luo */
@@ -2561,7 +2561,7 @@ function update(dt){
   updRockets(wdt);weatherUpd(wdt);
   const frz=M.bc&&M.bc.ph===0?M.bc.s:null;
   for(const c of M.civs){updSoldier(c,wdt);skUpd(c,wdt);}
-  for(const s of M.soldiers){if(s!==frz){updSoldier(s,wdt);skUpd(s,wdt);watchHidden(s,wdt);}if(s.alive&&s!==frz){s.arrow.visible=!M.bc&&!s.noArrow;const hid=s.mode==='cover'&&!s.up&&!s.tower;const pw=M.guard&&M.guard.parade&&s.kind==='terror';const pwait=pw&&s.mode!=='approach';s.arrow.material.color.setHex(hid||pwait?0x8a8a8a:s.boss?0xffcc33:0xff2a1a);s.arrow.material.opacity=pwait?0.3:hid?0.6:(pw?0.65+0.35*Math.sin(time*14):s.mode==='cover'?0.75+0.25*Math.sin(time*12):1);s.arrow.position.set(s.g.position.x,s.g.position.y+2.35+Math.sin(time*4)*0.08,s.g.position.z);}}
+  for(const s of M.soldiers){if(s!==frz){updSoldier(s,wdt);skUpd(s,wdt);watchHidden(s,wdt);}if(s.alive&&s!==frz){s.arrow.visible=!M.bc&&!s.noArrow;const hid=s.mode==='cover'&&!s.up&&!s.tower;const pw=M.guard&&M.guard.parade&&s.kind==='terror';const pwait=pw&&s.mode!=='approach'&&s.wnT==null;s.arrow.material.color.setHex(hid||pwait?0x8a8a8a:s.boss?0xffcc33:0xff2a1a);s.arrow.material.opacity=pwait?0.3:hid?0.6:(pw?0.65+0.35*Math.sin(time*14):s.mode==='cover'?0.75+0.25*Math.sin(time*12):1);s.arrow.position.set(s.g.position.x,s.g.position.y+2.35+Math.sin(time*4)*0.08,s.g.position.z);}}
   if(M.tank&&M.tank.arrow)M.tank.arrow.visible=!M.tank.dead&&!M.bc;
   if(M.tank){updTank(M.tank,wdt);if(M.tank.arrow&&!M.tank.dead)M.tank.arrow.position.set(M.tank.pos.x,M.tank.pos.y+5.2+Math.sin(time*4)*0.1,M.tank.pos.z);}
   const arS=0.045*Math.tan(camera.fov*Math.PI/360)/Math.tan(30*Math.PI/180);
