@@ -681,7 +681,7 @@ function makeTextures(){
 }
 
 function initThree(){
-  T=window.THREE;ctLoad();
+  T=window.THREE;ctLoad();gsLoad();
   vC=new T.Vector3();vT=new T.Vector3();vL=new T.Vector3();vA=new T.Vector3();vB=new T.Vector3();
   renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,SET.gfx==='low'?1:1.5));
@@ -1338,7 +1338,7 @@ function updHeli(dt){const hv=M.heli,b=M.boss,g=hv.g;
   if(hv.rs>8&&hv.st!=='crash'&&hv.st!=='wreck'&&g.position.y<hv.y0+9){hv.dt2=(hv.dt2||0)-dt;if(hv.dt2<=0){hv.dt2=0.09;const a=rnd(0,TAU),d=rnd(2.5,4.5);puff(new T.Vector3(g.position.x+Math.cos(a)*d,H(g.position.x,g.position.z)+0.5,g.position.z+Math.sin(a)*d),0xcdb98f,rnd(1.2,2.0),1.6,0.4,2,0.4);}}
   bossTrigger(2.5,48,'Kenraali juoksee kopterille!');
   if(hv.st==='idle'&&hv.go&&!hv.disabled&&!hv.dead){hv.st='spin';hv.t=0;if(M.state==='play')msg('Kopteri käynnistyy!',1500);}
-  if(hv.st==='spin'){hv.t+=dt;hv.rs=Math.min(26,hv.rs+dt*6);if(hv.t>5){hv.st='lift';hv.t=0;hv.vy=0;}}
+  if(hv.st==='spin'){if(!hv.hold)hv.t+=dt;hv.rs=Math.min(26,hv.rs+dt*6);if(hv.t>5){hv.st='lift';hv.t=0;hv.vy=0;}}
   else if(hv.st==='lift'){hv.rs=26;hv.vy=Math.min(3.4,hv.vy+dt*2.2);g.position.y+=hv.vy*dt;g.rotation.z+=(-0.08-g.rotation.z)*Math.min(1,dt*2);if(g.position.y>hv.y0+15)hv.st='fly';}
   else if(hv.st==='fly'){hv.rs=26;hv.spd=Math.min(30,hv.spd+dt*5);const cp=camera.position,dx=g.position.x-cp.x,dz=g.position.z-cp.z,l=Math.hypot(dx,dz)||1;
     const dyw=clamp(angDiff(Math.atan2(-dz/l,dx/l),g.rotation.y),-0.7*dt,0.7*dt);g.rotation.y+=dyw;g.rotation.x+=(clamp(dyw/Math.max(dt,0.001)*0.5,-0.3,0.3)-g.rotation.x)*Math.min(1,dt*2);
@@ -1554,10 +1554,10 @@ function buildBridge(){
     for(const z of [-3.5,3.5])add(new T.BoxGeometry(280,0.03,0.14),0xe8e8e0,cx,B.dy+0.06,B.z0+z,{cast:false,hit:false});}
   add(new T.BoxGeometry(5,0.05,16),0,B.padX,B.dy+0.02,B.z0-8,{mat:asphM,cast:false,hit:false});
   const padT=canvasTex(128,128,(c,w,h)=>{c.fillStyle='#8c867a';c.fillRect(0,0,w,h);c.strokeStyle='#e8c020';c.lineWidth=7;c.beginPath();c.arc(64,64,50,0,TAU);c.stroke();c.fillStyle='#f2f2f2';c.fillRect(40,32,12,64);c.fillRect(76,32,12,64);c.fillRect(40,58,48,12);});
-  add(new T.CylinderGeometry(8,8,0.3,28),0,B.padX,H(B.padX,B.padZ)+0.12,B.padZ,{mat:new T.MeshLambertMaterial({map:padT}),cast:false});
+  add(new T.CylinderGeometry(11,11,0.3,32),0,B.padX,H(B.padX,B.padZ)+0.12,B.padZ,{mat:new T.MeshLambertMaterial({map:padT}),cast:false});
   add(new T.BoxGeometry(5,0.05,16),0,B.padXW,B.dy+0.02,B.z0-8,{mat:asphM,cast:false,hit:false});
-  add(new T.CylinderGeometry(8,8,0.3,28),0,B.padXW,H(B.padXW,B.padZ)+0.12,B.padZ,{mat:new T.MeshLambertMaterial({map:padT}),cast:false});
-  const hv=makeHeli(B.padX,B.padZ,0);M.heli=hv;M.boss=null;hv.hp=8;hv.side='E';hv.st='away';hv.g.visible=false;hv.g.position.y=-300;R.heliT=22;
+  add(new T.CylinderGeometry(11,11,0.3,32),0,B.padXW,H(B.padXW,B.padZ)+0.12,B.padZ,{mat:new T.MeshLambertMaterial({map:padT}),cast:false});
+  const hv=makeHeli(B.padX,B.padZ,0,true);M.heli=hv;M.boss=null;hv.hp=12;hv.side='E';hv.st='away';hv.g.visible=false;hv.g.position.y=-300;R.heliT=22;
   /* silta: kuusi osaa, jotka putoavat erikseen */
   const concr=0x9d9c96,steel=0x6f8294,L=B.len/B.n,dyT=B.dy-0.8,dyB=B.dy-6.0;
   const deckM=new T.MeshLambertMaterial({map:tile(realTex('asph','#d0d0d4',512,[70,71,75],26),6,2.6)});
@@ -1594,8 +1594,8 @@ function buildBridge(){
     add(new T.ConeGeometry(r,h,7),0x6e7f99,x,h/2+20,z,{cast:false,hit:false});add(new T.ConeGeometry(r*0.42,h*0.34,7),0xf4f6f9,x,h*0.83+20,z,{cast:false,hit:false});}
   /* pakenevat viholliset */
   const uni={vest:0x2c2c30,helm:0x1e1e22,pack:0x2a2a2e};
-  for(let i=0;i<12;i++){const lane=B.z0+(i%2?2.1:-2.1)+rnd(-0.5,0.5),x=-112+rnd(0,26),s=makeSoldier(x,lane,Object.assign({extra:{wps:[[x,lane]],noAlert:true}},uni));
-    s.custom=brRun;s.bst='wait';s.brGo=(i<3?3+i*0.7:5.5+(i-3)*2.8)+rnd(0,1.2);s.spd=rnd(4.7,5.6);s.lane=lane;{const aa=rnd(0,TAU),rr=rnd(8.5,12);s.rv=[Math.cos(aa)*rr,Math.sin(aa)*rr];}s.g.rotation.y=Math.PI/2;}
+  for(let i=0;i<16;i++){const lane=B.z0+(i%2?2.1:-2.1)+rnd(-0.5,0.5),x=-112+rnd(0,26),s=makeSoldier(x,lane,Object.assign({extra:{wps:[[x,lane]],noAlert:true}},uni));
+    s.custom=brRun;s.bst='wait';s.brGo=(i<3?3+i*0.7:5.5+(i-3)*2.8)+rnd(0,1.2);s.spd=rnd(4.7,5.6);s.lane=lane;{const aa=rnd(0,TAU),rr=rnd(12.5,16);s.rv=[Math.cos(aa)*rr,Math.sin(aa)*rr];}s.g.rotation.y=Math.PI/2;}
   M.alert=true;
   M.camPos=new T.Vector3(0,H(0,8)+1.6,8);M.yaw0=0;M.pitch0=-0.15;M.yawLim=1.25;
   M.goal='Estä viholliset pääsemästä kopterille: ammu heidät, räjäytä sillan panokset tai pudota kopteri';
@@ -1622,10 +1622,10 @@ function brRun(s,dt){const B=BRG,R=M.br,hv=M.heli,g=s.g;s.moving=0;
   else if(s.bst==='flee'){moveTo(s,s.fdir*200,s.lane,5.2,dt);if(Math.abs(g.position.x)>150||M.time-s.st0>16)brVanish(s);}
   if(s.bst==='goal'){const E=s.side==='E',px=E?B.padX:B.padXW,avail=!hv.dead&&hv.side===s.side&&(hv.st==='idle'||hv.st==='spin');let tx,tz;
     if(!E&&g.position.x>B.xA-6){tx=g.position.x-10;tz=s.lane;}
-    else if(avail){const d=hv.g.localToWorld(new T.Vector3(-0.2,0,1.9));tx=d.x;tz=d.z;}
+    else if(avail){const d=hv.g.localToWorld(new T.Vector3(0.5,0,3.9));tx=d.x;tz=d.z;}
     else{tx=px+s.rv[0];tz=B.padZ+s.rv[1];}
     const arr=moveTo(s,tx,tz,s.spd,dt);
-    if(arr&&avail&&hv.rs<26&&Math.abs(g.position.x-px)<14)brBoard(s);
+    if(arr&&avail&&(hv.st==='spin'||hv.rs<25)&&Math.abs(g.position.x-px)<14)brBoard(s);
     else if(arr){const d=hv.g.position;turnTo(s,Math.atan2(d.x-g.position.x,d.z-g.position.z),3,dt);}}
   if(!s.moving)s.v=Math.max(0,s.v-dt*6);
   animSoldier(s,dt,false);g.position.y=H(g.position.x,g.position.z);return true;}
@@ -1649,7 +1649,7 @@ function updBridge(dt){const B=BRG,R=M.br,hv=M.heli;
   if(!R.hello&&M.time>1.2){R.hello=true;msg('Viholliset pakenevat sillan yli!',2200);sub('Ammu heidät, räjäytä sillan panokset tai pudota kopteri',3600);}
   const sc=0.045*Math.tan(camera.fov*Math.PI/360)/Math.tan(30*Math.PI/180)*1.3;
   const live=M.soldiers.filter(s=>s.alive&&!s.aboard),east=live.filter(s=>s.g.position.x>B.xB+1).length,west=live.length-east;
-  if(!R.armed&&!R.armAt&&live.some(s=>s.g.position.x>B.xA+4&&s.g.position.x<B.xB)){R.armAt=M.time+5;sub('Sillan panokset virittyvät…',2200);}
+  if(!R.armed&&!R.armAt&&live.some(s=>s.g.position.x>B.xA+4&&s.g.position.x<B.xB)){R.armAt=M.time+7;sub('Sillan panokset virittyvät…',2200);}
   if(!R.armed&&R.armAt&&M.time>=R.armAt){R.armed=true;for(const ch of R.charges){ch.armed=true;ch.ar.visible=true;}msg('Sillan panokset aktivoitu!',2000);}
   if(hv.st==='away'&&M.time>=R.heliT){const side=(R.broken&&east===0&&west>0)?'W':'E';brHeliTo(side,false);msg(side==='W'?'Kopteri lähestyy vasemmalta!':'Kopteri lähestyy oikealta!',2200);}
   if(R.broken&&!R.rr&&hv.side==='E'&&!hv.dead&&(hv.st==='app'||(hv.st==='idle'&&!hv.go&&!R.pass.some(s=>s.alive&&s.aboard)))&&east===0&&west>0){
@@ -1660,9 +1660,11 @@ function updBridge(dt){const B=BRG,R=M.br,hv=M.heli;
     if(!f.hit&&f.g.position.y<-27){f.hit=true;const q=new T.Vector3(B.xA+(f.k+0.5)*B.len/B.n,1.8,B.z0);for(let i=0;i<4;i++)splash(new T.Vector3(q.x+rnd(-8,8),1.8,q.z+rnd(-3,3)));snd.boom(0.5,q);}
     if(f.g.position.y<-42)f.g.visible=false;}
   if(M.state!=='play')return;
+  {const near=live.filter(s=>(s.bst==='goal'&&s.side===hv.side&&Math.hypot(s.g.position.x-hv.g.position.x,s.g.position.z-hv.g.position.z)<38)||(hv.side==='E'&&s.bst==='run'&&s.g.position.x>B.xA+6)||(hv.side==='W'&&s.bst==='strand')).length;
+   hv.hold=hv.st==='spin'&&near>0&&(R.holdT||0)<16;if(hv.hold)R.holdT=(R.holdT||0)+dt;}
   updHeli(dt);
   if(!R.har){R.har=rideArrow();R.har.material.color.set(0xff4a2a);R.har.visible=false;}
-  {const hs=hv.st,show=!hv.dead&&(hs==='app'||hs==='idle'||hs==='spin'||hs==='lift'||hs==='fly');R.har.visible=show;if(show){R.har.position.set(hv.g.position.x,hv.g.position.y+9,hv.g.position.z);R.har.scale.set(sc,sc,1);}}
+  {const hs=hv.st,show=!hv.dead&&(hs==='app'||hs==='idle'||hs==='spin'||hs==='lift'||hs==='fly');R.har.visible=show;if(show){R.har.position.set(hv.g.position.x,hv.g.position.y+12,hv.g.position.z);R.har.scale.set(sc,sc,1);}}
   if(hv.st==='broken'&&!hv.dead){destroyVeh(hv);explode(hv.g.position.clone().setY(hv.g.position.y+1.5),5,2.5,true);}
   if(!R.hd&&(hv.dead||hv.st==='crash'||hv.st==='wreck')){R.hd=true;R.har.visible=false;brKillAboard();R.cut=true;msg(R.aboard?'Kopteri tuhottu!':'Kopteri tuhottu – pakoreitti poikki',2200);}
   if(!R.over&&hv.st==='fly'&&R.pass.some(s=>s.alive)){const cp=camera.position,dx=hv.g.position.x-cp.x,dz=hv.g.position.z-cp.z;
