@@ -5556,7 +5556,7 @@ setInterval(()=>{if(!APP.on)return;
   APP.next-=dt;if(APP.next>0)return;APP.next=rnd(1.6,2.8)*(M.def&&M.def.id==='copter'?1.8:1);
   try{let t=(M.def&&M.def.id==='copter')?carBot():null;if(!t)t=botPick();if(t&&t.k==='sol'&&(!t.s.alive||!t.s.g.visible)){const cb=carBot();if(cb)t=cb;}
     APP.dbg=t?('kohde: '+t.k):'ei kohdetta';
-    if(t&&t.k==='car'){const left=M.ride&&M.ride.cars?M.ride.cars.filter(c=>!c.dead&&!c.disabled&&!c.escaped).length:0;if(left<=1){APP.dbg='viimeinen auto, ei ammu';return;}
+    if(t&&t.k==='car'){const left=M.ride&&M.ride.cars?M.ride.cars.filter(c=>!c.dead&&!c.disabled&&!c.escaped).length:0;
       const pt=new T.Vector3();t.m.getWorldPosition(pt);snd.shot&&snd.shot();
       const hit=Math.random()<APP.acc;if(hit)vehHit(t.v,1,pt);else puff(pt.clone().add(new T.Vector3(rnd(-1,1),rnd(-.5,.5),0)),0xb0a490,0.6,0.6,0.5,1,0.6);
       APP.dbg=(t.v.hp!=null?'auto hp '+t.v.hp:'auto')+(hit?' osuma':' huti');return;}
