@@ -680,7 +680,7 @@ function makeTextures(){
 }
 
 function initThree(){
-  T=window.THREE;ctLoad();gsLoad();
+  T=window.THREE;ctLoad();
   vC=new T.Vector3();vT=new T.Vector3();vL=new T.Vector3();vA=new T.Vector3();vB=new T.Vector3();
   renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,SET.gfx==='low'?1:1.5));
@@ -4772,9 +4772,9 @@ function updChopper(dt){const R=M.ride,C=R.C;R.t+=dt;
   fuelHud(R);
   if(R.t>FUEL_T&&M.endT<0){endMission(false,'Kopterin polttoaine loppui');return;}
   /* loppuvaihe: vihollisen kopteri */
-  if(R.phase===0&&aliveCount()===0){R.phase=1;const a=C.th+Math.PI,eh=makeHeli(C.cx+Math.sin(a)*170,C.cz+Math.cos(a)*170,0,true);
+  if(R.phase===0&&aliveCount()===0){R.phase=1;const a=C.th+Math.PI,eh=makeHeli(C.cx+Math.sin(a)*170,C.cz+Math.cos(a)*170,0);
     eh.g.position.y=70;eh.st='fly';eh.rs=26;eh.ph='in';eh.fireT=4;R.eh=eh;R.ar=rideArrow();
-    const mz=new T.Object3D();mz.position.set(8.4,1.3,0);eh.g.add(mz);eh.sh={alive:true,muzzle:mz,g:eh.g,rec:0};
+    const mz=new T.Object3D();mz.position.set(eh.big?8.4:2.6,eh.big?1.3:1.0,0);eh.g.add(mz);eh.sh={alive:true,muzzle:mz,g:eh.g,rec:0};
     msg('Vihollisen kopteri lähestyy!',2400);setTimeout(()=>{if(M&&M.state==='play')sub('Ammu kopteria viisi kertaa, niin se putoaa',2600);},1500);}
   const eh=R.eh;if(!eh)return;const g=eh.g;
   eh.rot.rotation.y+=eh.rs*dt;if(eh.rot2)eh.rot2.rotation.y-=eh.rs*dt;eh.tr.rotation.z+=eh.rs*2.4*dt;
