@@ -951,8 +951,10 @@ function panic(){const G=M.guard;if(!G)return;
   if(M.def&&(M.def.id==='summit'||M.def.id==='parade')){M.pan=true;return;}
   for(const s of M.soldiers)if(s.alive&&s.kind)s.mode='approach';}
 /* paraati: vain yksi uhka kerrallaan (yksi terroristi TAI ampujan tähtäys), jotta uhat eivät osu päällekkäin */
-function paradeBusy(self){if(!M||!M.guard||!M.guard.parade)return false;const sn=M.sniper;if(sn&&sn.alive&&sn.aph===1)return true;
+function paradeRaw(self){const sn=M.sniper;if(sn&&sn!==self&&sn.alive&&sn.aph===1)return true;
   for(const t of M.soldiers)if(t!==self&&t.alive&&t.kind==='terror'&&t.mode==='approach')return true;return false;}
+/* uhan jälkeen pieni hengähdystauko (5 s), ennen kuin seuraava terroristi tai ampuja aloittaa */
+function paradeBusy(self){if(!M||!M.guard||!M.guard.parade)return false;if(paradeRaw(self))return true;return M.pbT!=null&&M.time<M.pbT+5;}
 /* terroristi ehti puhujan luo */
 function detonate(s){const p=s.g.position.clone();M.failAt=p.clone().setY(p.y+1.2);s.alive=false;s.g.visible=false;M.boomed=true;
   explode(p.clone().setY(p.y+1),9,3,true);
@@ -1207,6 +1209,7 @@ function buildParadeContent(){
   M.goal='Suojele presidenttiä: 3 terroristia väkijoukossa ja ampuja katolla';
   M.upd=updParade;}
 function updParade(dt){const sn=M.sniper,G=M.guard,L=M.laser;
+  if(M.state==='play'&&paradeRaw(null))M.pbT=M.time;
   if(sn&&sn.alive&&G.vip.alive&&(M.state==='play'||M.state==='bcam')){
     if(sn.aph==null&&(M.time>M.snT||(M.alert&&M.time>Math.max(M.alertT+9,22)))&&!paradeBusy(sn)){sn.aph=1;sn.aimT=11;sn.up=true;sn.noArrow=false;if(M.state==='play')msg('Ampuja katolla!',1800);snd.alarm();}
     if(sn.aph===1){sn.aimT-=dt;const a=new T.Vector3(),b=new T.Vector3();sn.muzzle.getWorldPosition(a);G.vip.hm.getWorldPosition(b);
