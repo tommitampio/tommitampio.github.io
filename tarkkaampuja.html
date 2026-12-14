@@ -933,7 +933,7 @@ function updPerson(s,dt){
   const g=s.g.position,G=M.guard;s.moving=0;
   if(s.kind==='terror'&&s.mode==='wander'){
     // Huippukokous: hälytys ei lähetä kaikkia terroristeja yhtä aikaa, vaan yksi kerrallaan muutaman sekunnin välein
-    const sm=M.def&&(M.def.id==='summit'||M.def.id==='parade'),pa=M.def&&M.def.id==='parade';if(sm){if((M.alert||M.pan)&&s.alT==null){M.alQ=(M.alQ||0)+1;s.alT=M.time+(pa?8:5)+M.alQ*(pa?8:7);}if((s.alT!=null&&M.time>s.alT)||M.time>s.goT)s.mode='approach';}
+    const sm=M.def&&(M.def.id==='summit'||M.def.id==='parade'),pa=M.def&&M.def.id==='parade';if(sm){if((M.alert||M.pan)&&s.alT==null){M.alQ=(M.alQ||0)+1;s.alT=M.time+(pa?8:5)+M.alQ*(pa?8:7);}if(((s.alT!=null&&M.time>s.alT)||M.time>s.goT)&&!(pa&&paradeBusy(s)))s.mode='approach';}
     else if(M.alert||M.time>s.goT)s.mode='approach';}
   if(s.mode==='wander'){
     if(s.wait>0){s.wait-=dt;if(s.faceStage&&G)turnTo(s,Math.atan2(G.vip.g.position.x-g.x,G.vip.g.position.z-g.z),2,dt);}
@@ -948,8 +948,11 @@ function updPerson(s,dt){
 }
 function panic(){const G=M.guard;if(!G)return;
   for(const c of M.civs)if(c.alive){if(c.kind==='vip')c.mode='cower';else if(c.kind!=='guard'){c.mode='flee';c.dst=null;c.spd2=rnd(3.2,4.2);}}
-  if(M.def&&M.def.id==='summit'){M.pan=true;return;}
+  if(M.def&&(M.def.id==='summit'||M.def.id==='parade')){M.pan=true;return;}
   for(const s of M.soldiers)if(s.alive&&s.kind)s.mode='approach';}
+/* paraati: vain yksi uhka kerrallaan (yksi terroristi TAI ampujan tähtäys), jotta uhat eivät osu päällekkäin */
+function paradeBusy(self){if(!M||!M.guard||!M.guard.parade)return false;const sn=M.sniper;if(sn&&sn.alive&&sn.aph===1)return true;
+  for(const t of M.soldiers)if(t!==self&&t.alive&&t.kind==='terror'&&t.mode==='approach')return true;return false;}
 /* terroristi ehti puhujan luo */
 function detonate(s){const p=s.g.position.clone();M.failAt=p.clone().setY(p.y+1.2);s.alive=false;s.g.visible=false;M.boomed=true;
   explode(p.clone().setY(p.y+1),9,3,true);
@@ -1205,7 +1208,7 @@ function buildParadeContent(){
   M.upd=updParade;}
 function updParade(dt){const sn=M.sniper,G=M.guard,L=M.laser;
   if(sn&&sn.alive&&G.vip.alive&&(M.state==='play'||M.state==='bcam')){
-    if(sn.aph==null&&(M.time>M.snT||(M.alert&&M.time>Math.max(M.alertT+9,22)))){sn.aph=1;sn.aimT=11;sn.up=true;sn.noArrow=false;if(M.state==='play')msg('Ampuja katolla!',1800);snd.alarm();}
+    if(sn.aph==null&&(M.time>M.snT||(M.alert&&M.time>Math.max(M.alertT+9,22)))&&!paradeBusy(sn)){sn.aph=1;sn.aimT=11;sn.up=true;sn.noArrow=false;if(M.state==='play')msg('Ampuja katolla!',1800);snd.alarm();}
     if(sn.aph===1){sn.aimT-=dt;const a=new T.Vector3(),b=new T.Vector3();sn.muzzle.getWorldPosition(a);G.vip.hm.getWorldPosition(b);
       const p=L.geometry.attributes.position;p.setXYZ(0,a.x,a.y,a.z);p.setXYZ(1,b.x,b.y,b.z);p.needsUpdate=true;L.visible=sn.aimT>2.5||Math.sin(time*30)>0;
       if(sn.aimT<=0&&M.state==='play'){sn.aph=2;L.visible=false;sn.rec=1;muzzleFlash(a,1.2);snd.enemyShot(a);const d=b.clone().sub(a).normalize();
