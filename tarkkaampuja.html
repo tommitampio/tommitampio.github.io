@@ -5554,7 +5554,7 @@ setInterval(()=>{if(!APP.on)return;
   const dt=0.2;APP.t-=dt;$('appBadge').textContent=APP.ic+' '+trS(APP.name)+' '+Math.max(0,Math.ceil(APP.t))+' s';$('appBadge').classList.remove('hidden');
   if(APP.t<=0){appEnd(APP.ic+' '+trS(APP.name==='Oppipoika'?'Oppipoika lähti kotiin. Voit palkata hänet uudelleen.':'Harjoittelija lähti kotiin. Voit palkata hänet uudelleen.'));return;}
   APP.next-=dt;if(APP.next>0)return;APP.next=rnd(1.6,2.8);
-  try{let t=botPick();if(t&&t.k==='sol'&&(!t.s.alive||!t.s.g.visible)){const cb=carBot();if(cb)t=cb;}
+  try{let t=(M.def&&M.def.id==='copter')?carBot():null;if(!t)t=botPick();if(t&&t.k==='sol'&&(!t.s.alive||!t.s.g.visible)){const cb=carBot();if(cb)t=cb;}
     if(t&&t.k==='car'){const left=M.ride&&M.ride.cars?M.ride.cars.filter(c=>!c.dead&&!c.disabled&&!c.escaped).length:0;if(left<=1)return;
       const pt=new T.Vector3();t.m.getWorldPosition(pt);snd.shot&&snd.shot();
       if(Math.random()<APP.acc)vehHit(t.v,1,pt);else puff(pt.clone().add(new T.Vector3(rnd(-1,1),rnd(-.5,.5),0)),0xb0a490,0.6,0.6,0.5,1,0.6);
