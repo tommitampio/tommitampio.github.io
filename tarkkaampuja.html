@@ -4762,7 +4762,8 @@ Object.assign(TRD,{"Kenraalilla on kultainen lakki. Ammu hänet ennen kuin hän 
 let tbTaps=[];
 function testerBonus(){if(SAVE.tBonus){toast('Bonus on jo otettu 🙂',2200);return;}SAVE.tBonus=1;SAVE.pts+=50000;SAVE.mg=Math.min(5,(SAVE.mg||0)+2);SAVE.rkt=Math.min(3,(SAVE.rkt||0)+2);SAVE.simo=Math.min(4,(SAVE.simo||0)+1);saveSave();refreshShopBtn();try{initAudio();snd.buy();}catch(e){}
   toast('🎁 Testaajan bonus!<br><small>+50 000 · 🔫 +2 · 🚀 +2 · 🤫 +1</small>',4200);}
-function showCredits(){toast('🏆 '+'Ensimmäiset testaajat'+'<br><small>'+(CREDITS.length?CREDITS.join(', '):'Tähän tulevat pelin ensimmäisten testaajien nimet. Kiitos!')+'<br><br>Peli: Tommi Tampio<br>Ihmishahmot: Quaternius (CC0) · Pinnat: ambientCG (CC0)</small>',5000);}
+Object.assign(TRD,{'Tehty Clauden avulla':['Made with the help of Claude','Gjort med hjälp av Claude','Entstanden mit Hilfe von Claude','Réalisé avec l\'aide de Claude','Hecho con la ayuda de Claude']});
+function showCredits(){toast('🏆 '+'Ensimmäiset testaajat'+'<br><small>'+(CREDITS.length?CREDITS.join(', '):'Tähän tulevat pelin ensimmäisten testaajien nimet. Kiitos!')+'<br><br>Peli: Tommi Tampio<br>Tehty Clauden avulla<br>Ihmishahmot: Quaternius (CC0) · Pinnat: ambientCG (CC0)</small>',5000);}
 (function(){
   const sr=$('bNew')&&$('bNew').closest('.setrow');
   if(sr){const r=document.createElement('div');r.className='setrow';r.innerHTML='<span>🌐 Kieli</span><button id="tLang" class="tog on" style="min-width:130px">Suomi</button>';sr.parentNode.insertBefore(r,sr);
