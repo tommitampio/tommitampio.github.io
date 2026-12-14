@@ -953,8 +953,8 @@ function panic(){const G=M.guard;if(!G)return;
 /* paraati: vain yksi uhka kerrallaan (yksi terroristi TAI ampujan tähtäys), jotta uhat eivät osu päällekkäin */
 function paradeRaw(self){const sn=M.sniper;if(sn&&sn!==self&&sn.alive&&sn.aph===1)return true;
   for(const t of M.soldiers)if(t!==self&&t.alive&&t.kind==='terror'&&t.mode==='approach')return true;return false;}
-/* uhan jälkeen pieni hengähdystauko (5 s), ennen kuin seuraava terroristi tai ampuja aloittaa */
-function paradeBusy(self){if(!M||!M.guard||!M.guard.parade)return false;if(paradeRaw(self))return true;return M.pbT!=null&&M.time<M.pbT+5;}
+/* uhan jälkeen pieni hengähdystauko (8 s), ennen kuin seuraava terroristi tai ampuja aloittaa */
+function paradeBusy(self){if(!M||!M.guard||!M.guard.parade)return false;if(paradeRaw(self))return true;return M.pbT!=null&&M.time<M.pbT+8;}
 /* terroristi ehti puhujan luo */
 function detonate(s){const p=s.g.position.clone();M.failAt=p.clone().setY(p.y+1.2);s.alive=false;s.g.visible=false;M.boomed=true;
   explode(p.clone().setY(p.y+1),9,3,true);
