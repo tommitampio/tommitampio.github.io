@@ -3204,8 +3204,9 @@ const DTASK=[{k:'kills',n:'Kaada 10 vihollista',g:10},{k:'heads',n:'Ammu 3 pää
 const WHEEL=[{t:'×1',m:1},{t:'+500',a:500},{t:'×1,5',m:1.5},{t:'+1000',a:1000},{t:'×2',m:2},{t:'+250',a:250},{t:'×3',m:3},{t:'+2000',a:2000}];
 function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function dayGap(a,b){return Math.round((new Date(b+'T12:00')-new Date(a+'T12:00'))/864e5);}
+function seedShuffle(arr,key){let h=0;for(const c of String(key))h=(h*31+c.charCodeAt(0))>>>0;const r=()=>{h=(h*1664525+1013904223)>>>0;return h/4294967296;};const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function dState(){if(!SAVE.daily)SAVE.daily={last:null,streak:0,tasks:null};const D=SAVE.daily,td=today();
-  if(!D.tasks||D.tasks.date!==td){const pool=DTASK.filter(t=>t.k!=='p2'||p2Open()).sort(()=>Math.random()-0.5).slice(0,3);D.tasks={date:td,list:pool.map(t=>({k:t.k,n:t.n,g:t.g,p:0,ok:false})),all:false};saveSave();}
+  if(!D.tasks||D.tasks.date!==td){const pool=seedShuffle(DTASK.filter(t=>t.k!=='p2'||p2Open()),td).slice(0,3);D.tasks={date:td,list:pool.map(t=>({k:t.k,n:t.n,g:t.g,p:0,ok:false})),all:false};saveSave();}
   return D;}
 function dailyProg(win){const D=dState();let gained=0;
   for(const t of D.tasks.list){if(t.ok)continue;const add=t.k==='kills'||t.k==='kills2'?M.kills:t.k==='heads'?M.heads:t.k==='wins'?(win?1:0):t.k==='p2'?(win&&M.hard?1:0):t.k==='stars'?(win&&M.stars3?1:0):0;
