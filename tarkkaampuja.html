@@ -4266,11 +4266,34 @@ function thumb(id){if(!THUMB)THUMB={};if(THUMB[id])return THUMB[id];
    case 'chopper':sky('#3a6aa8','#f0b878','#f6d0a0');glow(90,70,90,'rgba(255,220,150,.6)');skyline(185,'#4a4a60',40,110,0.05,9);skyline(200,'#2a2838',20,70,0.1,5);
      g.fillStyle='#1c1c24';g.fillRect(0,0,26,H);g.fillRect(W-26,0,26,H);g.fillRect(0,0,W,14);g.fillStyle='#2a2c30';g.fillRect(0,H-20,W,20);g.fillStyle='#111';g.fillRect(40,H-12,W-80,5);
      heli(330,70,0.8,'#2e3228');scope(330,72,26);break;
-   case 'chase':case 'convoy':case 'armored':case 'copter':sky('#6a90c0','#e8d8b8');g.fillStyle='#3a3a40';g.beginPath();g.moveTo(0,H);g.lineTo(215,95);g.lineTo(265,95);g.lineTo(W,H);g.fill();
-     g.fillStyle='rgba(255,255,255,.7)';for(let k=0;k<6;k++){const y=100+k*k*3.4,w=1+k*1.2;g.fillRect(240-w/2,y,w,4+k*2);}
-     skyline(100,'#7a7468',30,80,0,6);g.fillStyle='#5a5650';g.fillRect(0,60,150,80);g.fillRect(330,50,150,90);
-     g.fillStyle='#3a4a3a';g.fillRect(210,108,58,24);g.fillStyle='#222';g.fillRect(214,128,12,8);g.fillRect(252,128,12,8);g.fillStyle='rgba(180,220,255,.6)';g.fillRect(218,111,42,8);
-     g.fillStyle='#3a3f45';g.fillRect(0,H-34,W,34);g.fillStyle='#ff3020';g.fillRect(20,H-28,30,8);g.fillRect(W-50,H-28,30,8);scope(239,112,22);break;
+   case 'convoy':sky('#5a6a7a','#c8a878');
+     g.fillStyle='#3a3a40';g.beginPath();g.moveTo(0,H);g.lineTo(200,95);g.lineTo(280,95);g.lineTo(W,H);g.fill();
+     g.fillStyle='rgba(255,255,255,.6)';for(let k=0;k<5;k++){g.fillRect(240-(1+k)/2,100+k*k*4,1+k,4+k*2);}
+     truck(150,118,0.6,'#4a5a34');truck(236,113,0.5,'#4a5a34');truck(300,121,0.7,'#3e4e2c');
+     g.fillStyle='#111';g.fillRect(0,0,W,14);g.fillRect(0,0,22,H);g.fillRect(W-22,0,22,H);
+     g.fillStyle='#1c1c20';g.beginPath();g.ellipse(120,H-30,40,26,0,0,TAU);g.fill();
+     scope(240,112,20);break;
+   case 'chase':sky('#2a2c48','#d8703a');glow(240,150,120,'rgba(255,160,80,.5)');
+     g.fillStyle='#2c2c34';g.beginPath();g.moveTo(0,H);g.lineTo(200,100);g.lineTo(280,100);g.lineTo(W,H);g.fill();
+     for(let i=0;i<6;i++){g.fillStyle='#1a1a20';g.fillRect(60+i*75,70,3,60);disc(62+i*75,70,4,'rgba(255,220,140,.95)');glow(62+i*75,70,30,'rgba(255,220,140,.35)');}
+     g.fillStyle='#8a1e1e';g.fillRect(215,104,50,22);g.fillRect(225,94,30,12);disc(218,116,3,'#fff8d0');disc(262,116,3,'#fff8d0');glow(240,120,50,'rgba(255,240,200,.5)');
+     g.fillStyle='#3a3530';g.fillRect(0,H-60,W,60);g.fillStyle='#6a6258';g.fillRect(0,H-70,W,6);g.fillRect(0,H-70,6,70);g.fillRect(W-6,H-70,6,70);
+     g.strokeStyle='rgba(255,255,255,.25)';g.lineWidth=2;for(let k=0;k<7;k++){const y=H-120+k*12;g.beginPath();g.moveTo(rnd(0,60),y);g.lineTo(rnd(120,200),y);g.stroke();}
+     scope(240,116,24);break;
+   case 'armored':sky('#5a6068','#b0a890');
+     g.fillStyle='#6a6a5a';g.fillRect(0,150,W,50);
+     g.fillStyle='#d8d4c8';g.fillRect(330,96,70,60);g.fillStyle='rgba(120,180,220,.6)';g.fillRect(340,106,50,18);
+     for(let i=0;i<6;i++){g.fillStyle=i%2?'#f0f0f0':'#c82a20';g.fillRect(150+i*22,150,22,10);}g.fillStyle='#333';g.fillRect(150,160,130,3);
+     barrels(40,178,3,1);
+     g.fillStyle='#3a3f44';g.fillRect(0,0,W,22);g.fillStyle='#2a2e32';g.fillRect(0,H-40,W,40);
+     for(let x=10;x<W;x+=40)disc(x,H-30,2,'#555');
+     scope(260,140,18);break;
+   case 'copter':sky('#0b1a2a','#1e3a4a');
+     for(let x=0;x<W;x+=60)for(let y=0;y<H;y+=50){g.fillStyle='rgba(60,140,120,.35)';g.fillRect(x+6,y+6,44,36);}
+     g.fillStyle='rgba(20,30,30,.9)';g.fillRect(0,60,W,8);g.fillRect(180,0,8,H);
+     for(let i=0;i<8;i++)glow(rnd(0,W),rnd(0,H),18,'rgba(255,200,80,.35)');
+     glow(60,30,40,'rgba(230,40,40,.5)');glow(W-60,30,40,'rgba(40,120,255,.5)');
+     scope(240,112,26);break;
    case 'city':sky('#2a3a6a','#e88a5a','#f2b27a');glow(380,120,120,'rgba(255,200,130,.65)');skyline(150,'#3a3550',60,120,0.08,3);skyline(170,'#1d1b2a',30,90,0.12,7);
      g.fillStyle='#14131c';g.fillRect(0,168,W,32);g.fillStyle='rgba(255,220,140,.5)';for(let x=0;x<W;x+=40)g.fillRect(x,183,18,2);truck(250,188,0.9,'#2a3020');truck(330,188,0.9,'#2a3020');scope(300,170,20);break;
    case 'field':sky('#5a86b8','#f4c88a');glow(110,110,110,'rgba(255,230,160,.7)');ridge(120,14,'#6a7a5a',2);ridge(140,10,'#4a6a34',5);g.fillStyle=lg(g,0,140,0,H,[[0,'#5a7a2a'],[1,'#2a3a14']]);g.fillRect(0,140,W,60);
