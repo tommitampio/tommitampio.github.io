@@ -5506,7 +5506,7 @@ function botCombat(dt){
   if(M.state!=='play'||M.paused||M.endT>=0||M.bc)return;
   if(!botValid(BOT.cur)){BOT.cur=botPick();BOT.aimT=0;}
   const t=BOT.cur;
-  if(!t){BOT.idle+=dt;if(BOT.idle>20)botStop('🤫 Simo ei löytänyt kohdetta. Maksu palautettiin.',true);return;}
+  if(!t){BOT.idle+=dt;if(M.mag<magSize()&&M.reloadT<=0&&M.cycleT<=0)startReload();if(BOT.idle>20)botStop('🤫 Simo ei löytänyt kohdetta. Maksu palautettiin.',true);return;}
   if(t.k==='wait'){
     /* odottaa laseria: kiikari vuorotellen päälle ja pois, katse ampujan katolle */
     BOT.idle=0;BOT.waitT=(BOT.waitT||0)+dt;BOT.scanT=(BOT.scanT||0)-dt;
