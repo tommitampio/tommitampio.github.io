@@ -5347,7 +5347,7 @@ function buildPolice(){
   H=()=>0;M.hard=false;M.mult=1;M.p3=false;M.p4=false;
   baseScene({fog:0xbcd3e3,fogN:120,fogF:560,top:0x2f74c4,bot:0xcfe2ef,sun:[0.5,0.6,-0.5],sunCol:0xfff6d8,hemiS:0xd9ecff,hemiG:0x5a6a3a,hemiI:0.8,dirC:0xfff4dc,dirI:0.95,focusZ:-60});
   clouds(10,0xffffff,220);
-  terrain(H,(c,x,y,z)=>{const n=0.5+0.5*Math.sin(x*0.3)*Math.cos(z*0.27);c.setRGB(0.96+0.04*n,0.96+0.04*n,0.96+0.04*n);},1000,40,tile(maaTex('hiekka')||realTex('grs','#ffffff',256,[232,232,232],12),110,110));
+  terrain(H,(c,x,y,z)=>{const n=0.5+0.5*Math.sin(x*0.3)*Math.cos(z*0.27);c.setRGB(0.96+0.04*n,0.96+0.04*n,0.96+0.04*n);},1000,40,tile(maaTex('ruoho')||realTex('grs','#ffffff',256,[232,232,232],12),110,110));
   const lane=new T.Mesh(new T.PlaneGeometry(22,150),new T.MeshLambertMaterial({color:0xa9a08c,map:tile(realTex('snd','#ffffff',256,[236,236,236],10),7,47)}));lane.rotation.x=-Math.PI/2;lane.position.set(0,0.03,-70);lane.receiveShadow=true;scene.add(lane);
   const line=new T.Mesh(new T.PlaneGeometry(22,0.22),new T.MeshLambertMaterial({color:0xf4f4f0}));line.rotation.x=-Math.PI/2;line.position.set(0,0.05,0.2);scene.add(line);
   add(new T.BoxGeometry(70,5.5,7),0x6b5a3c,0,2.6,-84);
