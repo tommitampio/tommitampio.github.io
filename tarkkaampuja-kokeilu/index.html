@@ -1221,6 +1221,7 @@ function buildParadeContent(){
   M.goal='Odota rauhassa ja ammu se, jonka nuoli alkaa vilkkua: juokseva terroristi tai ampuja, jonka laser näkyy';
   M.upd=updParade;}
 function updParade(dt){const sn=M.sniper,G=M.guard,L=M.laser;
+  for(const t of M.soldiers)if(t.alive&&t.kind==='terror')t.noArrow=false;
   /* Vahtikoira: jos yksi terroristi on jäänyt jumiin eikä mitään tapahdu, se tuodaan esiin */
   if(M.state==='play'){const n=aliveCount();if(n!==M.wdN){M.wdN=n;M.wdT=M.time;}
     const idle=M.time-(M.wdT||0);
@@ -3801,7 +3802,7 @@ function buildSummitContent(){buildParadeContent();const G=M.guard;
   M.sniper.laser=M.laser;M.snipers=[M.sniper,s2];M.sniper.snT=M.snT;s2.snT=M.snT+14+rnd(0,6);
   for(const t of M.soldiers)if(t.kind==='terror')t.goT+=28;M.alQ=0;
   M.goal='Huippukokous: 5 terroristia väkijoukossa ja 2 ampujaa katoilla';M.upd=updSummit;}
-function updSummit(dt){const G=M.guard;for(const sn of M.snipers){const L=sn.laser;
+function updSummit(dt){const G=M.guard;for(const t of M.soldiers)if(t.alive&&t.kind==='terror')t.noArrow=false;for(const sn of M.snipers){const L=sn.laser;
   if(sn.alive&&G.vip.alive&&(M.state==='play'||M.state==='bcam')){
     if(sn.aph==null&&(M.time>sn.snT||(M.alert&&M.time>M.alertT+5+(sn===M.snipers[1]?13:0)))){sn.aph=1;sn.aimT=12;sn.up=true;sn.noArrow=false;if(M.state==='play'){const sx=sn.g.position.x-camera.position.x;msg('Ampuja katolla '+(sx<0?'VASEMMALLA':'OIKEALLA')+'!',2200);}snd.alarm();}
     if(sn.aph===1){sn.aimT-=dt;const a=new T.Vector3(),b=new T.Vector3();sn.muzzle.getWorldPosition(a);G.vip.hm.getWorldPosition(b);const p=L.geometry.attributes.position;p.setXYZ(0,a.x,a.y,a.z);p.setXYZ(1,b.x,b.y,b.z);p.needsUpdate=true;L.visible=sn.aimT>2.5||Math.sin(time*30)>0;
