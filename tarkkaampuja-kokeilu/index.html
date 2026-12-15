@@ -1223,10 +1223,17 @@ function buildParadeContent(){
 function updParade(dt){const sn=M.sniper,G=M.guard,L=M.laser;
   /* Vahtikoira: jos yksi terroristi on jäänyt jumiin eikä mitään tapahdu, se tuodaan esiin */
   if(M.state==='play'){const n=aliveCount();if(n!==M.wdN){M.wdN=n;M.wdT=M.time;}
-    const ter=M.soldiers.filter(x=>x.alive&&x.kind==='terror');
-    if(ter.length===1&&M.time-(M.wdT||0)>25){const t=ter[0];
-      if(t.mode==='wander'){t.mode='approach';t.wnT=null;t.alT=null;}
-      if(M.time-(M.wdT||0)>45&&t.mode==='approach'&&!t.wdMoved&&G&&G.vip){t.wdMoved=1;t.g.position.x=G.vip.g.position.x+6;t.g.position.z=-52;}}}
+    const idle=M.time-(M.wdT||0);
+    if(idle>25){
+      /* kaikki odottavat terroristit lähtevät liikkeelle, ei vain yksi */
+      for(const t of M.soldiers)if(t.alive&&t.kind==='terror'&&t.mode==='wander'){t.mode='approach';t.wnT=null;t.alT=null;}
+      /* ampuja nousee katolle, vaikka terroristi olisi jumissa */
+      if(sn&&sn.alive&&sn.aph==null){sn.aph=1;sn.aimT=11;sn.up=true;sn.noArrow=false;}
+    }
+    if(idle>45&&G&&G.vip){
+      /* viimeinen keino: jumiin jäänyt terroristi siirretään näkyviin kadulle */
+      for(const t of M.soldiers)if(t.alive&&t.kind==='terror'&&t.mode==='wander'&&!t.wdMoved){t.wdMoved=1;t.mode='approach';t.g.position.x=G.vip.g.position.x+6;t.g.position.z=-52;}
+    }}
   if(M.state==='play'&&paradeRaw(null))M.pbT=M.time;
   if(sn&&sn.alive&&G.vip.alive&&(M.state==='play'||M.state==='bcam')){
     if(sn.aph==null&&(M.time>M.snT||(M.alert&&M.time>Math.max(M.alertT+9,22)))&&!paradeBusy(sn)){sn.aph=1;sn.aimT=11;sn.up=true;sn.noArrow=false;if(M.state==='play')msg('Ampuja katolla!',1800);snd.alarm();}
