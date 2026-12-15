@@ -5471,8 +5471,8 @@ setInterval(()=>{const fail=botVis('result')&&$('resTitle').classList.contains('
 function botPart(t){let r=null;t.g.traverse(m=>{if(m.isMesh&&m.userData&&m.userData.part==='head')r=m;});if(!r)t.g.traverse(m=>{if(!r&&m.isMesh&&m.userData&&m.userData.part==='body')r=m;});return r;}
 function botPick(){
   const id=M.def.id;
-  if(id==='train'){const L=(M.trnT||[]).filter(t=>!t.hit&&t.g.visible&&botPart(t));return L.length?{k:'tr',s:L[0]}:null;}
-  if(id==='police'){const P=M.pol;if(!P||!P.tg)return null;const c=P.tg.filter(t=>t.live&&!t.hit&&!t.civ&&t.g.visible&&t.up>0);return c.length?{k:'pol',s:c[0]}:null;}
+  if(id==='train'){const L=(M.trnT||[]).filter(t=>!t.hit&&t.g.visible&&botPart(t));if(L.length)return {k:'tr',s:L[0]};const B=(M.barrels||[]).filter(b=>!b.done&&b.pending==null);return B.length?{k:'barrel',b:B[0],m:B[0].meshes[B[0].meshes.length-1]}:null;}
+  if(id==='police'){const P=M.pol;if(!P||!P.tg)return null;const c=P.tg.filter(t=>!t.hit&&!t.civ&&!t.gone&&t.g.visible&&t.up>0);return c.length?{k:'pol',s:c[0]}:null;}
   const bar=b=>({k:'barrel',b,m:b.meshes[b.meshes.length-1]});
   const sns=(M.snipers||(M.sniper?[M.sniper]:[])).filter(s=>s.alive);
   if(id==='bomb'){const B=M.bomb;if(!B||B.boom||B.done||B.gap>0)return null;
@@ -5494,7 +5494,7 @@ function botPick(){
   if(waitSn.length)return {k:'wait',s:waitSn[0]};
   if(id==='snow'){const bb=M.barrels.filter(b=>b.power>=3&&!b.done&&b.pending==null);if(bb.length)return bar(bb[0]);}
   return null;}
-function botValid(t){return t&&(t.k==='tr'?(!t.s.hit&&t.s.g.visible):t.k==='pol'?(!t.s.hit&&t.s.live&&t.s.g.visible):t.k==='car'?(!t.v.dead&&!t.v.disabled&&!t.v.escaped&&!!t.v.started):t.k==='wire'?(!!M.bomb&&!M.bomb.boom&&M.bomb.gap<=0&&!t.w.userData.cut&&t.w.userData.wire.ci===M.bomb.seq[M.bomb.k]):t.k==='veh'?(!t.v.dead&&!t.v.disabled&&t.v.st==='fly'):t.k==='wait'?(t.s.alive&&t.s.aph==null):t.k==='sol'?t.s.alive:(!t.b.done&&t.b.pending==null));}
+function botValid(t){return t&&(t.k==='tr'?(!t.s.hit&&t.s.g.visible):t.k==='pol'?(!t.s.hit&&!t.s.gone&&t.s.up>0&&t.s.g.visible):t.k==='car'?(!t.v.dead&&!t.v.disabled&&!t.v.escaped&&!!t.v.started):t.k==='wire'?(!!M.bomb&&!M.bomb.boom&&M.bomb.gap<=0&&!t.w.userData.cut&&t.w.userData.wire.ci===M.bomb.seq[M.bomb.k]):t.k==='veh'?(!t.v.dead&&!t.v.disabled&&t.v.st==='fly'):t.k==='wait'?(t.s.alive&&t.s.aph==null):t.k==='sol'?t.s.alive:(!t.b.done&&t.b.pending==null));}
 /* Simo pelaa kuin täydellinen pelaaja: kiikari päälle ja pois, odottaa laseria, ampuu aina päähän */
 function botAim(p,dt,fast){const cp=camera.position,dz=p.z-cp.z,dx=p.x-cp.x-(M.wind?M.wind*M.windK*Math.hypot(p.x-cp.x,dz):0),dy=p.y-cp.y;
   const ty=Math.atan2(-dx,-dz),tp=Math.atan2(dy,Math.hypot(dx,dz)),k=1-Math.exp(-dt*(fast?12:3.5));
@@ -5515,7 +5515,7 @@ function botCombat(dt){
     if(BOT.waitT>75)botStop('🤫 Simo ei löytänyt kohdetta. Maksu palautettiin.',true);
     return;}
   BOT.idle=0;BOT.waitT=0;BOT.scanT=0;
-  const sol=t.k==='sol',mesh=t.k==='tr'?botPart(t.s):t.k==='pol'?t.s.meshes.find(m=>m.userData&&m.userData.part==='head'):sol?(t.s.hm||t.s.bm):t.m;
+  const sol=t.k==='sol',mesh=t.k==='tr'?botPart(t.s):t.k==='pol'?botPart(t.s):sol?(t.s.hm||t.s.bm):t.m;
   const p=new T.Vector3();mesh.getWorldPosition(p);
   const d=p.distanceTo(camera.position);
   const wz=clamp(d/20,1.6,maxZ());if(Math.abs(M.zt-wz)>0.3)setZt(wz);
