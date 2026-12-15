@@ -945,13 +945,13 @@ function updPerson(s,dt){
   const g=s.g.position,G=M.guard;s.moving=0;
   if(s.kind==='terror'&&s.mode==='wander'){
     // Huippukokous: hälytys ei lähetä kaikkia terroristeja yhtä aikaa, vaan yksi kerrallaan muutaman sekunnin välein
-    const sm=M.def&&(M.def.id==='summit'||M.def.id==='parade'),pa=M.def&&M.def.id==='parade';if(sm){if((M.alert||M.pan)&&s.alT==null){M.alQ=(M.alQ||0)+1;s.alT=M.time+(pa?8:5)+M.alQ*(pa?8:7);}if(((s.alT!=null&&M.time>s.alT)||M.time>s.goT)&&!(pa&&paradeBusy(s))){if(pa&&s.wnT==null)s.wnT=M.time+5;if(!pa||M.time>=s.wnT)s.mode='approach';}}
+    const sm=M.def&&(M.def.id==='summit'||M.def.id==='parade'),pa=M.def&&M.def.id==='parade';if(sm){if((M.alert||M.pan)&&s.alT==null){M.alQ=(M.alQ||0)+1;s.alT=M.time+(pa?8:5)+M.alQ*(pa?8:7);}if(((s.alT!=null&&M.time>s.alT)||M.time>s.goT)&&!(pa&&paradeBusy(s))){if(pa&&s.wnT==null)s.wnT=M.time+5;if(!pa||M.time>=s.wnT){s.mode='approach';if(pa&&M.state==='play'){msg('⚠️ Terroristi liikkeellä!',2000);snd.alarm();}}}}
     else if(M.alert||M.time>s.goT)s.mode='approach';}
   if(s.mode==='wander'){
     if(s.wait>0){s.wait-=dt;if(s.faceStage&&G)turnTo(s,Math.atan2(G.vip.g.position.x-g.x,G.vip.g.position.z-g.z),2,dt);}
     else{if(!s.dst)s.dst=G.pt(s);if(moveTo(s,s.dst[0],s.dst[1],s.spd||1.15,dt)){s.dst=null;s.wait=rnd(2,6)*(G.waitK||1);s.faceStage=Math.random()<0.7;s.lookT=0;}}}
   else if(s.mode==='approach'){const vp=G.vip.g.position,d=Math.hypot(vp.x-g.x,vp.z-g.z);
-    if(d<2.6&&M.state==='play'){detonate(s);return;}moveTo(s,vp.x,vp.z,M.alert?(M.def&&(M.def.id==='summit'||M.def.id==='parade')?1.7:2.2):1.35,dt);}
+    if(d<2.6&&M.state==='play'){detonate(s);return;}moveTo(s,vp.x,vp.z,M.alert?(M.def&&(M.def.id==='summit'||M.def.id==='parade')?1.05:2.2):1.35,dt);}
   else if(s.mode==='flee'){if(!s.dst)s.dst=G.flee(s);if(moveTo(s,s.dst[0],s.dst[1],s.spd2||3.6,dt)){s.mode='cower';s.dst=null;}}
   else if(s.mode==='march'){if(M.time>(s.startT||0)&&moveTo(s,s.endX,-72,0.7,dt)){s.mode='idle';s.faceTo=0;}}
   else if(s.mode==='escort'){const vp=G.vip.g.position,tx=vp.x+s.off[0],tz=vp.z+s.off[1],d=Math.hypot(tx-g.x,tz-g.z);if(d>0.35)moveTo(s,tx,tz,Math.min(2.6,0.7+d*0.6),dt);else turnTo(s,G.vip.g.rotation.y,2,dt);}
