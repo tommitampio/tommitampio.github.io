@@ -644,6 +644,8 @@ const v3=()=>new T.Vector3();
 
 function mat(c){return matC[c]||(matC[c]=new T.MeshLambertMaterial({color:c}));}
 function canvasTex(w,h,fn){const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);return t;}
+var MAAT={};function maaTex(k){const im=MAAT[k];if(!im||!im.complete||!im.naturalWidth)return null;const t=new T.Texture(im);t.needsUpdate=true;return t;}
+[['ruoho','kuvat/tarkkaampuja/maa-ruoho.webp'],['hiekka','kuvat/tarkkaampuja/maa-hiekka.webp']].forEach(([k,u])=>{const im=new Image();im.src=u;MAAT[k]=im;});
 function tile(t,rx,ry){t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry);return sharpTex(t);}
 const hexS=c=>'#'+c.toString(16).padStart(6,'0');
 /* saumaton kohinapinta (asfaltti, betoni, maa, lumi) */
@@ -5169,7 +5171,7 @@ function buildTrain(){
   H=()=>0;M.hard=false;M.mult=1;M.p3=false;M.p4=false;
   baseScene({fog:0xbcd3e3,fogN:120,fogF:560,top:0x2f74c4,bot:0xcfe2ef,sun:[0.5,0.6,-0.5],sunCol:0xfff6d8,hemiS:0xd9ecff,hemiG:0x5a6a3a,hemiI:0.8,dirC:0xfff4dc,dirI:0.95,focusZ:-60});
   clouds(10,0xffffff,220);
-  terrain(H,(c,x,y,z)=>{const n=0.5+0.5*Math.sin(x*0.3)*Math.cos(z*0.27);c.setRGB(0.28+0.08*n,0.46+0.1*n,0.2);},1000,40,tile(realTex('grs','#ffffff',256,[232,232,232],12),110,110));
+  terrain(H,(c,x,y,z)=>{const n=0.5+0.5*Math.sin(x*0.3)*Math.cos(z*0.27);c.setRGB(0.96+0.04*n,0.96+0.04*n,0.96+0.04*n);},1000,40,tile(maaTex('ruoho')||realTex('grs','#ffffff',256,[232,232,232],12),110,110));
   const lane=new T.Mesh(new T.PlaneGeometry(16,170),new T.MeshLambertMaterial({color:0xb59a6a,map:tile(realTex('snd','#ffffff',256,[236,236,236],10),5,53)}));lane.rotation.x=-Math.PI/2;lane.position.set(0,0.03,-78);lane.receiveShadow=true;scene.add(lane);
   trnSign(-6,-21,'25 m');trnSign(-6,-46,'50 m');trnSign(-6,-96,'100 m');
   for(let i=0;i<46;i++){const side=Math.random()<0.5?-1:1,x=side*rnd(14,95),z=rnd(-10,-160);if(Math.random()<0.6)leafTree(x,z,rnd(0.9,1.5));else pine(x,z,rnd(1,1.6));}
@@ -5345,7 +5347,7 @@ function buildPolice(){
   H=()=>0;M.hard=false;M.mult=1;M.p3=false;M.p4=false;
   baseScene({fog:0xbcd3e3,fogN:120,fogF:560,top:0x2f74c4,bot:0xcfe2ef,sun:[0.5,0.6,-0.5],sunCol:0xfff6d8,hemiS:0xd9ecff,hemiG:0x5a6a3a,hemiI:0.8,dirC:0xfff4dc,dirI:0.95,focusZ:-60});
   clouds(10,0xffffff,220);
-  terrain(H,(c,x,y,z)=>{const n=0.5+0.5*Math.sin(x*0.3)*Math.cos(z*0.27);c.setRGB(0.28+0.08*n,0.46+0.1*n,0.2);},1000,40,tile(realTex('grs','#ffffff',256,[232,232,232],12),110,110));
+  terrain(H,(c,x,y,z)=>{const n=0.5+0.5*Math.sin(x*0.3)*Math.cos(z*0.27);c.setRGB(0.96+0.04*n,0.96+0.04*n,0.96+0.04*n);},1000,40,tile(maaTex('hiekka')||realTex('grs','#ffffff',256,[232,232,232],12),110,110));
   const lane=new T.Mesh(new T.PlaneGeometry(22,150),new T.MeshLambertMaterial({color:0xa9a08c,map:tile(realTex('snd','#ffffff',256,[236,236,236],10),7,47)}));lane.rotation.x=-Math.PI/2;lane.position.set(0,0.03,-70);lane.receiveShadow=true;scene.add(lane);
   const line=new T.Mesh(new T.PlaneGeometry(22,0.22),new T.MeshLambertMaterial({color:0xf4f4f0}));line.rotation.x=-Math.PI/2;line.position.set(0,0.05,0.2);scene.add(line);
   add(new T.BoxGeometry(70,5.5,7),0x6b5a3c,0,2.6,-84);
