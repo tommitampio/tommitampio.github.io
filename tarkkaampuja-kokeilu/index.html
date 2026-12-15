@@ -577,6 +577,7 @@ function applySfx(){if(ac&&AU.master)AU.master.gain.setValueAtTime(SET.sfx?0.85:
 const snd={
   shot(){if(!ac)return;const t=ac.currentTime;gunshot(t,{vol:1,pan:0,lp:18000,wet:0.55,big:true});osc(chan(t,0.1,1,0.2),t+0.01,1750,1700,0.35,0.025,'triangle');},
   click(){if(!ac)return;const t=ac.currentTime;metal(chan(t,0.2,1,0.05),t,3400,0.3);},
+  head(){if(!ac)return;const t=ac.currentTime,inp=chan(t,0,1,0.3);osc(inp,t,1320,1320,0.12,0.09,'triangle',0.005);osc(inp,t+0.07,1980,1980,0.22,0.08,'triangle',0.005);},
   zoomTick(){if(!ac)return;const t=ac.currentTime;metal(chan(t,0,1,0.02),t,2600,0.12);},
   // lukko: ylös, taakse (hylsy lentää), eteen, alas – ajoitettu kiväärin liikkeeseen
   bolt(k){if(!ac)return;k=k||1;const t=ac.currentTime,d=chan(t,0.3,1.5,0.1);metal(d,t+0.12*k,3000,0.3);slideS(d,t+0.16*k,0.16*k,0.09);metal(d,t+0.33*k,2300,0.4);slideS(d,t+0.36*k,0.15*k,0.08);metal(d,t+0.52*k,2700,0.42);metal(d,t+0.66*k,1900,0.5);},
@@ -2231,7 +2232,7 @@ function aimOff(center,pt,dir){try{const d=pt.clone().sub(center);if(dir&&dir.le
 function hitSoldier(s,head,pt,dir){
   /* napakymppi: osuma keskelle kasvoja, silmien väliin */
   let bonus=0;if(head&&s.hm&&pt&&pt.isVector3){const c=new T.Vector3();s.hm.getWorldPosition(c);if(aimOff(c,pt,dir)<0.035)bonus=100;}
-  killSoldier(s,head,dir);marker(head?'#ff4040':'#ffffff');if(head)sub(bonus?'Napakymppi!':'Pääosuma!',bonus?1300:900);snd.hit();blood(pt,dir);
+  killSoldier(s,head,dir);marker(head?'#ff4040':'#ffffff');if(head)sub(bonus?'Napakymppi!':'Pääosuma!',bonus?1300:900);snd[head?'head':'hit']();blood(pt,dir);
   const mu=M.mult||1;if(bonus){M.score+=bonus*mu;updHud();}
   pop('+'+((head?150:100)+bonus)*mu,bonus?'#ffd84a':head?'#ff6a4a':'#ffd84a');
 }
@@ -2396,7 +2397,7 @@ function endMission0(win,reason){
     $('resTotV').textContent=fmt(M.score);
     $('bNext').classList.toggle('hidden',!(win&&(M.def.id==='train'||(M.i<MISSIONS.length-1&&partOpen(MISSIONS[M.i+1].part||1)))));
     $('result').classList.remove('hidden');
-  },win?(M.bc?250:600):(M.failAt?2900:1200));
+  },win?(M.bc?250:600):(M.failAt?1900:1200));
 }
 function bindBtn(id,fn){let last=0,tx=0,ty=0;const el=$(id);el.addEventListener('touchstart',e=>{const t=e.touches[0];tx=t.clientX;ty=t.clientY;},{passive:true});
   const f=e=>{if(e.type==='touchend'){const t=e.changedTouches[0];if(Math.hypot(t.clientX-tx,t.clientY-ty)>12)return;}if(e.cancelable)e.preventDefault();if(Date.now()-last<450)return;last=Date.now();fn();};el.addEventListener('click',f);el.addEventListener('touchend',f,{passive:false});}
@@ -3654,7 +3655,7 @@ function stormExtras(){scene.fog.near=35;scene.fog.far=230;scene.fog.color.setHe
 
 /* ======================= 15. Vankikarkurit: kumiluodit, vain pysäytetyistä pisteitä ======================= */
 function rubberHit(sl,head,pt,dir){
-  killSoldier(sl,head,dir);marker(head?'#ffb030':'#ffffff');sub(head?'Pääosuma – kumiluoti!':'Pysäytetty!',900);snd.hit();
+  killSoldier(sl,head,dir);marker(head?'#ffb030':'#ffffff');sub(head?'Pääosuma – kumiluoti!':'Pysäytetty!',900);snd[head?'head':'hit']();
   puff(pt,0xd8d0c0,0.5,0.3,0,1,0.8);pop('+'+(head?150:100)*(M.mult||1),head?'#ff9a4a':'#ffd84a');}
 function prisonEscape(sl){
   sl.alive=false;sl.g.visible=false;sl.arrow.visible=false;const P=M.pr;P.esc++;updHud();
@@ -4418,7 +4419,7 @@ function failCam(reason){const p=M.failAt;if(!p)return;const cp=camera.position,
   let lb=$('failLbl');if(!lb){lb=document.createElement('div');lb.id='failLbl';document.body.appendChild(lb);}
   lb.innerHTML='<div class="ring"></div><div class="tx">⚠️ Tässä se tapahtui</div>';lb.style.display='none';
   const st=now=>{const e=Math.min(1,(now-t0)/900),k=e*e*(3-2*e);yaw=y0+(ty-y0)*k;pitch=p0+(tp-p0)*k;M.zt=1+(zt-1)*k;
-    if(e>=1)lb.style.display='block';if(now-t0<2800&&M.state==='over')requestAnimationFrame(st);else lb.style.display='none';};
+    if(e>=1)lb.style.display='block';if(now-t0<1800&&M.state==='over')requestAnimationFrame(st);else lb.style.display='none';};
   requestAnimationFrame(st);}
 function endMission(win,reason){
   if(!win&&M&&M.state==='play'&&!M.failAt){try{const G=M.guard,r=reason||'';
