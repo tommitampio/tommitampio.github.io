@@ -403,7 +403,7 @@ body.bc #hud,body.bc .btn,body.bc #zoomBar,body.bc #btnReload,body.bc #hint,body
   <div><button id="bPSlots" class="alt">💾 Tallennukset</button><button id="bPSet" class="alt">⚙ Asetukset</button></div>
 </div>
 <div id="appBadge" class="hidden"></div>
-<div id="trailer" class="ov hidden" style="z-index:13;background:rgba(0,0,0,.94)"><video id="trVid" playsinline controls preload="none" style="width:min(960px,96vw);max-height:72vh;border-radius:10px;background:#000"></video><div style="margin-top:10px"><button id="trDone" class="alt">Sulje</button></div></div>
+<div id="trailer" class="ov hidden" style="z-index:13;background:rgba(0,0,0,.94)"><video id="trVid" playsinline controls preload="none" style="width:min(960px,96vw);max-height:72vh;border-radius:10px;background:#000"></video><div style="margin-top:10px"><button id="trSimo" class="alt">🎬 Simo-promo</button> <button id="trDone" class="alt">Sulje</button></div></div>
 <div id="badges" class="ov hidden cf" style="z-index:12"><h1>🏅 Ansiomerkit</h1><div id="bgCount" class="howto"></div><div id="bgList"></div><div style="margin-top:10px"><button id="bgDone" class="alt">Valmis</button></div></div>
 <div id="settings" class="ov hidden cf">
   <h1>Asetukset</h1>
@@ -5691,6 +5691,7 @@ bindBtn('bgDone',()=>$('badges').classList.add('hidden'));
   bindBtn('bTrailer',()=>{initAudio();if(!v.getAttribute('src'))v.src='tarkkaampuja-traileri.mp4';
     try{if(typeof bgm!=='undefined'&&!bgm.paused){wasBgm=true;bgm.pause();}}catch(e){}
     ov.classList.remove('hidden');v.currentTime=0;const pr=v.play();if(pr&&pr.catch)pr.catch(()=>{});});
+  bindBtn('trSimo',()=>{initAudio();try{v.pause();}catch(e){}v.src='Sharpshooter3D-Simo-promo.mp4';v.currentTime=0;const pr=v.play();if(pr&&pr.catch)pr.catch(()=>{});});
   bindBtn('trDone',closeTr);v.addEventListener('ended',()=>{});
 })();
 function fpsUI(){const b=$('tFps');if(!b)return;b.textContent=SET.fps30?'Päällä':'Pois';b.classList.toggle('on',!!SET.fps30);}fpsUI();
