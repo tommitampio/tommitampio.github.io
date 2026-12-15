@@ -5489,6 +5489,12 @@ function botPick(){
   if(id==='bomb'){const B=M.bomb;if(!B||B.boom||B.done||B.gap>0)return null;
     const need=B.seq[B.k],w=B.wires.find(x=>x.userData&&x.userData.wire&&x.userData.wire.ci===need&&!x.userData.cut);
     return w?{k:'wire',m:w,w}:null;}
+  if(id==='police'){const P=M.pol;if(!P||P.done)return null;
+    const rd=P.tg.filter(t=>!t.civ&&!t.hit&&!t.gone&&(t.live||(t.up===1&&t.a>0.85)));
+    if(!rd.length)return null;
+    let best=null,bd=1e9;for(const t of rd){const d=Math.abs(botWrap(Math.atan2(-(t.g.position.x-camera.position.x),-(t.g.position.z-camera.position.z))-yaw));if(d<bd){bd=d;best=t;}}
+    const hm=best.meshes.find(m=>m.userData&&m.userData.part==='head')||best.meshes[0];
+    return {k:'pol',t:best,m:hm};}
   const lit=sns.filter(s=>s.aph===1);
   if(lit.length){lit.sort((a,b)=>a.aimT-b.aimT);return {k:'sol',s:lit[0]};}
   if(id==='field'&&M.tank&&!M.tank.dead){let best=null,bd=1e9;
@@ -5510,7 +5516,7 @@ function botPick(){
   if(waitSn.length)return {k:'wait',s:waitSn[0]};
   if(id==='snow'){const bb=M.barrels.filter(b=>b.power>=3&&!b.done&&b.pending==null);if(bb.length)return bar(bb[0]);}
   return null;}
-function botValid(t){return t&&(t.k==='car'?(!t.v.dead&&!t.v.disabled&&!t.v.escaped&&!!t.v.started):t.k==='wire'?(!!M.bomb&&!M.bomb.boom&&M.bomb.gap<=0&&!t.w.userData.cut&&t.w.userData.wire.ci===M.bomb.seq[M.bomb.k]):t.k==='veh'?(!t.v.dead&&!t.v.disabled&&t.v.st==='fly'):t.k==='wait'?(t.s.alive&&t.s.aph==null):t.k==='trn'?(!t.t.hit&&!t.t.gone&&t.t.fall===0):t.k==='sol'?t.s.alive:(!t.b.done&&t.b.pending==null));}
+function botValid(t){return t&&(t.k==='car'?(!t.v.dead&&!t.v.disabled&&!t.v.escaped&&!!t.v.started):t.k==='wire'?(!!M.bomb&&!M.bomb.boom&&M.bomb.gap<=0&&!t.w.userData.cut&&t.w.userData.wire.ci===M.bomb.seq[M.bomb.k]):t.k==='veh'?(!t.v.dead&&!t.v.disabled&&t.v.st==='fly'):t.k==='wait'?(t.s.alive&&t.s.aph==null):t.k==='pol'?(!t.t.hit&&!t.t.gone&&(t.t.live||(t.t.up===1&&t.t.a>0.85))):t.k==='trn'?(!t.t.hit&&!t.t.gone&&t.t.fall===0):t.k==='sol'?t.s.alive:(!t.b.done&&t.b.pending==null));}
 /* Simo pelaa kuin täydellinen pelaaja: kiikari päälle ja pois, odottaa laseria, ampuu aina päähän */
 function botAim(p,dt,fast){const cp=camera.position,dz=p.z-cp.z,dx=p.x-cp.x-(M.wind?M.wind*M.windK*Math.hypot(p.x-cp.x,dz):0),dy=p.y-cp.y;
   const ty=Math.atan2(-dx,-dz),tp=Math.atan2(dy,Math.hypot(dx,dz)),k=1-Math.exp(-dt*(fast?12:3.5));
@@ -5520,8 +5526,10 @@ function botAim(p,dt,fast){const cp=camera.position,dz=p.z-cp.z,dx=p.x-cp.x-(M.w
 function botCombat(dt){
   if(M.tut){M.tut=null;M.tutDone=true;try{coachHide();}catch(e){}SAVE.tut=1;saveSave();}
   if(M.state!=='play'||M.paused||M.endT>=0||M.bc)return;
+  if(M.pol||M.trn){try{coachHide();}catch(e){}}
   if(!botValid(BOT.cur)){BOT.cur=botPick();BOT.aimT=0;}
   const t=BOT.cur;
+  if(!t&&M.trn&&M.mag<magSize()&&M.reloadT<=0&&M.cycleT<=0){BOT.idle=0;startReload();return;}
   if(!t){BOT.idle+=dt;if(BOT.idle>20)botStop('🤫 Simo ei löytänyt kohdetta. Maksu palautettiin.',true);return;}
   if(t.k==='wait'){
     /* odottaa laseria: kiikari vuorotellen päälle ja pois, katse ampujan katolle */
