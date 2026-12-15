@@ -5442,6 +5442,8 @@ function botStop(msg,refund){if(refund){if(BOT.pay==='stock')SAVE.simo=(SAVE.sim
   BOT.on=false;BOT.pay=null;BOT.cur=null;if(msg)toast(msg,4200);}
 function botBuy(fromPause){
   if(BOT.on||!M||!M.def)return;
+  if(isTR(M.def.id)){let ok=false;try{ok=!!botPick();}catch(e){}
+    if(!ok){toast('Ei kohdetta juuri nyt. Simo odottaa, kunnes taulu nousee.',2600);return;}}
   const stock=SAVE.simo||0;
   const gift=giftSimo();
   if(!gift&&!SAVE.god&&stock<=0&&SAVE.pts<BOT.cost){toast('Simo maksaa '+fmt(BOT.cost)+'<br><small>Sinulla on '+fmt(SAVE.pts)+'</small>',2600);return;}
