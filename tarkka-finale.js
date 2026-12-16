@@ -144,7 +144,7 @@
     try { if (typeof vib === 'function') vib([60, 80, 60, 120, 200]); } catch (e) {}
 
     // parhaat hetket: painotettu pisteytys, yksi kortti per tehtävä, enintään 4
-    var list = (SAVE.hl || []).slice();
+    var list = (window.__finaleTest || SAVE.hl || []).slice();
     list.forEach(function (x) { x._score = x.h * 3 + x.a / 10 + x.s * 5; });
     list.sort(function (a, b) { return b._score - a._score; });
     var seen = {}, picks = [];
@@ -237,4 +237,21 @@
     // ei ole pakko odottaa: sulkeutuu itsestään, jos pelaaja ei napauta
     setTimeout(function () { if (o.classList.contains('on')) o.classList.remove('on'); }, 7000);
   };
+
+  /* Esikatselu ilman koko pelin läpipeluuta: tarkkaampuja.html?nayta=loppu tai ?nayta=kierros */
+  if (/[?&]nayta=(loppu|kierros)/.test(location.search)) {
+    var mode = /nayta=kierros/.test(location.search) ? 'kierros' : 'loppu';
+    window.__finaleTest = [
+      { n: 'Ensimmäinen tehtävä', i: '🎯', h: 9, k: 12, t: 12, a: 86, s: 3, rd: 0 },
+      { n: 'Katon reuna', i: '🏢', h: 6, k: 10, t: 10, a: 71, s: 2, rd: 0 },
+      { n: 'Panssarisaattue', i: '🚙', h: 11, k: 14, t: 14, a: 92, s: 3, rd: 0 },
+      { n: 'Poliisikopteri', i: '🚁', h: 4, k: 8, t: 8, a: 65, s: 2, rd: 0 }
+    ];
+    var go = function () {
+      setTimeout(function () {
+        if (mode === 'kierros') window.showRoundCard(1); else window.showFinale();
+      }, 1500);
+    };
+    if (document.readyState === 'complete') go(); else window.addEventListener('load', go);
+  }
 })();
