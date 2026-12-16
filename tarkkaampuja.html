@@ -2215,7 +2215,14 @@ function hiddenAssist(h){const o=ray.ray.origin,d=ray.ray.direction;let best=nul
     for(const [m,r0,up] of [[s.hm,0.35,0],[s.bm,0.6,0.35]]){if(!m)continue;m.getWorldPosition(vA);vA.y+=up*s.g.scale.y;
       const t=vB.copy(vA).sub(o).dot(d);if(t<=0||t>1200)continue;const perp=vB.copy(o).addScaledVector(d,t).distanceTo(vA);
       if(perp<r0*(SAVE.sgod?3:1)&&t<bt){bt=t;best={object:m,point:o.clone().addScaledVector(d,t),distance:t};}}}
-  return best;}
+  if(best){sub('Erikoinen tapaus: vihollinen oli katveessa, laukaus lasketaan osumaksi',2400);return best;}
+  /* sama katveapu ajoneuvoille, esim. vene satamassa lampun takana */
+  for(const v of M.vehicles){if(v.dead||v.disabled||v.escaped||v.hp==null||!v.g)continue;
+    const p=v.g.position;if(seenFrom(p.x,p.z,1.5))continue;
+    v.g.getWorldPosition(vA);vA.y+=1.2;const t=vB.copy(vA).sub(o).dot(d);if(t<=0||t>1200)continue;
+    const perp=vB.copy(o).addScaledVector(d,t).distanceTo(vA);
+    if(perp<2.2*(SAVE.sgod?3:1)){const pt=o.clone().addScaledVector(d,t);vehHit(v,1,pt);sub('Erikoinen tapaus: kohde oli katveessa, osuma lasketaan',2400);return {object:{userData:{}},point:pt,distance:t};}}
+  return null;}
 /* tähtäysapu: jos laukaus menee niukasti ohi näkyvästä vihollisesta, se lasketaan osumaksi */
 function assist(h){const o=ray.ray.origin,d=ray.ray.direction,lim=h?h.distance+0.4:1e9;let best=null,bt=1e9;
   for(const s of M.soldiers){if(!s.alive||!s.g.visible)continue;for(const [m,r0,up] of [[s.hm,0.17,0],[s.bm,0.3,0.35]]){const r=r0*(SAVE.sgod?3:1);if(!m)continue;m.getWorldPosition(vA);vA.y+=up*s.g.scale.y;
