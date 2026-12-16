@@ -5870,7 +5870,7 @@ window.__ta={APP,appBuy,BADGES,badgeCheck,badgeList,rangeSponsor,fpsUI,SET,BZ,SA
 };for(const k in A)if(typeof TRD!=='undefined'&&!TRD[k])TRD[k]=A[k];try{if(typeof trAll==='function'&&LANG!=='fi')trAll();}catch(e){}
  /* kun kaikki 14 tehtävää on läpäisty ensimmäisen kerran: lyhyt, vähäsanainen onnittelu (näytetään vain kerran) */
  const allDone=()=>MISSIONS.filter(m=>!isTR(m.id)&&m.id!=='endless').every(m=>(SAVE.done[m.id]||0)>0);
- const _em=endMission;endMission=function(win){const r=_em.apply(this,arguments);try{window.__onEnd&&window.__onEnd(win);}catch(e){}
+ const _em=(typeof endMission==='function')?endMission:null;if(_em)endMission=function(win){const r=_em.apply(this,arguments);try{window.__onEnd&&window.__onEnd(win);}catch(e){}
    try{if(win&&!SAVE.fin&&allDone()){SAVE.fin=1;saveSave();setTimeout(()=>{try{showFinale();}catch(e){toast('🎖️ Kaikki tehtävät hoidettu',4000);}},2600);}}catch(e){}
    return r;};
 })();
