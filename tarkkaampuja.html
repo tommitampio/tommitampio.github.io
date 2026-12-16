@@ -5019,7 +5019,7 @@ function buildRail(){
   let placed=0;for(let i=0;i<300&&placed<45;i++){const x=rnd(-230,230),z=-rnd(88,230);if(Math.abs(x)<4&&z>-95)continue;pine(x,z,rnd(1.2,2.2),false);placed++;}
   for(const [x,z] of [[-60,-30],[70,-26],[-110,-20],[120,-34]])pine(x,z,rnd(1.2,2),false);
   /* juna: veturi + 6 vaunua, kulkee oikealle. Ryhmän origo on veturin keskellä. */
-  const TG=new T.Group();scene.add(TG);const R={g:TG,x:-30,v:7};M.rail=R;TG.position.x=R.x;
+  const TG=new T.Group();scene.add(TG);const R={g:TG,x:-30,v:3.5};M.rail=R;TG.position.x=R.x;
   const y0=0.9,own={parent:TG};
   const wheels=(cx,n)=>{for(const dx of n)for(const dz of [-1.0,1.0])add(new T.CylinderGeometry(0.45,0.45,0.16,10),0x1a1a1c,cx+dx,0.95,TZ+dz,{parent:TG,rx:Math.PI/2,cast:false,hit:false});
     add(new T.BoxGeometry(11.4,0.4,2.2),0x26272a,cx,y0+0.1,TZ,{parent:TG,cast:false,hit:false});};
