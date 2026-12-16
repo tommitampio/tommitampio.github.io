@@ -5823,12 +5823,6 @@ window.__ta={APP,appBuy,BADGES,badgeCheck,badgeList,rangeSponsor,fpsUI,SET,BZ,SA
     g('xferMsg').textContent='Peli tuotu. Ladataan uudelleen…';setTimeout(()=>location.reload(),600);});
 })();
 loadThree(initThree);
-/* näkyvä kuolemattomuus-painike: kytkee saman jumal-moodin kuin piilotettu napautuskoodi */
-(function(){const b=document.createElement('button');b.id='immBtn';b.type='button';b.setAttribute('aria-label','Kuolemattomuus');
-  b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom));z-index:9;width:48px;height:48px;border-radius:50%;border:2px solid #ffd84a;background:rgba(20,16,0,.8);color:#ffd84a;font-size:22px;padding:0;cursor:pointer;line-height:1';
-  const sync=()=>{b.textContent='⚡';b.style.opacity=SAVE.god?'1':'0.55';b.style.boxShadow=SAVE.god?'0 0 14px #ffd84a':'none';b.title=SAVE.god?'Kuolemattomuus päällä':'Kuolemattomuus pois';};
-  b.onclick=()=>{toggleGod();sync();};
-  document.body.appendChild(b);sync();setInterval(sync,700);})();
 })();
 </script>
 <script></script>
