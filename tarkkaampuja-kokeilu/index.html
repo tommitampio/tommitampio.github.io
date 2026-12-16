@@ -203,7 +203,7 @@ body.bc #hud,body.bc .btn,body.bc #zoomBar,body.bc #btnReload,body.bc #hint,body
 #life.limg #lifeScene{display:block}
 #lifeScene{padding:0}
 #lifeScene .bgk{position:absolute;inset:-6%;background-size:cover;background-position:center;filter:blur(16px) brightness(.5) saturate(1.1)}
-#lifeScene .ss{animation-duration:26s}
+#lifeScene .ss{animation-duration:26s}#lifePic{display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;animation:lpz 7s ease-out both}#life.lpic #lifePic{display:block}#life.lpic .sw{display:none}@keyframes lpz{from{transform:scale(1)}to{transform:scale(1.045)}}
 #lifeScene .sq{cursor:default}
 .up .tx{flex:1;min-width:0}
 .up b{display:block;font-size:17px}
@@ -369,7 +369,7 @@ body.bc #hud,body.bc .btn,body.bc #zoomBar,body.bc #btnReload,body.bc #hint,body
   <div class="howto" style="margin-top:8px;font-weight:700">Päivän tehtävät</div>
   <div id="dTasks"></div>
 </div>
-<div id="life" class="hidden cf"><canvas id="lifeCv"></canvas><div id="lifeScene"><div class="bgk"></div><div class="sw"><div class="sq"><div class="swin"><img class="ss" alt=""></div><img class="sc sc1" alt=""><div class="sglow"></div></div></div></div><div id="lifeT"></div><div id="lifeFade"></div><div class="lh">Napauta jatkaaksesi</div></div>
+<div id="life" class="hidden cf"><canvas id="lifeCv"></canvas><div id="lifeScene"><div class="bgk"></div><img id="lifePic" alt=""><div class="sw"><div class="sq"><div class="swin"><img class="ss" alt=""></div><img class="sc sc1" alt=""><div class="sglow"></div></div></div></div><div id="lifeT"></div><div id="lifeFade"></div><div class="lh">Napauta jatkaaksesi</div></div>
 <div id="dmg"></div>
 <div id="edge" style="position:fixed;inset:0;pointer-events:none;z-index:4"></div>
 <div id="scope" class="cf"><div class="lens"></div><svg id="ret" viewBox="-100 -100 200 200"></svg><div class="ring"></div><div id="windS"><small>TUULI</small><span id="windV"></span></div><div id="dist"><small>ETÄISYYS</small><b id="distV">–</b></div></div>
@@ -4299,7 +4299,7 @@ const LS={
  pool:{t:'Tarkka-ampuja ottaa aurinkoa uima-altaan reunalla.',e:'day',b(sc,E){lfSea(sc,E);lfGround(sc,0x5f9a44,0,0,20);const m=lfModel(sc,'pool',0,0,0,0);
    lfSeat(sc,'sittalk',-1.5,0.6,2.2,Math.PI);return {cam:orbit(-0.8,0.9,1.4,7,5,1.2,0.5,0.4,1.2)};}}};
 /* valitse välikuva: uudet ensin, sitten joskus satunnainen */
-var LIFEIMG={jet:{t:'Tarkka-ampuja lentää yksityiskoneellaan pilvien yllä.'},heli:{t:'Tarkka-ampuja lentää helikopterillaan talvisen Suomen yllä.'},yacht:{t:'Tarkka-ampuja purjehtii omalla jahdillaan.'},rocket:{t:'Tarkka-ampuja katselee Maata raketistaan.'},car:{t:'Tarkka-ampuja kuuntelee lempi-CD:tään urheiluautossaan.'},sub:{t:'Tarkka-ampuja tutkii riuttaa sukellusveneestään.'}};
+var LIFEIMG={island:{t:'Tarkka-ampuja kävelee oman saarensa rannalla.',p:'kuvat/tarkkaampuja/elama-island.webp'},villa:{t:'Tarkka-ampuja nauttii huvilansa uima-altaalla.',p:'kuvat/tarkkaampuja/elama-villa.webp'},cabin:{t:'Tarkka-ampuja nojaa mökin kuistilla, ja sauna lämpenee.',p:'kuvat/tarkkaampuja/elama-cabin.webp'},mboat:{t:'Tarkka-ampuja ajaa moottoriveneellä saaristossa.',p:'kuvat/tarkkaampuja/elama-mboat.webp'},superyacht:{t:'Tarkka-ampuja seisoo superjahtinsa kannella.',p:'kuvat/tarkkaampuja/elama-superyacht.webp'},jetski:{t:'Tarkka-ampuja kiitää vesiskootterilla.',p:'kuvat/tarkkaampuja/elama-jetski.webp'},kayak:{t:'Tarkka-ampuja meloo tyynellä järvellä.',p:'kuvat/tarkkaampuja/elama-kayak.webp'},scooter:{t:'Tarkka-ampuja huristelee sähköpotkulaudalla auringonlaskuun.',p:'kuvat/tarkkaampuja/elama-scooter.webp'},classic:{t:'Tarkka-ampuja ajelee klassikkoautollaan rantatiellä.',p:'kuvat/tarkkaampuja/elama-classic.webp'},lighthouse:{t:'Tarkka-ampuja katselee merelle majakkansa huipulta.',p:'kuvat/tarkkaampuja/elama-lighthouse.webp'},castle:{t:'Tarkka-ampuja tähyilee linnansa muurilta.',p:'kuvat/tarkkaampuja/elama-castle.webp'},guitar:{t:'Tarkka-ampuja soittaa kitaraa nuotiolla.',p:'kuvat/tarkkaampuja/elama-guitar.webp'},stereo:{t:'Tarkka-ampuja kuuntelee lempilevyjään laiturilla.',p:'kuvat/tarkkaampuja/elama-stereo.webp'},telescope:{t:'Tarkka-ampuja katselee tähtiä kaukoputkellaan.',p:'kuvat/tarkkaampuja/elama-telescope.webp'},hottub:{t:'Tarkka-ampuja rentoutuu kuumassa paljussa talvi-illassa.',p:'kuvat/tarkkaampuja/elama-hottub.webp'},pool:{t:'Tarkka-ampuja ottaa aurinkoa uima-altaan reunalla.',p:'kuvat/tarkkaampuja/elama-pool.webp'},jet:{t:'Tarkka-ampuja lentää yksityiskoneellaan pilvien yllä.'},heli:{t:'Tarkka-ampuja lentää helikopterillaan talvisen Suomen yllä.'},yacht:{t:'Tarkka-ampuja purjehtii omalla jahdillaan.'},rocket:{t:'Tarkka-ampuja katselee Maata raketistaan.'},car:{t:'Tarkka-ampuja kuuntelee lempi-CD:tään urheiluautossaan.'},sub:{t:'Tarkka-ampuja tutkii riuttaa sukellusveneestään.'}};
 function showLifeImg(k,done){const G=LIFEIMG[k],S=SRSCN[k],ov=$('life'),sc=$('lifeScene');let end=false;
   const fin=()=>{if(end)return;end=true;ov.classList.add('hidden');ov.classList.remove('limg');ov.onclick=null;$('lifeFade').style.opacity=0;done();};
   try{SAVE.lifeSeen=SAVE.lifeSeen||{};SAVE.lifeSeen[k]=1;saveSave();
@@ -4308,9 +4308,18 @@ function showLifeImg(k,done){const G=LIFEIMG[k],S=SRSCN[k],ov=$('life'),sc=$('li
     $('lifeT').textContent=G.t;ov.classList.remove('hidden');ov.onclick=fin;const t0=performance.now();
     const fr=now=>{if(end)return;const t=(now-t0)/1000;$('lifeFade').style.opacity=Math.max(0,1-t*1.6,(t-6.2)*3.3);if(t>6.6)fin();else requestAnimationFrame(fr);};requestAnimationFrame(fr);
   }catch(e){console.warn(e);fin();}}
+function showLifePic(k,done){const G=LIFEIMG[k],ov=$('life');let end=false;
+  const fin=()=>{if(end)return;end=true;ov.classList.add('hidden');ov.classList.remove('limg','lpic');ov.onclick=null;$('lifeFade').style.opacity=0;done();};
+  try{SAVE.lifeSeen=SAVE.lifeSeen||{};SAVE.lifeSeen[k]=1;saveSave();
+    ov.classList.remove('l3');ov.classList.add('limg','lpic');const pic=$('lifePic');pic.style.animation='none';void pic.offsetWidth;pic.style.animation='';pic.src=G.p;
+    ov.querySelector('.bgk').style.backgroundImage='url('+G.p+')';
+    $('lifeT').textContent=G.t;ov.classList.remove('hidden');ov.onclick=fin;const t0=performance.now();
+    const fr=now=>{if(end)return;const t=(now-t0)/1000;$('lifeFade').style.opacity=Math.max(0,1-t*1.6,(t-6.2)*3.3);if(t>6.6)fin();else requestAnimationFrame(fr);};requestAnimationFrame(fr);
+  }catch(e){console.warn(e);fin();}}
 function lifePick(){const keys=[...new Set([...((chInit()&&T.SkinnedMesh)?Object.keys(LS):Object.keys(LIFE)),...Object.keys(LIFEIMG)])];const own=keys.filter(k=>SAVE.own[k]);if(!own.length)return null;
   SAVE.lifeSeen=SAVE.lifeSeen||{};const fresh=own.filter(k=>!SAVE.lifeSeen[k]);if(fresh.length)return pick(fresh);return Math.random()<0.4?pick(own):null;}
 function showLife(k,done){
+  if(LIFEIMG[k]&&LIFEIMG[k].p)return showLifePic(k,done);
   if(LIFEIMG[k]&&SRSCN[k]&&SRGEO[k])return showLifeImg(k,done);
   const S=LS[k];if(!S||!lfInit()||!chInit()){if(LIFE[k])return showLife2D(k,done);done();return;}
   SAVE.lifeSeen=SAVE.lifeSeen||{};SAVE.lifeSeen[k]=1;saveSave();
