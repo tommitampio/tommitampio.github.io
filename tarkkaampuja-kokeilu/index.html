@@ -388,7 +388,7 @@ body.bc #hud,body.bc .btn,body.bc #zoomBar,body.bc #btnReload,body.bc #hint,body
   <div class="tag" id="tagL">Valitse tehtävä</div>
   <div id="musHint">🎵 Napauta ruutua, niin musiikki alkaa</div>
   <div id="cards"></div>
-  <div id="mBtns"><button id="bShop">🔧 Asepaja</button><button id="bProp" class="alt">🏝️ Omaisuus</button><button id="bDaily" class="alt">📅 Päivän palkinto</button><button id="bSlots" class="alt">💾 Tallennukset</button><button id="bSet" class="alt">⚙ Asetukset</button><button id="bTrailer" class="alt" style="grid-column:1/-1;flex-direction:row;justify-content:center;gap:10px"><em>🎬</em>Traileri</button></div>
+  <div id="mBtns"><button id="bShop">🔧 Asepaja</button><button id="bProp" class="alt">🏝️ Omaisuus</button><button id="bDaily" class="alt">📅 Päivän palkinto</button><button id="bSlots" class="alt">💾 Tallennukset</button><button id="bEndless" class="alt">♾️ Loputon</button><button id="bSet" class="alt">⚙ Asetukset</button><button id="bTrailer" class="alt" style="grid-column:1/-1;flex-direction:row;justify-content:center;gap:10px"><em>🎬</em>Traileri</button></div>
   <div id="load">Ladataan 3D-moottoria…</div>
   <div class="howto">Pyyhkäise ruutua kääntääksesi katsetta. Vedä vasemman reunan ZOOM-liukua ylös, niin kiikari suurentaa (tai paina 🔭). Valkoinen nappi ampuu. Ammu punaisia tynnyreitä – ne räjähtävät ja vievät lähellä olevat viholliset mukanaan. Viimeinen laukaus näytetään luotikameralla. Konekivääri (KK) ostetaan Asepajasta. Osa 2 aukeaa, kun Osa 1:n neljä tehtävää on läpäisty.</div>
 </div>
@@ -507,6 +507,7 @@ const MISSIONS=[
   {id:'bridge',n:'22',part:6, icon:'🌉', name:'Silta', tgt:'Pakenevat', desc:'Viholliset pakenevat sillan yli kopterille. Ammu heidät, räjäytä sillan panokset tai pudota kopteri.'},
   {id:'train',n:'🎓',part:5, icon:'🎯', name:'Ampumakoulutus', tgt:'Taulut', desc:'Opettele ohjaus rauhassa: pelkkiä maalitauluja, ei kiirettä eikä vihollisia.'},
   {id:'police',n:'🚔',part:5, icon:'🎯', name:'Poliisin ampumarata', tgt:'Siluetit', desc:'Poliisin harjoitusrata: ammu peltisiluetteja. Keskiympyrä ja pää antavat eniten pisteitä – siviileihin ei saa osua.'},
+  {id:'endless',n:'♾️',part:9, icon:'♾️', name:'Loputon', tgt:'Aallot', desc:'Selviydy aalloista: vihollisia tulee yhä enemmän. Kuinka pitkälle pääset? Pisteet siirtyvät peliin.'},
 ];
 const isTR=id=>id==='train'||id==='police';
 
@@ -1551,7 +1552,7 @@ function buildMission(i,preview){
   const id=MISSIONS[i].id;
   const pt=MISSIONS[i].part||1;M.hard=pt>=2;M.p3=pt===3;M.mult=pt>=3?4:pt===2?2:1;M.p4=pt===4||pt===6;
   M.rd=isTR(id)?0:(SAVE.rnd||0);M.mult*=RDM[M.rd];
-  if(id==='chopper'||id==='chase'||id==='convoy'||id==='armored'||id==='copter'||id==='prison'||id==='bomb')buildCity(id);else if(id==='forest')buildForest();else if(id==='rail')buildRail();else if(id==='city')buildCity();else if(id==='field')buildField();else if(id==='guard')buildCity('guard');else if(id==='harbor')buildHarbor();else if(id==='night')buildCity('night');else if(id==='parade')buildCity('parade');else if(id==='heli')buildDesert();else if(id==='bank')buildCity('bank');else if(id==='storm'){buildSnow();stormExtras();}else if(id==='harbor2'){buildHarbor();harborNight();}else if(id==='summit')buildCity('summit');else if(id==='train')buildTrain();else if(id==='police')buildPolice();else if(id==='bridge')buildBridge();else buildSnow();
+  if(id==='chopper'||id==='chase'||id==='convoy'||id==='armored'||id==='copter'||id==='prison'||id==='bomb')buildCity(id);else if(id==='forest')buildForest();else if(id==='rail')buildRail();else if(id==='city')buildCity();else if(id==='field')buildField();else if(id==='guard')buildCity('guard');else if(id==='harbor')buildHarbor();else if(id==='night')buildCity('night');else if(id==='parade')buildCity('parade');else if(id==='heli')buildDesert();else if(id==='bank')buildCity('bank');else if(id==='storm'){buildSnow();stormExtras();}else if(id==='harbor2'){buildHarbor();harborNight();}else if(id==='summit')buildCity('summit');else if(id==='train')buildTrain();else if(id==='police')buildPolice();else if(id==='bridge')buildBridge();else if(id==='endless')buildEndless();else buildSnow();
   if(id==='field')grass(5000,[0x6a8a3a,0x7a9a42,0x5a7a30,0x8a9a4a],0.55,(x,z)=>Math.hypot(x,z+85)>30);
   if(id==='heli')grass(1400,[0xb8a060,0xa89050,0xc8b070],0.45,(x,z)=>Math.hypot(x-8,z+92)>14&&Math.hypot(x,z+92)>25);
   facadeFlush();if(M.sea){const wm=waterMat(!!M.dark);if(wm)M.sea.material=wm;}if(id==='night'||id==='harbor2')rainStart(1400);if(id==='heli')M.dust=0.1;
@@ -1881,6 +1882,38 @@ function buildCity(kind){if(kind==='armored'){buildHarborRoad();return;}if(kind=
   M.goal='Pysäytä saattue';
 }
 
+
+/* ======================= LOPUTON MOODI: aallot kunnes kuolet =======================
+   Oma tehtävä (id 'endless', part 9, ei näy tehtävälistassa). Vihollisia tulee aalloittain, joka aalto isompi.
+   Pisteet siirtyvät normaaliin peliin. Poistaminen: poista tämä lohko, MISSIONS-rivi 'endless' ja rivit joissa lukee 'endless'. */
+function buildEndless(){
+  H=(x,z)=>{let h=2.0*Math.sin(x*0.03+0.5)*Math.cos(z*0.027)+1.0*Math.sin(x*0.07)*Math.sin(z*0.05+1);
+    h+=Math.max(0,-z-190)*0.35+Math.max(0,Math.abs(x)-150)*0.25;const k=Math.exp(-(x*x+(z+85)*(z+85))/2400);return h*(1-k);};
+  baseScene({fog:0xbcd3e3,fogN:110,fogF:560,top:0x2f74c4,bot:0xcfe2ef,sun:[0.5,0.6,-0.5],sunCol:0xfff6d8,hemiS:0xd9ecff,hemiG:0x5a6a3a,hemiI:0.75,dirC:0xfff4dc,dirI:0.95,focusZ:-80});
+  clouds(14,0xffffff,220);
+  terrain(H,(c,x,y,z)=>{const k=Math.exp(-(x*x+(z+85)*(z+85))/1400);const n=0.5+0.5*Math.sin(x*0.3)*Math.cos(z*0.27);
+    c.setRGB(0.26+0.08*n,0.42+0.1*n,0.17);c.lerp(new T.Color(0x8a7454),k*0.7);},1000,140,tile(noiseTex(256,[232,232,232],46),110,110));
+  const sbg=new T.CylinderGeometry(0.3,0.3,0.95,8);sbg.rotateZ(Math.PI/2);sbg.scale(1,0.62,0.95);
+  const sand=(x,z,ry)=>{for(let j=0;j<3;j++)for(let i=0;i<5-j%2;i++){const o=(i-2+(j%2)*0.5)*0.95;add(sbg,pick([0xa89468,0x9c8a60,0xb09c70]),x+o*Math.cos(ry),H(x,z)+0.18+j*0.34,z-o*Math.sin(ry),{ry:ry+rnd(-0.06,0.06)});}M.covers.push({x,z,r:2.4});};
+  sand(-16,-72,0.2);sand(4,-68,0);sand(26,-92,1.2);sand(-20,-95,-0.5);
+  for(let i=0;i<45;i++){const a=rnd(0,TAU),d=rnd(60,240),x=Math.sin(a)*d,z=-85-Math.cos(a)*d;if((z>-20&&Math.abs(x)<40)||(z>-62&&Math.abs(x)<50))continue;
+    if(Math.random()<0.6)leafTree(x,z,rnd(0.9,1.5));else pine(x,z,rnd(1,1.6));}
+  M.camPos=new T.Vector3(0,H(0,4)+1.45,4);M.yaw0=0;M.pitch0=-0.07;M.yawLim=1.2;
+  M.goal='Selviydy aalloista – kuinka pitkälle pääset?';
+  M.wave=0;M.wvT=3;M.alert=true;M.alertT=0;M.upd=updEndless;}
+function updEndless(dt){
+  if(M.state!=='play')return;
+  if(aliveCount()===0){
+    M.wvT-=dt;
+    if(M.wvT<=0){
+      if(M.wave>0){const b=M.wave*100;M.score+=b;pop('+'+b,'#ffd84a');}
+      M.wave++;const n=Math.min(16,2+M.wave*2),hp=Math.min(1.6,1+M.wave*0.05);
+      for(let i=0;i<n;i++){const x=rnd(-34,34),z=-rnd(62,108),q=makeSoldier(x,z,{extra:{wps:[[x,z],[x+rnd(-8,8),z+rnd(-6,6)]]}});q.alertDelay=rnd(0.6,2.2)+i*0.35;}
+      M.total+=n;SAVE.endBest=Math.max(SAVE.endBest||0,M.wave);saveSave();
+      msg('Aalto '+M.wave+' · ennätys '+SAVE.endBest,2200);updHud();M.wvT=3;
+    }
+  }
+}
 function buildField(){
   H=(x,z)=>{let h=2.2*Math.sin(x*0.03+0.5)*Math.cos(z*0.027)+1.2*Math.sin(x*0.07)*Math.sin(z*0.05+1);
     h+=6*Math.exp(-(x*x+(z-6)*(z-6))/700);h+=Math.max(0,-z-190)*0.35*(1+0.4*Math.sin(x*0.02));h+=Math.max(0,Math.abs(x)-150)*0.25;
@@ -2374,6 +2407,7 @@ function resumeGame(){if(!M)return;M.paused=false;$('pause').classList.add('hidd
 function checkWin(){
   if(M.state!=='play'||M.endT>=0)return;
   const id=M.def.id;let win=false;
+  if(id==='endless')return;
   if(id==='train')win=!!(M.trn&&M.trn.done);
   else if(id==='police')win=!!(M.pol&&M.pol.done);
   else if(id==='city')win=aliveCount()===0;
@@ -2390,7 +2424,7 @@ function checkWin(){
 }
 function endMission0(win,reason){
   try{bombHudHide();}catch(e){}
-  if(M&&M.state!=='over'&&M.state!=='menu'&&M.def){SAVE.fails=SAVE.fails||{};SAVE.fails[M.def.id]=win?0:(SAVE.fails[M.def.id]||0)+1;setTimeout(hintBtn,50);}
+  if(M&&M.state!=='over'&&M.state!=='menu'&&M.def&&M.def.id!=='endless'){SAVE.fails=SAVE.fails||{};SAVE.fails[M.def.id]=win?0:(SAVE.fails[M.def.id]||0)+1;setTimeout(hintBtn,50);}
   if(M.state!=='play')return;M.state='over';M.zt=1;
   ['btnFire','btnZoom','hint','zoomBar','btnReload','btnMG','btnRkt','btnTh'].forEach(id=>$(id).classList.add('hidden'));
   const TR=isTR(M.def.id),acc=M.shots?Math.round(M.hitsN/M.shots*100):0,hb=(win&&!TR)?Math.round(M.health*5):0;
@@ -2401,7 +2435,7 @@ function endMission0(win,reason){
   M.stars3=win&&stars===3;recordStats(win);try{if(!TR)dailyProg(win);}catch(e){console.warn(e);}try{M.chest=(win&&!TR)?chDrop(stars):null;}catch(e){M.chest=null;}
   setTimeout(()=>{
     $('hud').classList.add('hidden');
-    const t=$('resTitle');t.innerHTML=win?'Tehtävä<br>suoritettu':'Tehtävä<br>epäonnistui';t.classList.toggle('fail',!win);
+    const t=$('resTitle');t.innerHTML=M.def.id==='endless'?'Aalto '+(M.wave||0)+'<br>saavutettu':win?'Tehtävä<br>suoritettu':'Tehtävä<br>epäonnistui';t.classList.toggle('fail',!win);
     $('resName').textContent=M.def.name;
     $('stars').textContent=win?'★'.repeat(stars)+'☆'.repeat(3-stars):'';
     const row=(a,b)=>'<div><span>'+a+'</span><b>'+b+'</b></div>';
@@ -2417,6 +2451,7 @@ function bindBtn(id,fn){let last=0,tx=0,ty=0;const el=$(id);el.addEventListener(
   const f=e=>{if(e.type==='touchend'){const t=e.changedTouches[0];if(Math.hypot(t.clientX-tx,t.clientY-ty)>12)return;}if(e.cancelable)e.preventDefault();if(Date.now()-last<450)return;last=Date.now();fn();};el.addEventListener('click',f);el.addEventListener('touchend',f,{passive:false});}
 bindBtn('bNext',()=>{initAudio();const nx=M.def.id==='train'?0:M.i+1;lifeThen(()=>startMission(nx));});
 bindBtn('bRetry',()=>{initAudio();lifeThen(()=>startMission(M.i));});
+bindBtn('bEndless',()=>{initAudio();startMission(MISSIONS.findIndex(m=>m.id==='endless'));});
 bindBtn('bMenu',()=>lifeThen(toMenu));
 bindBtn('bResume',resumeGame);
 bindBtn('bPRetry',()=>{initAudio();startMission(M.i);});
@@ -4336,7 +4371,7 @@ function thumb(id){if(!THUMB)THUMB={};if(THUMB[id])return THUMB[id];
 var RDN=['Peruskierros','Kokenut','Ammattilainen','Mestari'],RDA=[1,1.3,1.7,2.2],RDD=[1,1.1,1.25,1.4],RDM=[1,1.5,2,3];
 Object.assign(TRD,{"Peruskierros":["Standard round","Standardrunda","Standardrunde","Tour standard","Ronda estándar"],"Kokenut":["Experienced","Erfaren","Erfahren","Expérimenté","Experimentado"],"Ammattilainen":["Professional","Proffs","Profi","Professionnel","Profesional"],"Mestari":["Master","Mästare","Meister","Maître","Maestro"],"KIERROS":["ROUND","RUNDA","RUNDE","TOUR","RONDA"],"🔒 Aukeaa, kun omistat Oman pienen valtion":["🔒 Unlocks when you own Your own small nation","🔒 Öppnas när du äger Din egen lilla nation","🔒 Wird freigeschaltet, wenn du Dein eigener kleiner Staat besitzt","🔒 Se débloque quand tu possèdes Ta petite nation","🔒 Se desbloquea al poseer Tu propia pequeña nación"],"🔒 Aukeaa, kun edellinen kierros on läpäisty":["🔒 Unlocks when the previous round is completed","🔒 Öppnas när föregående runda är klarad","🔒 Wird freigeschaltet, wenn die vorherige Runde geschafft ist","🔒 Se débloque quand le tour précédent est terminé","🔒 Se desbloquea al completar la ronda anterior"],"Uusi kierros avattu: sama peli, vaikeampana ja isommilla pisteillä.":["New round unlocked: same game, harder and with bigger scores.","Ny runda öppnad: samma spel, svårare och med större poäng.","Neue Runde freigeschaltet: dasselbe Spiel, schwerer und mit mehr Punkten.","Nouveau tour débloqué : même jeu, plus difficile et plus de points.","Nueva ronda desbloqueada: el mismo juego, más difícil y con más puntos."],"Aloita uusi kierros":["Start a new round","Starta ny runda","Neue Runde starten","Commencer un nouveau tour","Empezar una nueva ronda"]});
 function dn(id){return (SAVE.rnd?((SAVE.rd||{})[SAVE.rnd]||{})[id]:SAVE.done[id])||0;}
-function rdAll(r){const o=(SAVE.rd||{})[r]||{};return MISSIONS.filter(m=>!isTR(m.id)).every(m=>(o[m.id]||0)>0);}
+function rdAll(r){const o=(SAVE.rd||{})[r]||{};return MISSIONS.filter(m=>!isTR(m.id)&&m.id!=='endless').every(m=>(o[m.id]||0)>0);}
 function rdOpen(r){return r===0||!!(SAVE.god)||(r===1?!!(SAVE.own&&SAVE.own.nation):rdAll(r-1));}
 function rdNext(){for(let r=1;r<=3;r++)if(rdOpen(r)&&!rdAll(r))return r;return rdOpen(3)?3:rdOpen(2)?2:1;}
 function rdBanner(){if(!(SAVE.own&&SAVE.own.nation))return '';return '<div class="up" style="border-color:#ff8a1e"><div class="ic">🏆</div><div class="tx"><b>'+RDN[rdNext()]+'</b><span>Uusi kierros avattu: sama peli, vaikeampana ja isommilla pisteillä.</span></div><button id="rdGo">Aloita uusi kierros</button></div>';}
@@ -5639,7 +5674,7 @@ const BADGES=[
  {k:'p1',ic:'🏔️',n:'Osa 1 läpäisty',d:'Läpäise kaikki Osa 1:n tehtävät',t:()=>p1Done()>=4},
  {k:'p2',ic:'🏜️',n:'Osa 2 läpäisty',d:'Läpäise kaikki Osa 2:n tehtävät',t:()=>p2Done()>=4},
  {k:'p3',ic:'🌃',n:'Osa 3 läpäisty',d:'Läpäise kaikki Osa 3:n tehtävät',t:()=>p3Done()>=4},
- {k:'all',ic:'🏆',n:'Legenda',d:'Läpäise kaikki tehtävät',t:()=>MISSIONS.filter(m=>!isTR(m.id)).every(m=>(SAVE.done[m.id]||0)>0)},
+ {k:'all',ic:'🏆',n:'Legenda',d:'Läpäise kaikki tehtävät',t:()=>MISSIONS.filter(m=>!isTR(m.id)&&m.id!=='endless').every(m=>(SAVE.done[m.id]||0)>0)},
  {k:'r40',ic:'🎯',n:'Radan tähtäin',d:'Ammu ampumaradalla 40 pistettä',t:()=>(SAVE.rangeBest||0)>=40},
  {k:'r80',ic:'🥇',n:'Radan mestari',d:'Ammu ampumaradalla 80 pistettä',t:()=>(SAVE.rangeBest||0)>=80},
  {k:'rich',ic:'💰',n:'Rahaa riittää',d:'Kerää 50 000 pistettä',t:()=>!SAVE.god&&SAVE.pts>=50000},
@@ -5762,7 +5797,7 @@ window.__ta={APP,appBuy,BADGES,badgeCheck,badgeList,rangeSponsor,fpsUI,SET,BZ,SA
  'Päämaja kiittää. Simo nyökkää kerran – se on hänen suurin kehunsa.':['HQ thanks you. Simo nods once – his highest praise.','Högkvarteret tackar. Simo nickar en gång – hans största beröm.','Das Hauptquartier dankt dir. Simo nickt einmal – sein größtes Lob.','Le QG te remercie. Simo hoche la tête une fois – son plus grand compliment.','El cuartel general te da las gracias. Simo asiente una vez: su mayor elogio.']
 };for(const k in A)if(typeof TRD!=='undefined'&&!TRD[k])TRD[k]=A[k];try{if(typeof trAll==='function'&&LANG!=='fi')trAll();}catch(e){}
  /* kun kaikki 14 tehtävää on läpäisty ensimmäisen kerran: lyhyt, vähäsanainen onnittelu (näytetään vain kerran) */
- const allDone=()=>MISSIONS.filter(m=>!isTR(m.id)).every(m=>(SAVE.done[m.id]||0)>0);
+ const allDone=()=>MISSIONS.filter(m=>!isTR(m.id)&&m.id!=='endless').every(m=>(SAVE.done[m.id]||0)>0);
  const _em=endMission;endMission=function(win){const r=_em.apply(this,arguments);
    try{if(win&&!SAVE.fin&&allDone()){SAVE.fin=1;saveSave();setTimeout(()=>{toast('🎖️ Kaikki tehtävät hoidettu<br><small>Päämaja kiittää. Simo nyökkää kerran – se on hänen suurin kehunsa.</small>',7500);try{vib([60,80,60]);}catch(e){}},2600);}}catch(e){}
    return r;};
