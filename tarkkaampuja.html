@@ -387,7 +387,7 @@ body.bc #hud,body.bc .btn,body.bc #zoomBar,body.bc #btnReload,body.bc #hint,body
   <div class="logo"><div class="rt"></div><h1 class="cf">Tarkka-ampuja</h1></div>
   <div class="tag" id="tagL">Valitse tehtävä</div>
   <button id="bEndless" style="display:none;margin:6px auto 10px;padding:12px 26px;font-size:18px;font-weight:800;border:0;border-radius:14px;color:#fff;background:linear-gradient(#ff9a1f,#e06a00);box-shadow:0 3px 12px rgba(255,140,0,.45);cursor:pointer">♾️ LOPUTON MOODI</button>
-  <div id="musHint" style="display:none">🎵 Napauta ruutua, niin musiikki alkaa</div>
+  <div id="musHint">🎵 Napauta ruutua, niin musiikki alkaa</div>
   <div id="cards"></div>
   <div id="mBtns"><button id="bShop">🔧 Asepaja</button><button id="bProp" class="alt">🏝️ Omaisuus</button><button id="bDaily" class="alt">📅 Päivän palkinto</button><button id="bSlots" class="alt">💾 Tallennukset</button><button id="bSet" class="alt">⚙ Asetukset</button><button id="bTrailer" class="alt" style="grid-column:1/-1;flex-direction:row;justify-content:center;gap:10px"><em>🎬</em>Traileri</button></div>
   <div id="load">Ladataan 3D-moottoria…</div>
@@ -3415,7 +3415,7 @@ var chRdy=0,chFree=0,chArm=-1,chArmT=0;
 function chSet(el,sel,v,prop){const n=el.querySelector(sel);if(n.dataset.v!==v){n.dataset.v=v;n[prop||'textContent']=v;}}
 function chRender(){const box=chBuild(),S=chState(),now=Date.now();let rd=0,fr=0;
   S.forEach((s,i)=>{const el=box.querySelector('.ch[data-i="'+i+'"]');
-    if(!s){fr++;el.classList.add('emp');el.classList.remove('rdy');chSet(el,'.ci','📦');chSet(el,'b','Tyhjä');chSet(el,'.ct','');el.querySelector('u').style.width='0';return;}
+    if(!s){fr++;el.classList.add('emp');el.classList.remove('rdy');chSet(el,'.ci','📦');chSet(el,'b','Tyhjä');chSet(el,'.ct','Voita tehtävä');el.querySelector('u').style.width='0';return;}
     const d=CHBOX.find(c=>c.k===s.k),left=s.t-now,ready=left<=0;if(ready)rd++;
     el.classList.remove('emp');el.classList.toggle('rdy',ready);chSet(el,'.ci',d.ic);chSet(el,'b',d.n);
     el.querySelector('u').style.width=(ready?100:Math.max(2,(1-left/(d.m*60000))*100))+'%';chSet(el,'.ct',ready?'Avaa!':chMin(left));});
