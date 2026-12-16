@@ -3992,7 +3992,7 @@ function setUI(){const gi=$('godInfo');if(gi)gi.innerHTML=(SAVE.sgod||SAVE.god)?
 const openSet=()=>{setUI();$('settings').classList.remove('hidden');};
 bindBtn('bSet',openSet);bindBtn('bPSet',openSet);bindBtn('bSetDone',()=>$('settings').classList.add('hidden'));
 bindBtn('tGfx',()=>{SET.gfx=SET.gfx==='low'?'high':'low';saveSet();setUI();if(renderer){renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,SET.gfx==='low'?1:1.5));onResize();}PP.on=PP.ok&&gfxHigh();PP.bloomOn=true;toast(SET.gfx==='low'?'Kevyt grafiikka – sujuvampi heikommalla puhelimella':'Korkea grafiikka',1800);});
-const MUS_FILES=['tarka-ampuja-musiikki.mp3','tarka-ampuja-musiikki-2.mp3'];
+const MUS_FILES=['tarkka-ampuja-musiikki.mp3','tarkka-ampuja-musiikki-2.mp3'];
 function musTrackSrc(){const t=MUS_FILES[SET.mtrack||0];if(bgm.getAttribute('src')!==t){bgm.setAttribute('src',t);try{bgm.load();}catch(e){}}}
 bindBtn('tMusic',()=>{let st=SET.music?(SET.mtrack||0):2;st=(st+1)%3;SET.music=st!==2;if(st!==2)SET.mtrack=st;saveSet();setUI();musTrackSrc();startMusic();});
 bindBtn('tSfx',()=>{SET.sfx=!SET.sfx;saveSet();setUI();initAudio();applySfx();if(SET.sfx)snd.click();});
