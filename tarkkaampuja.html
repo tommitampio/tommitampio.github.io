@@ -5834,7 +5834,7 @@ bindBtn('bgDone',()=>$('badges').classList.add('hidden'));
 function fpsUI(){const b=$('tFps');if(!b)return;b.textContent=SET.fps30?'Päällä':'Pois';b.classList.toggle('on',!!SET.fps30);}fpsUI();
 bindBtn('tFps',()=>{SET.fps30=!SET.fps30;saveSet();fpsUI();toast(SET.fps30?'Virransäästö päällä: 30 kuvaa sekunnissa':'Virransäästö pois',2200);});
 setInterval(badgeCheck,3000);
-window.__ta={APP,appBuy,BADGES,badgeCheck,badgeList,rangeSponsor,fpsUI,SET,BZ,SAVE};window.__save=SAVE;window.__music={get vol(){return bgmVol},get paused(){return bgm.paused},get on(){return bgmOn},SET};
+window.__ta={APP,appBuy,BADGES,badgeCheck,badgeList,rangeSponsor,fpsUI,SET,BZ,SAVE};window.__save=SAVE;window.__g={get M(){return M},get SAVE(){return SAVE},get ac(){return ac},get AU(){return AU},get RDT(){return RDT},get RDN(){return RDN},get RDB(){return RDB},get isTRf(){return isTR},chan:(...x)=>chan(...x),osc:(...x)=>osc(...x),vib:(p)=>vib(p),initAudio:()=>initAudio(),saveSave:()=>saveSave()};window.__music={get vol(){return bgmVol},get paused(){return bgm.paused},get on(){return bgmOn},SET};
 
 /* Lisäkäännökset (laitesiirto, päiväpalkinnon kerroin, koulutuksen tavoite) ja pelin läpäisyn onnittelu */
 (function(){const A={
@@ -5870,7 +5870,7 @@ window.__ta={APP,appBuy,BADGES,badgeCheck,badgeList,rangeSponsor,fpsUI,SET,BZ,SA
 };for(const k in A)if(typeof TRD!=='undefined'&&!TRD[k])TRD[k]=A[k];try{if(typeof trAll==='function'&&LANG!=='fi')trAll();}catch(e){}
  /* kun kaikki 14 tehtävää on läpäisty ensimmäisen kerran: lyhyt, vähäsanainen onnittelu (näytetään vain kerran) */
  const allDone=()=>MISSIONS.filter(m=>!isTR(m.id)&&m.id!=='endless').every(m=>(SAVE.done[m.id]||0)>0);
- const _em=endMission;endMission=function(win){const r=_em.apply(this,arguments);
+ const _em=endMission;endMission=function(win){const r=_em.apply(this,arguments);try{window.__onEnd&&window.__onEnd(win);}catch(e){}
    try{if(win&&!SAVE.fin&&allDone()){SAVE.fin=1;saveSave();setTimeout(()=>{try{showFinale();}catch(e){toast('🎖️ Kaikki tehtävät hoidettu',4000);}},2600);}}catch(e){}
    return r;};
 })();

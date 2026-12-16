@@ -1,32 +1,33 @@
-/* Tarkka-ampuja: päätösjakso (kaikki tehtävät läpi) ja kierrosten arvonimikortti.
-   Ladataan pelin HTML:n loppuun. Käyttää pelin globaaleja: SAVE, M, snd-äänejä, ac, chan, osc, RDT, RDN, RDB, saveSave, vib. */
+/* Tarkka-ampuja: päätösjakso (kaikki tehtävät läpi), parhaat hetket ja kierrosten arvonimikortti.
+   Pelin sisäiset muuttujat tulevat window.__g:n kautta (asetetaan pelin omassa skriptissä). */
 (function () {
   'use strict';
 
-  /* ---------- 1) Parhaat hetket: kirjataan jokaisen voitetun tehtävän paras suoritus ---------- */
-  var _em = endMission;
-  endMission = function (win) {
-    var r = _em.apply(this, arguments);
+  var G = window.__g;
+  if (!G) return;
+
+  /* ---------- 1) Parhaat hetket: pelin oma kutsu tehtävän päättyessä ---------- */
+  window.__onEnd = function (win) {
     try {
-      if (win && M && M.def && M.def.id !== 'endless' && !(typeof isTR === 'function' && isTR(M.def.id)) && !M._hlDone && M.state === 'over') {
-        M._hlDone = true;
-        SAVE.hl = SAVE.hl || [];
-        var acc = M.shots ? Math.round(M.hitsN / M.shots * 100) : 0;
-        SAVE.hl.push({
-          n: M.def.name,
-          i: M.def.icon || '🎯',
-          h: M.heads || 0,
-          k: M.kills || 0,
-          t: M.total || 0,
-          a: acc,
-          s: M.stars3 ? 3 : 0,
-          rd: M.rd || 0
-        });
-        if (SAVE.hl.length > 40) SAVE.hl = SAVE.hl.slice(-40);
-        saveSave();
-      }
+      var M = G.M;
+      if (!win || !M || !M.def || M.def.id === 'endless' || M._hlDone || M.state !== 'over') return;
+      if (G.isTRf && G.isTRf(M.def.id)) return;
+      M._hlDone = true;
+      var SAVE = G.SAVE;
+      SAVE.hl = SAVE.hl || [];
+      var acc = M.shots ? Math.round(M.hitsN / M.shots * 100) : 0;
+      SAVE.hl.push({
+        n: M.def.name,
+        i: M.def.icon || '🎯',
+        h: M.heads || 0,
+        k: M.kills || 0,
+        t: M.total || 0,
+        a: acc,
+        s: M.stars3 ? 3 : 0
+      });
+      if (SAVE.hl.length > 40) SAVE.hl = SAVE.hl.slice(-40);
+      G.saveSave();
     } catch (e) {}
-    return r;
   };
 
   /* ---------- Yhteiset apurit ---------- */
@@ -61,7 +62,6 @@
       o.innerHTML = '<canvas></canvas><div class="fBox"></div>';
       o.addEventListener('click', function (e) {
         if (o.dataset.skip === '1' && e.target.tagName !== 'BUTTON') {
-          // napautus ohittaa animaation ja näyttää kaiken heti
           o.dataset.skip = '0';
           if (o._finish) o._finish();
         }
@@ -73,24 +73,23 @@
 
   function fanfare(kind) {
     try {
-      if (typeof initAudio === 'function') initAudio();
-      if (!ac || !AU || !AU.master) return;
-      var t = ac.currentTime + 0.02;
+      G.initAudio();
+      if (!G.ac || !G.AU || !G.AU.master) return;
+      var t = G.ac.currentTime + 0.02;
       var notes = kind === 'round' ? [523, 659, 784, 1047] : [523, 659, 784, 1047, 1319, 1047];
       for (var i = 0; i < notes.length; i++) {
-        var d = chan(t + i * 0.11, 0, 1, 0.35);
-        osc(d, t + i * 0.11, notes[i], notes[i], 0.5, 0.12, 'triangle', 0.01);
-        osc(d, t + i * 0.11, notes[i] / 2, notes[i] / 2, 0.5, 0.05, 'sine', 0.01);
+        var d = G.chan(t + i * 0.11, 0, 1, 0.35);
+        G.osc(d, t + i * 0.11, notes[i], notes[i], 0.5, 0.12, 'triangle', 0.01);
+        G.osc(d, t + i * 0.11, notes[i] / 2, notes[i] / 2, 0.5, 0.05, 'sine', 0.01);
       }
-      var c = chan(t + notes.length * 0.11, 0, 1, 0.5);
-      [523, 659, 784].forEach(function (f) { osc(c, t + notes.length * 0.11, f, f, 1.6, 0.07, 'triangle', 0.02); });
+      var c = G.chan(t + notes.length * 0.11, 0, 1, 0.5);
+      [523, 659, 784].forEach(function (f) { G.osc(c, t + notes.length * 0.11, f, f, 1.6, 0.07, 'triangle', 0.02); });
     } catch (e) {}
   }
 
-  /* Yksinkertainen konfettisade: ei kuormitusta, toimii myös kevyellä grafiikalla */
   function confetti(canvas, n, dur) {
     var cx = canvas.getContext('2d');
-    var W = canvas.width = canvas.clientWidth * (window.devicePixelRatio > 1 ? 1 : 1);
+    var W = canvas.width = canvas.clientWidth;
     var H = canvas.height = canvas.clientHeight;
     var cols = ['#ffd84a', '#ff9a3a', '#7fe0ff', '#ff5a7a', '#9fff8a', '#ffffff'];
     var P = [];
@@ -136,15 +135,16 @@
     });
   }
 
+  function vibe(p) { try { G.vib(p); } catch (e) {} }
+
   /* ---------- 2) Päätösjakso: kaikki tehtävät läpi ---------- */
   window.showFinale = function () {
     var o = ensureOverlay();
     var box = o.querySelector('.fBox');
     var cv = o.querySelector('canvas');
-    try { if (typeof vib === 'function') vib([60, 80, 60, 120, 200]); } catch (e) {}
+    vibe([60, 80, 60, 120, 200]);
 
-    // parhaat hetket: painotettu pisteytys, yksi kortti per tehtävä, enintään 4
-    var list = (window.__finaleTest || SAVE.hl || []).slice();
+    var list = (window.__finaleTest || (G.SAVE.hl || [])).slice();
     list.forEach(function (x) { x._score = x.h * 3 + x.a / 10 + x.s * 5; });
     list.sort(function (a, b) { return b._score - a._score; });
     var seen = {}, picks = [];
@@ -160,26 +160,22 @@
     }).join('');
     if (!cards) cards = '<div class="fCard"><b>🎯 Ensimmäinen kierros</b><span>Hyvä alku. Seuraava kierros odottaa.</span></div>';
 
-    var nextName = (typeof RDN !== 'undefined' && RDN[1]) ? RDN[1] : 'Kokenut';
+    var nextName = (G.RDN && G.RDN[1]) ? G.RDN[1] : 'Kokenut';
 
     box.innerHTML =
       '<div class="fTitle">🎖️ TEHTÄVÄT HOIDETTU</div>' +
       '<div class="fSub">Kaikki kampanjan tehtävät läpäisty</div>' +
-      '<div class="fReel"></div>' +
+      '<div class="fReel">' + cards + '</div>' +
       '<div class="fSimo">Simo nyökkää kerran.</div>' +
       '<div class="fNext">Kierros 2 avautui: ' + esc(nextName) + '. Kratit ja päivän palkinto odottavat.</div>' +
       '<button>Jatka</button>';
 
     o.classList.add('on');
-    o.dataset.skip = '0';
     fanfare('main');
     confetti(cv, 160, 3200);
 
-    var reel = box.querySelector('.fReel');
-    reel.innerHTML = cards;
-    var nodes = reel.querySelectorAll('.fCard');
+    var nodes = box.querySelectorAll('.fCard');
     var title = box.querySelector('.fTitle');
-    var sub = box.querySelector('.fSub');
     var simo = box.querySelector('.fSimo');
     var nxt = box.querySelector('.fNext');
     var btn = box.querySelector('button');
@@ -188,9 +184,7 @@
 
     later(50, function () { title.style.opacity = 1; title.style.transform = 'translateY(0)'; });
     for (var k = 0; k < nodes.length; k++) {
-      (function (node, idx) {
-        later(500 + idx * 900, function () { node.classList.add('in'); });
-      })(nodes[k], k);
+      (function (node, idx) { later(500 + idx * 900, function () { node.classList.add('in'); }); })(nodes[k], k);
     }
     var tAll = 500 + nodes.length * 900;
     later(tAll, function () { simo.style.opacity = 1; });
@@ -204,8 +198,7 @@
       simo.style.opacity = 1; nxt.style.opacity = 1; btn.classList.add('ready');
     }
     o._finish = finish;
-    o.dataset.skip = '1';
-    // napautus kesken animaation ohittaa sen
+    o.dataset.skip = '0';
     setTimeout(function () { o.dataset.skip = '1'; }, 1200);
 
     btn.onclick = function (e) {
@@ -215,18 +208,18 @@
     };
   };
 
-  /* ---------- 3) Kierroksen arvonimi: lyhyt kortti + sade ---------- */
+  /* ---------- 3) Kierroksen arvonimi: lyhyt kortti ja sade ---------- */
   window.showRoundCard = function (r) {
     var o = ensureOverlay();
     var box = o.querySelector('.fBox');
     var cv = o.querySelector('canvas');
-    try { if (typeof vib === 'function') vib([40, 60, 120]); } catch (e) {}
-    var title = (typeof RDT !== 'undefined' && RDT[r]) ? RDT[r] : 'Arvonimi';
-    var money = (typeof RDB !== 'undefined' && RDB[r]) ? RDB[r] : 0;
-    var kierros = (typeof RDN !== 'undefined' && RDN[r]) ? RDN[r] : '';
+    vibe([40, 60, 120]);
+    var title = (G.RDT && G.RDT[r]) ? G.RDT[r] : 'Arvonimi';
+    var money = (G.RDB && G.RDB[r]) ? G.RDB[r] : 0;
+    var kierros = (G.RDN && G.RDN[r]) ? G.RDN[r] : '';
     box.innerHTML =
       '<div class="fSub" style="margin-bottom:6px">' + esc(kierros) + ' läpäisty</div>' +
-      '<div class="fTitle" style="font-size:min(8vw,34px)">🎖️ ' + esc(title) + '</div>' +
+      '<div class="fTitle" style="font-size:min(8vw,34px);opacity:1;transform:none">🎖️ ' + esc(title) + '</div>' +
       '<div class="fCard in" style="margin-top:18px"><b>+ ' + money.toLocaleString('fi-FI') + ' pistettä</b><span>Arvonimi tallentui valikkoon.</span></div>' +
       '<button class="ready">Jatka</button>';
     o.classList.add('on');
@@ -234,18 +227,17 @@
     confetti(cv, 90, 2400);
     var btn = box.querySelector('button');
     btn.onclick = function (e) { e.stopPropagation(); o.classList.remove('on'); };
-    // ei ole pakko odottaa: sulkeutuu itsestään, jos pelaaja ei napauta
-    setTimeout(function () { if (o.classList.contains('on')) o.classList.remove('on'); }, 7000);
+    setTimeout(function () { o.classList.remove('on'); }, 7000);
   };
 
   /* Esikatselu ilman koko pelin läpipeluuta: tarkkaampuja.html?nayta=loppu tai ?nayta=kierros */
   if (/[?&]nayta=(loppu|kierros)/.test(location.search)) {
     var mode = /nayta=kierros/.test(location.search) ? 'kierros' : 'loppu';
     window.__finaleTest = [
-      { n: 'Ensimmäinen tehtävä', i: '🎯', h: 9, k: 12, t: 12, a: 86, s: 3, rd: 0 },
-      { n: 'Katon reuna', i: '🏢', h: 6, k: 10, t: 10, a: 71, s: 2, rd: 0 },
-      { n: 'Panssarisaattue', i: '🚙', h: 11, k: 14, t: 14, a: 92, s: 3, rd: 0 },
-      { n: 'Poliisikopteri', i: '🚁', h: 4, k: 8, t: 8, a: 65, s: 2, rd: 0 }
+      { n: 'Ensimmäinen tehtävä', i: '🎯', h: 9, k: 12, t: 12, a: 86, s: 3 },
+      { n: 'Katon reuna', i: '🏢', h: 6, k: 10, t: 10, a: 71, s: 2 },
+      { n: 'Panssarisaattue', i: '🚙', h: 11, k: 14, t: 14, a: 92, s: 3 },
+      { n: 'Poliisikopteri', i: '🚁', h: 4, k: 8, t: 8, a: 65, s: 2 }
     ];
     var go = function () {
       setTimeout(function () {
