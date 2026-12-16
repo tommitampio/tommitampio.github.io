@@ -3981,18 +3981,20 @@ function facadeFlush(){const F=M.fac;if(!F||!T.InstancedMesh)return;const o=new 
 /* ---------- taustamusiikki ja asetukset ---------- */
 const bgm=$('bgm');let bgmOn=false,bgmVol=0;
 function musicLevel(){if(!SET.music||!bgmOn||document.hidden)return 0;if(!M||M.state==='menu'||M.state==='over')return 0.55;if(M.paused)return 0.4;return 0.32;}
-function startMusic(){bgmOn=true;$('musHint').style.display='none';if(SET.music&&bgm.paused){try{bgm.volume=bgmVol;}catch(e){}bgm.play().catch(()=>{});}}
+function startMusic(){bgmOn=true;$('musHint').style.display='none';try{musTrackSrc();}catch(e){}if(SET.music&&bgm.paused){try{bgm.volume=bgmVol;}catch(e){}bgm.play().catch(()=>{});}}
 setInterval(()=>{const tg=musicLevel();if(tg>0&&bgm.paused&&bgmOn)bgm.play().catch(()=>{});
   const d=tg-bgmVol;bgmVol=Math.abs(d)<0.02?tg:bgmVol+Math.sign(d)*0.02;try{bgm.volume=clamp(bgmVol,0,1);}catch(e){}
   if(bgmVol<=0.001&&tg===0&&!bgm.paused)bgm.pause();},50);
 const firstTouch=()=>{if(!bgmOn){initAudio();startMusic();}};
 addEventListener('pointerdown',firstTouch,true);addEventListener('keydown',firstTouch,true);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)bgm.pause();});
-function setUI(){const gi=$('godInfo');if(gi)gi.innerHTML=(SAVE.sgod||SAVE.god)?'<button id="godOff" class="alt">'+(SAVE.sgod?'⚡⚡ Superjumal-moodi pois':'⚡ Jumal-moodi pois')+'</button>':'';const go=$('godOff');if(go)go.onclick=()=>{SAVE.sgod?toggleSGod():toggleGod();};$('tGfx').textContent=SET.gfx==='low'?'Kevyt':'Korkea';$('tGfx').classList.toggle('on',SET.gfx!=='low');$('tMusic').textContent=SET.music?'Päällä':'Pois';$('tMusic').classList.toggle('on',SET.music);$('tSfx').textContent=SET.sfx?'Päällä':'Pois';$('tSfx').classList.toggle('on',SET.sfx);}
+function setUI(){const gi=$('godInfo');if(gi)gi.innerHTML=(SAVE.sgod||SAVE.god)?'<button id="godOff" class="alt">'+(SAVE.sgod?'⚡⚡ Superjumal-moodi pois':'⚡ Jumal-moodi pois')+'</button>':'';const go=$('godOff');if(go)go.onclick=()=>{SAVE.sgod?toggleSGod():toggleGod();};$('tGfx').textContent=SET.gfx==='low'?'Kevyt':'Korkea';$('tGfx').classList.toggle('on',SET.gfx!=='low');$('tMusic').textContent=SET.music?('Kappale '+((SET.mtrack||0)+1)):'Pois';$('tMusic').classList.toggle('on',SET.music);$('tSfx').textContent=SET.sfx?'Päällä':'Pois';$('tSfx').classList.toggle('on',SET.sfx);}
 const openSet=()=>{setUI();$('settings').classList.remove('hidden');};
 bindBtn('bSet',openSet);bindBtn('bPSet',openSet);bindBtn('bSetDone',()=>$('settings').classList.add('hidden'));
 bindBtn('tGfx',()=>{SET.gfx=SET.gfx==='low'?'high':'low';saveSet();setUI();if(renderer){renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,SET.gfx==='low'?1:1.5));onResize();}PP.on=PP.ok&&gfxHigh();PP.bloomOn=true;toast(SET.gfx==='low'?'Kevyt grafiikka – sujuvampi heikommalla puhelimella':'Korkea grafiikka',1800);});
-bindBtn('tMusic',()=>{SET.music=!SET.music;saveSet();setUI();startMusic();});
+const MUS_FILES=['tarka-ampuja-musiikki.mp3','tarka-ampuja-musiikki-2.mp3'];
+function musTrackSrc(){const t=MUS_FILES[SET.mtrack||0];if(bgm.getAttribute('src')!==t){bgm.setAttribute('src',t);try{bgm.load();}catch(e){}}}
+bindBtn('tMusic',()=>{let st=SET.music?(SET.mtrack||0):2;st=(st+1)%3;SET.music=st!==2;if(st!==2)SET.mtrack=st;saveSet();setUI();musTrackSrc();startMusic();});
 bindBtn('tSfx',()=>{SET.sfx=!SET.sfx;saveSet();setUI();initAudio();applySfx();if(SET.sfx)snd.click();});
 setUI();
 /* ======================= OIKEAT IHMISHAHMOT =======================
