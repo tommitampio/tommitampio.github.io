@@ -5865,9 +5865,9 @@ window.__ta={APP,appBuy,BADGES,badgeCheck,badgeList,rangeSponsor,fpsUI,SET,BZ,SA
     g('xferMsg').textContent='Peli tuotu. Ladataan uudelleen…';setTimeout(()=>location.reload(),600);});
 })();
 loadThree(initThree);
-/* salainen kiitos testaajille: Oma saari -kortin kuvaa 10 kertaa nopeasti -> +20 000 pistettä, kerran tallennusta kohden */
+/* salainen kiitos testaajille: Oma pieni valtio -kortin kruunua 10 kertaa nopeasti -> +20 000 pistettä, kerran tallennusta kohden */
 (function(){let tg=[];const bind=()=>{const L=document.getElementById('propList');if(!L){setTimeout(bind,800);return;}
-  L.addEventListener('pointerdown',e=>{const im=e.target.closest&&e.target.closest('img');if(!im||!/saari\.webp/.test(im.getAttribute('src')||''))return;
+  L.addEventListener('pointerdown',e=>{const im=e.target.closest&&e.target.closest('img');if(!im||!/kruunu\.webp/.test(im.getAttribute('src')||''))return;
     const n=Date.now();tg=tg.filter(x=>n-x<3000);tg.push(n);if(tg.length>=10){tg=[];if(SAVE.saariBonus){toast('Bonus on jo otettu 🙂',2000);return;}SAVE.saariBonus=1;SAVE.pts+=20000;saveSave();toast('🎁 Kiitos kokeilusta! +20 000',3000);}});};bind();})();
 /* verijälki kuolleen sotilaan alle: punainen tahra, joka pysyy runkoon asti */
 setInterval(()=>{if(!M||M.state!=='play'||!M.soldiers)return;
