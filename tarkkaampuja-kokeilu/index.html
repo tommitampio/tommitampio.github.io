@@ -2244,6 +2244,7 @@ function fire(force){
     let pen=(isHeavy()&&!mg)?2:0;const xs=ray.intersectObjects(M.hitList,false);let hi=-1;for(let i=0;i<xs.length;i++){const x=xs[i],u=x.object.userData||{};if((u.sol&&!u.sol.alive)||(u.civ&&!u.civ.alive))continue;if(pen>0&&!u.sol&&!u.civ&&!u.barrel&&!u.charge&&!u.water&&!u.tgt&&thinObj(x.object)){pen--;penHit(x);continue;}h=x;hi=i;break;}
     h2=pierceTarget(xs,hi,h);
     if(M.zl>1.5&&!(h&&h.object.userData&&h.object.userData.sol))h=assist(h)||h;
+    if(!(h&&h.object.userData&&h.object.userData.sol))h=hiddenAssist(h)||h;
     if(M.bomb&&!(h&&h.object.userData&&h.object.userData.wire))h=bombAssist(h)||h;
     dir=ray.ray.direction.clone();}
   resolveShot(h,dir);
@@ -2263,6 +2264,21 @@ function pierceTarget(xs,hi,h){if(!h||hi<0)return null;const u1=h.object.userDat
 function pierceKill(x,dir){const u=x.object.userData||{},s=u.sol;if(!s||!s.alive)return;const mu=M.mult||1;
   M.hitsN++;hitSoldier(s,u.part==='head',x.point,dir);M.score+=PIERCE_PTS*mu;M.doubles=(M.doubles||0)+1;
   sub('Kaksi yhdellä luodilla!',1700);pop('+'+PIERCE_PTS*mu,'#7fe0ff');marker('#7fe0ff');updHud();}
+/* katveapu: vihollinen esteen takana, jota ei voi normaalisti ampua. Laukaus lasketaan osumaksi, jos se menee lähelle runkoa tai esteen läpi */
+function hiddenAssist(h){const o=ray.ray.origin,d=ray.ray.direction;let best=null,bt=1e9;
+  for(const s of M.soldiers){if(!s.alive||!s.g.visible||s.tower||s.kind||s.custom||s.civ)continue;
+    if(seenFrom(s.g.position.x,s.g.position.z,1.2))continue;
+    for(const [m,r0,up] of [[s.hm,0.35,0],[s.bm,0.6,0.35]]){if(!m)continue;m.getWorldPosition(vA);vA.y+=up*s.g.scale.y;
+      const t=vB.copy(vA).sub(o).dot(d);if(t<=0||t>1200)continue;const perp=vB.copy(o).addScaledVector(d,t).distanceTo(vA);
+      if(perp<r0*(SAVE.sgod?3:1)&&t<bt){bt=t;best={object:m,point:o.clone().addScaledVector(d,t),distance:t};}}}
+  if(best){sub('Erikoinen tapaus: vihollinen oli katveessa, laukaus lasketaan osumaksi',2400);return best;}
+  /* sama katveapu ajoneuvoille, esim. vene satamassa lampun takana */
+  for(const v of M.vehicles){if(v.dead||v.disabled||v.escaped||v.hp==null||!v.g)continue;
+    const p=v.g.position;if(seenFrom(p.x,p.z,1.5))continue;
+    v.g.getWorldPosition(vA);vA.y+=1.2;const t=vB.copy(vA).sub(o).dot(d);if(t<=0||t>1200)continue;
+    const perp=vB.copy(o).addScaledVector(d,t).distanceTo(vA);
+    if(perp<2.2*(SAVE.sgod?3:1)){const pt=o.clone().addScaledVector(d,t);vehHit(v,1,pt);sub('Erikoinen tapaus: kohde oli katveessa, osuma lasketaan',2400);return {object:{userData:{}},point:pt,distance:t};}}
+  return null;}
 /* tähtäysapu: jos laukaus menee niukasti ohi näkyvästä vihollisesta, se lasketaan osumaksi */
 function assist(h){const o=ray.ray.origin,d=ray.ray.direction,lim=h?h.distance+0.4:1e9;let best=null,bt=1e9;
   for(const s of M.soldiers){if(!s.alive||!s.g.visible)continue;for(const [m,r0,up] of [[s.hm,0.17,0],[s.bm,0.3,0.35]]){const r=r0*(SAVE.sgod?3:1);if(!m)continue;m.getWorldPosition(vA);vA.y+=up*s.g.scale.y;
@@ -4132,7 +4148,9 @@ function watchHidden(s,dt){
   let sp=openSpot(s);
   if(!sp){const cp=camera.position,dx=cp.x-p.x,dz=cp.z-p.z,l=Math.hypot(dx,dz)||1;
     out:for(let d=4;d<Math.min(60,l-8);d+=4)for(const sd of [0,-1,1]){const x=p.x+dx/l*d-dz/l*sd*d*0.4,z=p.z+dz/l*d+dx/l*sd*d*0.4;if(seenFrom(x,z,1.2)){sp={x,z,px:x,pz:z};break out;}}}
-  s.hidT=0;if(!sp)return;
+  if(!sp){const cp=camera.position;for(let i=0;i<80&&!sp;i++){const a=Math.random()*TAU,r=rnd(3,28),x=cp.x+Math.cos(a)*r,z=cp.z+Math.sin(a)*r;if(M.covers.some(c=>Math.hypot(c.x-x,c.z-z)<c.r+0.6))continue;if(seenFrom(x,z,1.2))sp={x,z,px:x,pz:z};}}
+  if(!sp){s.hidT=lim-1;return;}
+  s.hidT=0;
   if(s.mode==='patrol'){s.wps=[[sp.x,sp.z]];s.wi=0;s.wait=0;s.pause=0;}
   else{s.mode='run';s.dest=sp;s.up=false;}
   s.unhid=(s.unhid||0)+1;}
