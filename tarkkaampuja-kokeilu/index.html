@@ -5868,6 +5868,19 @@ window.__ta={APP,appBuy,BADGES,badgeCheck,badgeList,rangeSponsor,fpsUI,SET,BZ,SA
     g('xferMsg').textContent='Peli tuotu. Ladataan uudelleen…';setTimeout(()=>location.reload(),600);});
 })();
 loadThree(initThree);
+/* ruumisraja: enintään 50 kuollutta sotilasta kentällä. Ensin poistuvat ne, joita kamera ei näe, sitten vanhimmat. Poisto vasta 4 s kuoleman jälkeen */
+setInterval(()=>{if(!M||M.state!=='play'||!M.soldiers||!M.hitList)return;
+  const dead=M.soldiers.filter(s=>!s.alive&&s.g&&s.g.parent);dead.forEach(s=>{if(s.deadSince==null)s.deadSince=time;});
+  if(dead.length<=50)return;
+  let fr=null;try{fr=new T.Frustum();fr.setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));}catch(e){fr=null;}
+  const seen=s=>{try{return fr?fr.containsPoint(s.g.position):true;}catch(e){return true;}};
+  const cand=dead.filter(s=>time-s.deadSince>4).sort((a,b)=>(seen(a)-seen(b))||(a.deadSince-b.deadSince));
+  let excess=dead.length-50;
+  for(const s of cand){if(excess<=0)break;excess--;
+    scene.remove(s.g);
+    M.hitList=M.hitList.filter(o=>{let p=o;while(p){if(p===s.g)return false;p=p.parent;}return true;});
+    M.soldiers=M.soldiers.filter(x=>x!==s);}
+},1000);
 /* vahtikoira: ajoneuvo, joka on ollut piilossa yli 20 s, saa laajemman osumasäteen ja tulee ammuttavaksi esteen läpi */
 setInterval(()=>{if(!M||M.state!=='play'||M.paused||!M.vehicles)return;for(const v of M.vehicles){if(v.dead||v.disabled||!v.g)continue;const p=v.g.position;v.hidT=seenFrom(p.x,p.z,1.5)?0:(v.hidT||0)+1;}},1000);
 /* salainen kiitos kokeilijoille: Omaisuus-otsikon 10 napautusta nopeasti antaa 50 000 pistettä, kerran tallennusta kohden */
