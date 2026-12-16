@@ -5872,7 +5872,8 @@ loadThree(initThree);
 setInterval(()=>{if(!M||M.state!=='play'||!M.soldiers)return;
   for(const s of M.soldiers){if(s.alive||!s.g||!s.g.parent||s.blood)continue;
     const g=new T.CircleGeometry(0.75,16);const m=new T.Mesh(g,new T.MeshBasicMaterial({color:0x6e0b0b,transparent:true,opacity:0.85,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4}));
-    m.rotation.x=-Math.PI/2;m.position.set(s.g.position.x,H(s.g.position.x,s.g.position.z)+0.03,s.g.position.z);scene.add(m);s.blood=m;}
+    m.rotation.x=-Math.PI/2;m.position.set(s.g.position.x,H(s.g.position.x,s.g.position.z)+0.03,s.g.position.z);scene.add(m);s.blood=m;M.bloodList=(M.bloodList||[]).concat([m]);}
+  while(M.bloodList&&M.bloodList.length>60){scene.remove(M.bloodList.shift());}
 },1000);
 /* automaattinen matala grafiikka: jos ruudunpäivitys on hidas noin 3 s, pelataan matalalla. Kun peli loppuu, palataan oletukseen */
 (function(){let last=performance.now(),slow=0;window.__autoLow=false;
@@ -5889,7 +5890,7 @@ setInterval(()=>{if(!M||M.state!=='play'||!M.soldiers||!M.hitList)return;
   const cand=dead.filter(s=>time-s.deadSince>4).sort((a,b)=>(seen(a)-seen(b))||(a.deadSince-b.deadSince));
   let excess=dead.length-50;
   for(const s of cand){if(excess<=0)break;excess--;
-    scene.remove(s.g);if(s.blood)scene.remove(s.blood);
+    scene.remove(s.g);
     M.hitList=M.hitList.filter(o=>{let p=o;while(p){if(p===s.g)return false;p=p.parent;}return true;});
     M.soldiers=M.soldiers.filter(x=>x!==s);}
 },1000);
