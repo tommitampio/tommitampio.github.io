@@ -2460,7 +2460,7 @@ function endMission0(win,reason){
   M.stars3=win&&stars===3;recordStats(win);try{if(!TR)dailyProg(win);}catch(e){console.warn(e);}try{M.chest=(win&&!TR)?chDrop(stars):null;}catch(e){M.chest=null;}
   setTimeout(()=>{
     $('hud').classList.add('hidden');
-    const t=$('resTitle');t.innerHTML=M.def.id==='endless'?'Aalto '+(M.wave||0)+'<br>saavutettu':win?'Tehtävä<br>suoritettu':'Tehtävä<br>epäonnistui';t.classList.toggle('fail',!win);
+    const t=$('resTitle');t.innerHTML=M.def.id==='endless'?'Aalto '+(M.wave||0)+' saavutettu<br><span style="font-size:.55em;font-weight:600">'+(M.kills||0)+' vihollista kaadettu</span>':win?'Tehtävä<br>suoritettu':'Tehtävä<br>epäonnistui';t.classList.toggle('fail',!win);
     $('resName').textContent=M.def.name;
     $('stars').textContent=win?'★'.repeat(stars)+'☆'.repeat(3-stars):'';
     const row=(a,b)=>'<div><span>'+a+'</span><b>'+b+'</b></div>';
