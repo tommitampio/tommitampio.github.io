@@ -3704,7 +3704,7 @@ addEventListener('resize',()=>{if(SR.open)srResize();});
 function srStep(d){let j=SR.i;for(let n=0;n<OWN2.length;n++){j=(j+d+OWN2.length)%OWN2.length;if((SR.r&&SR.s)||OWN2[j].img)break;}srShow(j);}
 bindBtn('srPrev',()=>srStep(-1));bindBtn('srNext',()=>srStep(1));
 bindBtn('srBuy',()=>{buyOwn(SR.i);srShow(SR.i);});bindBtn('srClose',()=>{SR.open=false;$('show').classList.add('hidden');renderProp();});
-const NEWC={classic:50000,villa:60000,heli:90000,island:120000,lighthouse:150000,nation:30000000};for(const o of OWN2)if(NEWC[o.k])o.c=NEWC[o.k];
+const NEWC={classic:50000,villa:60000,heli:90000,island:120000,lighthouse:150000,nation:30000000,rocket:25000000};for(const o of OWN2)if(NEWC[o.k])o.c=NEWC[o.k];
 
 /* ======================= OSA 3: Pankkiryöstö, Lumimyrsky, Yösatama, Huippukokous ======================= */
 CAMO.bank=CAMO.city;CAMO.prison=CAMO.city;CAMO.storm=CAMO.snow;CAMO.harbor2=CAMO.harbor;CAMO.summit=CAMO.city;
