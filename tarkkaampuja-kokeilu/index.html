@@ -2294,7 +2294,7 @@ function measure(){ray.setFromCamera(new T.Vector2(0,0),camera);ray.far=1200;let
 /* ---------- luotikamera: viimeinen laukaus seurataan luodin perässä ---------- */
 function wouldWin(s){
   if(M.soldiers.some(x=>x.alive&&x!==s))return false;
-  const id=M.def.id;if(id==='chopper'||id==='bridge')return false;if(M.guard)return !!(M.guard.vip.alive&&!M.boomed);if(id==='field')return !!(M.tank&&M.tank.dead);if(id==='snow')return M.barrels.filter(b=>b.power>=3).every(b=>b.done);return true;}
+  const id=M.def.id;if(id==='chopper'||id==='bridge'||id==='endless')return false;if(M.guard)return !!(M.guard.vip.alive&&!M.boomed);if(id==='field')return !!(M.tank&&M.tank.dead);if(id==='snow')return M.barrels.filter(b=>b.power>=3).every(b=>b.done);return true;}
 function startBcam(s,head,pt,dir,mini){
   const st=camera.position.clone().addScaledVector(dir,1.2);st.y-=0.05;
   const L=Math.max(2,st.distanceTo(pt));
