@@ -2277,7 +2277,7 @@ function hiddenAssist(h){const o=ray.ray.origin,d=ray.ray.direction;let best=nul
     const p=v.g.position;if(seenFrom(p.x,p.z,1.5))continue;
     v.g.getWorldPosition(vA);vA.y+=1.2;const t=vB.copy(vA).sub(o).dot(d);if(t<=0||t>1200)continue;
     const perp=vB.copy(o).addScaledVector(d,t).distanceTo(vA);
-    if(perp<2.2*(SAVE.sgod?3:1)){const pt=o.clone().addScaledVector(d,t);vehHit(v,1,pt);sub('Erikoinen tapaus: kohde oli katveessa, osuma lasketaan',2400);return {object:{userData:{}},point:pt,distance:t};}}
+    const R=(v.hidT>=20?3.6:2.2);if(perp<R*(SAVE.sgod?3:1)){const pt=o.clone().addScaledVector(d,t);vehHit(v,1,pt);sub('Erikoinen tapaus: kohde oli katveessa, osuma lasketaan',2400);return {object:{userData:{}},point:pt,distance:t};}}
   return null;}
 /* tähtäysapu: jos laukaus menee niukasti ohi näkyvästä vihollisesta, se lasketaan osumaksi */
 function assist(h){const o=ray.ray.origin,d=ray.ray.direction,lim=h?h.distance+0.4:1e9;let best=null,bt=1e9;
@@ -5866,6 +5866,8 @@ window.__ta={APP,appBuy,BADGES,badgeCheck,badgeList,rangeSponsor,fpsUI,SET,BZ,SA
     g('xferMsg').textContent='Peli tuotu. Ladataan uudelleen…';setTimeout(()=>location.reload(),600);});
 })();
 loadThree(initThree);
+/* vahtikoira: ajoneuvo, joka on ollut piilossa yli 20 s, saa laajemman osumasäteen ja tulee ammuttavaksi esteen läpi */
+setInterval(()=>{if(!M||M.state!=='play'||M.paused||!M.vehicles)return;for(const v of M.vehicles){if(v.dead||v.disabled||!v.g)continue;const p=v.g.position;v.hidT=seenFrom(p.x,p.z,1.5)?0:(v.hidT||0)+1;}},1000);
 /* salainen kiitos kokeilijoille: Omaisuus-otsikon 10 napautusta nopeasti antaa 50 000 pistettä, kerran tallennusta kohden */
 (function(){let tg=[];const bind=()=>{const h=document.querySelector('#prop h1');if(!h){setTimeout(bind,800);return;}
   h.addEventListener('pointerdown',()=>{const n=Date.now();tg=tg.filter(x=>n-x<3000);tg.push(n);if(tg.length>=10){tg=[];if(SAVE.propBonus){toast('Bonus on jo otettu 🙂',2000);return;}SAVE.propBonus=1;SAVE.pts+=50000;saveSave();toast('🎁 Kiitos kokeilusta! +50 000',3000);}});};bind();})();
