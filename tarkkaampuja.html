@@ -4438,7 +4438,7 @@ function renderRounds(){const box=$('cards');if(!box)return;for(let r=0;r<=3;r++
   if(!(SAVE.own&&SAVE.own.nation)&&!SAVE.rnd&&!SAVE.god&&!SAVE.fin){bar.style.display='none';return;}bar.style.display='flex';bar.innerHTML='<span style="font-weight:800;letter-spacing:2px;color:#ff9a3a;font-size:13px">KIERROS</span>';
   for(let r=0;r<=3;r++){const b=document.createElement('button');const open=rdOpen(r);b.className=(SAVE.rnd||0)===r?'':'alt';b.style.cssText='padding:8px 12px;min-width:0;font-size:14px';b.textContent=(open?'':'🔒 ')+RDN[r]+(r&&rdAll(r)?' ✔':'');
     b.onclick=()=>{if(!open){toast(r===1?'🔒 Aukeaa, kun omistat Oman pienen valtion':'🔒 Aukeaa, kun edellinen kierros on läpäisty',2200);return;}SAVE.rnd=r;saveSave();renderCards();};bar.appendChild(b);}{const t=rdTitle();if(t){const sp=document.createElement('span');sp.style.cssText='width:100%;text-align:center;font-size:13px;color:#ffcf7a;font-weight:700';sp.textContent='🎖️ '+t;bar.appendChild(sp);}}}
-function endOpen(){try{return !!(SAVE.god||(SAVE.endBest||0)>0||(MISSIONS.filter(m=>!isTR(m.id)&&m.id!=='endless').every(m=>(SAVE.done[m.id]||0)>0)&&rdAll(1)));}catch(e){return true;}}
+function endOpen(){try{return !!(SAVE.god||(SAVE.endBest||0)>0||baseAll());}catch(e){return true;}}
 function renderCards(){try{const eb=$('bEndless');if(eb)eb.style.display=endOpen()?'block':'none';}catch(e){}const box=$('cards');if(!box)return;box.innerHTML='';
   {const anyDone=Object.keys(SAVE.done||{}).some(k=>SAVE.done[k]>0),tdH=!!SAVE.trainDone;
     const col=document.createElement('div');col.className='part';
