@@ -5873,7 +5873,7 @@ setInterval(()=>{if(!M||M.state!=='play'||!M.soldiers)return;
   for(const s of M.soldiers){if(s.alive||!s.g||!s.g.parent||s.blood)continue;
     const g=new T.CircleGeometry(0.75,16);const m=new T.Mesh(g,new T.MeshBasicMaterial({color:0x6e0b0b,transparent:true,opacity:0.85,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4}));
     m.rotation.x=-Math.PI/2;m.position.set(s.g.position.x,H(s.g.position.x,s.g.position.z)+0.03,s.g.position.z);scene.add(m);s.blood=m;M.bloodList=(M.bloodList||[]).concat([m]);}
-  while(M.bloodList&&M.bloodList.length>60){scene.remove(M.bloodList.shift());}
+  while(M.bloodList&&M.bloodList.length>80){scene.remove(M.bloodList.shift());}
 },1000);
 /* automaattinen matala grafiikka: jos ruudunpäivitys on hidas noin 3 s, pelataan matalalla. Kun peli loppuu, palataan oletukseen */
 (function(){let last=performance.now(),slow=0;window.__autoLow=false;
