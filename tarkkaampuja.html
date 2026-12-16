@@ -386,7 +386,7 @@ body.bc #hud,body.bc .btn,body.bc #zoomBar,body.bc #btnReload,body.bc #hint,body
 <div id="menu" class="ov">
   <div class="logo"><div class="rt"></div><h1 class="cf">Tarkka-ampuja</h1></div>
   <div class="tag" id="tagL">Valitse tehtävä</div>
-  <button id="bEndless" style="display:block;margin:6px auto 10px;padding:12px 26px;font-size:18px;font-weight:800;border:0;border-radius:14px;color:#fff;background:linear-gradient(#ff9a1f,#e06a00);box-shadow:0 3px 12px rgba(255,140,0,.45);cursor:pointer">♾️ LOPUTON MOODI</button>
+  <button id="bEndless" style="display:none;margin:6px auto 10px;padding:12px 26px;font-size:18px;font-weight:800;border:0;border-radius:14px;color:#fff;background:linear-gradient(#ff9a1f,#e06a00);box-shadow:0 3px 12px rgba(255,140,0,.45);cursor:pointer">♾️ LOPUTON MOODI</button>
   <div id="musHint">🎵 Napauta ruutua, niin musiikki alkaa</div>
   <div id="cards"></div>
   <div id="mBtns"><button id="bShop">🔧 Asepaja</button><button id="bProp" class="alt">🏝️ Omaisuus</button><button id="bDaily" class="alt">📅 Päivän palkinto</button><button id="bSlots" class="alt">💾 Tallennukset</button><button id="bSet" class="alt">⚙ Asetukset</button><button id="bTrailer" class="alt" style="grid-column:1/-1;flex-direction:row;justify-content:center;gap:10px"><em>🎬</em>Traileri</button></div>
@@ -4439,7 +4439,7 @@ function renderRounds(){const box=$('cards');if(!box)return;for(let r=0;r<=3;r++
   if(!baseAll()&&!(SAVE.own&&SAVE.own.nation)&&!SAVE.rnd&&!SAVE.god&&!SAVE.fin){bar.style.display='none';return;}bar.style.display='flex';bar.innerHTML='<span style="font-weight:800;letter-spacing:2px;color:#ff9a3a;font-size:13px">KIERROS</span>';
   for(let r=0;r<=3;r++){const b=document.createElement('button');const open=rdOpen(r);b.className=(SAVE.rnd||0)===r?'':'alt';b.style.cssText='padding:8px 12px;min-width:0;font-size:14px';b.textContent=(open?'':'🔒 ')+RDN[r]+(r&&rdAll(r)?' ✔':'');
     b.onclick=()=>{if(!open){toast('🔒 Aukeaa, kun edellinen kierros on läpäisty',2200);return;}SAVE.rnd=r;saveSave();renderCards();};bar.appendChild(b);}{const t=rdTitle();if(t){const sp=document.createElement('span');sp.style.cssText='width:100%;text-align:center;font-size:13px;color:#ffcf7a;font-weight:700';sp.innerHTML='🎖️ <span></span>';sp.lastChild.textContent=t;bar.appendChild(sp);}}}
-function endOpen(){try{return !!(SAVE.god||(SAVE.endBest||0)>0||baseAll());}catch(e){return true;}}
+function endOpen(){try{return !!(SAVE.god||(SAVE.endBest||0)>0||baseAll());}catch(e){return false;}}
 function islandIncome(){try{if(!(SAVE.own&&SAVE.own.island))return;const t=today();if(SAVE.islDay===t)return;SAVE.islDay=t;SAVE.pts+=5000;saveSave();try{refreshShopBtn();}catch(e){}setTimeout(()=>toast('🏝️ Saaren päivätulo +5 000',2600),900);}catch(e){}}
 function renderCards(){islandIncome();try{const eb=$('bEndless');if(eb)eb.style.display=endOpen()?'block':'none';}catch(e){}const box=$('cards');if(!box)return;box.innerHTML='';
   {const anyDone=Object.keys(SAVE.done||{}).some(k=>SAVE.done[k]>0),tdH=!!SAVE.trainDone;
