@@ -4067,7 +4067,9 @@ function watchHidden(s,dt){
   let sp=openSpot(s);
   if(!sp){const cp=camera.position,dx=cp.x-p.x,dz=cp.z-p.z,l=Math.hypot(dx,dz)||1;
     out:for(let d=4;d<Math.min(60,l-8);d+=4)for(const sd of [0,-1,1]){const x=p.x+dx/l*d-dz/l*sd*d*0.4,z=p.z+dz/l*d+dx/l*sd*d*0.4;if(seenFrom(x,z,1.2)){sp={x,z,px:x,pz:z};break out;}}}
-  s.hidT=0;if(!sp)return;
+  if(!sp){const cp=camera.position;for(let i=0;i<80&&!sp;i++){const a=Math.random()*TAU,r=rnd(3,28),x=cp.x+Math.cos(a)*r,z=cp.z+Math.sin(a)*r;if(M.covers.some(c=>Math.hypot(c.x-x,c.z-z)<c.r+0.6))continue;if(seenFrom(x,z,1.2))sp={x,z,px:x,pz:z};}}
+  if(!sp){s.hidT=lim-1;return;}
+  s.hidT=0;
   if(s.mode==='patrol'){s.wps=[[sp.x,sp.z]];s.wi=0;s.wait=0;s.pause=0;}
   else{s.mode='run';s.dest=sp;s.up=false;}
   s.unhid=(s.unhid||0)+1;}
