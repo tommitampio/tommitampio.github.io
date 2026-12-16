@@ -499,7 +499,7 @@ const MISSIONS=[
   {id:'summit',n:'12',part:3, icon:'🤝', name:'Huippukokous', tgt:'Uhkat', desc:'Viisi terroristia ja kaksi ampujaa katoilla.'},
   {id:'prison',n:'13',part:4, icon:'🔓', name:'Vankikarkurit', tgt:'Karkurit', desc:'Vankilan portti murtuu ja vankeja karkaa. Pysäytä heidät kumiluodeilla ennen kuin kolme pääsee pakoon.'},
   {id:'bomb',n:'14',part:4, icon:'💣', name:'Pomminpurku', tgt:'Pommit', desc:'Kolme pommia, aikaa tikittää. Lue ohje ja katkaise oikeat johdot oikeassa järjestyksessä ampumalla. Väärä johto tai aika loppuu: boom.'},
-  {id:'forest',n:'15',part:4, icon:'🌲', name:'Talvimetsä', tgt:'Metsänvartijat', desc:'Pitkät matkat ja sivutuuli. Lue lipuista tuulen suunta ja korjaa tähtäystä.'},
+  {id:'forest',n:'15',part:4, icon:'🌲', name:'Talvimetsä', tgt:'Metsänvartijat', desc:'Pitkät matkat lumisessa metsässä. Tähtäin osuu tasan keskelle.'},
   {id:'rail',n:'16',part:4, icon:'🚂', name:'Juna', tgt:'Junan vartijat', desc:'Kaada junan katoilla ja vaunuissa olevat vartijat. Juna kiertää uudestaan, joten kiirettä ei ole.'},
   {id:'convoy',n:'17',part:6, icon:'🚘', name:'Saattueen takapenkki', tgt:'Väijyjät', desc:'Istut saattueen takapenkillä. Ammu tien varren väijyjät, ennen kuin he ehtivät ampua.'},
   {id:'chase',n:'18',part:6, icon:'🚙', name:'Takaa-ajo', tgt:'Väijyjät', desc:'Istut pakoauton lavalla. Kaada takaa-ajajat ja tien varren väijyjät.'},
@@ -4918,7 +4918,7 @@ HINTS.chase='Takaa-ajajat tulevat takaa ja väijyjät edestä, ja voit käänty�
 CAMO.forest=CAMO.snow;CAMO.rail=CAMO.city;
 GRADE.forest={s:0.95,c:1.05,t:[0.96,0.99,1.06],l:[0.005,0.008,0.016]};GRADE.rail={s:1.1,c:1.06,t:[1.03,1.0,0.96],l:[0,0,0.005]};
 REV.forest=REV.snow;REV.rail=REV.field;
-HINTS.forest='Katso lippuja: ne osoittavat, mihin tuuli puhaltaa. Luoti ajautuu samaan suuntaan, joten tähtää vähän tuulta vasten. Kuvaruudun ylälaidassa lukee, kuinka paljon luoti ajautuu sadan metrin matkalla. Hahmo on noin puoli metriä leveä, joten 0,3 m on alle puolet vartalosta. Mitä kauempana vihollinen on, sitä suurempi korjaus tarvitaan. Etäisyys näkyy tähtäimessä.';
+HINTS.forest='Pitkät matkat: zoomaa kiikarilla ja tähtää rauhallisesti. Luoti osuu tasan sinne, mihin tähtäin osoittaa.';
 HINTS.rail='Juna kulkee ohi uudestaan ja uudestaan, joten odota rauhassa sopivaa hetkeä. Katoilla seisovat vartijat näkyvät kokonaan. Avovaunuissa vartijan pää ja olkapäät näkyvät reunan yli, joten tähtää niihin. Kun yksi vaunu on tyhjä, siirry seuraavaan.';
 
 function forestFlag(x,z){
@@ -4962,18 +4962,18 @@ function buildForest(){
   const pg=new T.BufferGeometry();pg.setAttribute('position',new T.BufferAttribute(pos,3));
   M.snow=new T.Points(pg,new T.PointsMaterial({color:0xffffff,size:0.2,transparent:true,opacity:0.8,depthWrite:false}));scene.add(M.snow);
   M.camPos=new T.Vector3(0,H(0,4)+1.6,4);M.yaw0=0;M.pitch0=-0.04;M.yawLim=1.2;
-  M.wind=rnd(2,4)*(Math.random()<0.5?-1:1);M.windTarget=M.wind;M.windK=0.0010;M.windT=rnd(8,14);M.windU=0;
-  M.goal='Kaada vartijat pitkän matkan päästä. Sivutuuli ajaa luotia: katso lippuja';
+  M.wind=0;M.windTarget=0;M.windK=0;M.windT=rnd(8,14);M.windU=0;
+  M.goal='Kaada vartijat pitkän matkan päästä';
   M.upd=updForest;
 }
 function windTxt(w){const a=Math.abs(w);return '🌬️ '+(w>=0?'→ ':'← ')+a.toFixed(1).replace('.',',')+' m/s · luoti ajautuu '+(a*0.1).toFixed(1).replace('.',',')+' m / 100 m';}
 function updForest(dt){
   M.windT-=dt;
   if(M.windT<=0){M.windT=rnd(10,18);let w=M.windTarget+rnd(-1.5,1.5);if(Math.random()<0.2)w=-w;w=clamp(w,-5,5);if(Math.abs(w)<1)w=(w<0?-1:1);M.windTarget=w;}
-  M.wind+=(M.windTarget-M.wind)*Math.min(1,dt*0.35);
+  M.wind=0;
   const sg=M.wind>=0?1:-1,a=Math.abs(M.wind);
   for(const f of M.flags||[]){f.m.scale.x=sg;f.m.rotation.z=-(1-clamp(a/5,0,1))*0.9+Math.sin(time*(2+a)+f.ph)*0.08*(0.4+a/5);f.m.rotation.y=Math.sin(time*1.3+f.ph)*0.12;}
-  M.windU-=dt;if(M.windU<=0){M.windU=0.3;const t=windTxt(M.wind);if(t!==M.windTxt){M.windTxt=t;updHud();}}
+  M.windU-=dt;if(M.windU<=0){M.windU=0.3;const t='';if(t!==M.windTxt){M.windTxt=t;updHud();}}
 }
 
 function buildRail(){
