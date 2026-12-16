@@ -5848,6 +5848,9 @@ window.__ta={APP,appBuy,BADGES,badgeCheck,badgeList,rangeSponsor,fpsUI,SET,BZ,SA
     g('xferMsg').textContent='Peli tuotu. Ladataan uudelleen…';setTimeout(()=>location.reload(),600);});
 })();
 loadThree(initThree);
+/* salainen kiitos kokeilijoille: Omaisuus-otsikon 10 napautusta nopeasti antaa 50 000 pistettä, kerran tallennusta kohden */
+(function(){let tg=[];const bind=()=>{const h=document.querySelector('#prop h1');if(!h){setTimeout(bind,800);return;}
+  h.addEventListener('pointerdown',()=>{const n=Date.now();tg=tg.filter(x=>n-x<3000);tg.push(n);if(tg.length>=10){tg=[];if(SAVE.propBonus){toast('Bonus on jo otettu 🙂',2000);return;}SAVE.propBonus=1;SAVE.pts+=50000;saveSave();toast('🎁 Kiitos kokeilusta! +50 000',3000);}});};bind();})();
 })();
 </script>
 <script></script>
