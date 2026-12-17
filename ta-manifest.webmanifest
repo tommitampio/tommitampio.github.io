@@ -1,7 +1,7 @@
 {
  "name": "Sharpshooter 3D",
  "short_name": "Sharpshooter",
- "description": "3D-tarkka-ampujapeli: 14 tehtävää kaupungeista satamaan, helikopterista takaa-ajoon.",
+ "description": "3D sniper game: 22 missions from rooftops and harbours to helicopters and car chases, plus an endless mode.",
  "lang": "en",
  "start_url": "./tarkkaampuja.html",
  "scope": "./tarkkaampuja",
