@@ -2515,13 +2515,13 @@ function endMission0(win,reason){
     $('resName').textContent=M.def.name;
     $('stars').textContent=win?'★'.repeat(stars)+'☆'.repeat(3-stars):'';
     const row=(a,b)=>'<div><span>'+a+'</span><b>'+b+'</b></div>';
-    $('resStats').innerHTML=(reason?'<div style="color:#ff8a7a;font-weight:700;justify-content:center">'+reason+'</div>':'')+(!win&&failTip(reason)?'<div class="ftip">💡 '+failTip(reason)+'</div>':'')+(M.recI&&M.recI.nw&&M.recI.old>0?'<div class="rrec">🏆 UUSI ENNÄTYS!</div>':'')+(M.recI&&!M.recI.nw&&M.recI.old-M.recI.sc<=M.recI.old*0.15?'<div class="rnear">Vain '+fmt(M.recI.old-M.recI.sc)+' ennätyksestä!</div>':'')+(M.unlocked?'<div style="color:#7dff9a;font-weight:800;justify-content:center">🔓 OSA '+(M.unlocked==='3'?'3':'2')+' AUKESI!</div>':'')+
+    $('resStats').innerHTML=(reason?'<div style="color:#ff8a7a;font-weight:700;justify-content:center">'+reason+'</div>':'')+(!win&&failTip(reason)?'<div class="ftip">💡 '+failTip(reason)+'</div>':'')+(M.recI&&M.recI.nw?'<div class="rrec">🏆 UUSI ENNÄTYS!</div>':'')+(M.recI&&!M.recI.nw&&M.recI.old-M.recI.sc<=M.recI.old*0.15?'<div class="rnear">Vain '+fmt(M.recI.old-M.recI.sc)+' ennätyksestä!</div>':'')+(M.unlocked?'<div style="color:#7dff9a;font-weight:800;justify-content:center">🔓 OSA '+(M.unlocked==='3'?'3':'2')+' AUKESI!</div>':'')+
       (TR?row('Osuttuja tauluja',M.kills):M.def.id==='bomb'?row('Puretut pommit',M.kills+' / '+M.total):(M.def.id==='copter'&&M.ride&&M.ride.cars)?row('Pysäytetyt autot',M.ride.cars.filter(v=>v.disabled||v.dead).length+' / '+M.ride.N):row('Kaadetut',M.kills+' / '+M.total))+row('Pääosumat',M.heads)+row('Tarkkuus',acc+' %')+
       row('Aika',Math.floor(M.time/60)+':'+String(Math.floor(M.time%60)).padStart(2,'0'))+(win&&!TR?row('Terveysbonus','+'+hb):'')+(M.trb?row('Koulutusbonus','+'+M.trb):'')+(gb?row(M.guard.parade?'Presidentti pelastettu':'Puhuja pelastettu','+'+gb):'')+(pb?row(M.p4?'Osa 4 -bonus':M.p3?'Osa 3 -bonus':'Osa 2 -bonus','+'+pb):'')+(M.civHits?row('Sivullisiin osuttu',M.civHits):'')+(M.hsBest>=3?row('🎯 Pääosumaputki','×'+M.hsBest):'')+(M.dsb?row('🔥 Päivän erikoistehtävä','+'+fmt(M.dsb)):'')+(M.recI&&!M.recI.nw?row('🏆 Ennätys',fmt(M.recI.old)):'')+(M.chest?row('🎁 Uusi laatikko',M.chest):'')+row('Tililläsi nyt','💰 '+fmt(SAVE.pts))+nxRow();
     $('resTotV').textContent=fmt(M.score);
     $('bNext').classList.toggle('hidden',!(win&&(M.def.id==='train'||(M.i<MISSIONS.length-1&&partOpen(MISSIONS[M.i+1].part||1)))));
     $('result').classList.remove('hidden');
-    try{if((M.recI&&M.recI.nw&&M.recI.old>0)||M.nxJust){snd.buy&&snd.buy();vib&&vib([30,50,30]);}}catch(e){}
+    try{if((M.recI&&M.recI.nw)||M.nxJust){snd.buy&&snd.buy();vib&&vib([30,50,30]);}}catch(e){}
   },win?(M.bc?250:600):(M.failAt?1900:1200));
 }
 function bindBtn(id,fn){let last=0,tx=0,ty=0;const el=$(id);el.addEventListener('touchstart',e=>{const t=e.touches[0];tx=t.clientX;ty=t.clientY;},{passive:true});
