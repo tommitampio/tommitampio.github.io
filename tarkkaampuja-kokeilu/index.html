@@ -118,6 +118,7 @@ body.therm #ret line{stroke:#bdf}body.therm #ret text{fill:#eef}
 #chainB.go{animation:chainA 1.3s ease-out forwards}
 #hsB{position:fixed;left:50%;top:40%;z-index:8;transform:translate(-50%,0);font-size:24px;font-weight:900;color:#8fe6ff;text-shadow:0 2px 6px #000,0 0 14px rgba(60,180,255,.7);opacity:0;pointer-events:none;white-space:nowrap;letter-spacing:1px}
 #hsB.go{animation:chainA 1.3s ease-out forwards}
+.mc .ds.ok{background:#2e8a4a}
 .mc .ds{position:absolute;left:8px;top:8px;z-index:3;background:#d6332a;color:#fff;font:800 11px system-ui,sans-serif;padding:3px 8px;border-radius:10px;box-shadow:0 2px 6px rgba(0,0,0,.4)}
 .nxb{display:inline-block;width:54px;height:7px;background:rgba(255,255,255,.18);border-radius:4px;vertical-align:middle;margin:0 6px;overflow:hidden}.nxb i{display:block;height:100%;background:linear-gradient(90deg,#ff8a1e,#ffd84a)}
 #resStats .nxj b{color:#7dff9a}
@@ -4523,7 +4524,7 @@ function renderCards(){islandIncome();try{const eb=$('bEndless');if(eb)eb.style.
     MISSIONS.forEach((m,i)=>{if((m.part||1)!==part)return;const d=document.createElement('div');const st=dn(m.id);
       const nxt=open&&!st&&!box.querySelector('.nxt')&&!(col.querySelector('.nxt'));d.className='card mc'+(open?'':' lock')+(st?' dn':'')+(nxt?' nxt':'');
       let stars='';for(let k=0;k<3;k++)stars+='<i class="'+(k<st?'on':'')+'">★</i>';
-      d.innerHTML='<div class="art" style="background-image:url('+thumb(m.id)+')"></div><div class="tx"><div class="no">'+String(m.n).padStart(2,'0')+'</div><b>'+m.name+'</b><span>'+(open?m.desc:part===2?'Aukeaa, kun Osa 1 on läpäisty ('+p1Done()+'/4)':part===3?'Aukeaa, kun Osa 2 on läpäisty ('+p2Done()+'/4)':part===6?'Aukeaa, kun Osa 4 on läpäisty ('+p4Done()+'/4)':'Aukeaa, kun Osa 3 on läpäisty ('+p3Done()+'/4)')+'</span>'+(open&&m.rec&&!(SAVE.mg>0)?'<span class="rec">'+m.rec+'</span>':'')+(open?'<div class="sts">'+stars+'</div>':'')+'</div>'+(open?'':'<div class="lk">🔒</div>')+(st?'<svg class="ck" viewBox="0 0 60 60"><circle cx="30" cy="30" r="25"/><path d="M17 31 L27 41 L44 20"/></svg>':'')+(nxt?'<div class="nx">▶ Jatka tästä</div>':'')+(open&&m.id===dsId()&&dsOpen()?'<div class="ds">🔥 ×2 tänään</div>':'');
+      d.innerHTML='<div class="art" style="background-image:url('+thumb(m.id)+')"></div><div class="tx"><div class="no">'+String(m.n).padStart(2,'0')+'</div><b>'+m.name+'</b><span>'+(open?m.desc:part===2?'Aukeaa, kun Osa 1 on läpäisty ('+p1Done()+'/4)':part===3?'Aukeaa, kun Osa 2 on läpäisty ('+p2Done()+'/4)':part===6?'Aukeaa, kun Osa 4 on läpäisty ('+p4Done()+'/4)':'Aukeaa, kun Osa 3 on läpäisty ('+p3Done()+'/4)')+'</span>'+(open&&m.rec&&!(SAVE.mg>0)?'<span class="rec">'+m.rec+'</span>':'')+(open?'<div class="sts">'+stars+'</div>':'')+'</div>'+(open?'':'<div class="lk">🔒</div>')+(st?'<svg class="ck" viewBox="0 0 60 60"><circle cx="30" cy="30" r="25"/><path d="M17 31 L27 41 L44 20"/></svg>':'')+(nxt?'<div class="nx">▶ Jatka tästä</div>':'')+(open&&m.id===dsId()?(dsOpen()?'<div class="ds">🔥 ×2 tänään</div>':'<div class="ds ok">🔥 ×2 ✓</div>'):'');
       let last=0,tx=0,ty=0;
       d.addEventListener('touchstart',e=>{const t=e.touches[0];tx=t.clientX;ty=t.clientY;},{passive:true});
       const go=e=>{if(e.type==='touchend'){const t=e.changedTouches[0];if(Math.hypot(t.clientX-tx,t.clientY-ty)>12)return;}
