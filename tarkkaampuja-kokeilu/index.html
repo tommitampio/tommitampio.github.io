@@ -3355,7 +3355,7 @@ function dayGap(a,b){return Math.round((new Date(b+'T12:00')-new Date(a+'T12:00'
 function seedShuffle(arr,key){let h=0;for(const c of String(key))h=(h*31+c.charCodeAt(0))>>>0;const r=()=>{h=(h*1664525+1013904223)>>>0;return h/4294967296;};const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function dailyHeadBonus(){return seedShuffle(['x2','x1','x1'],today())[0]==='x2';}
 /* päivän erikoistehtävä: yksi jo läpäisty tehtävä päivässä, ensimmäisestä voitosta tuplapisteet */
-function dsId(){try{const c=MISSIONS.filter(m=>!isTR(m.id)&&m.id!=='endless'&&partOpen(m.part||1)&&dn(m.id)).map(m=>m.id);if(!c.length)return null;return seedShuffle(c,today()+'ds')[0];}catch(e){return null;}}
+function dsId(){try{const c=MISSIONS.filter(m=>!isTR(m.id)&&m.id!=='endless'&&partOpen(m.part||1)&&(dn(m.id)||(SAVE.done&&SAVE.done[m.id]))).map(m=>m.id);if(!c.length)return null;return seedShuffle(c,today()+'ds')[0];}catch(e){return null;}}
 function dsOpen(){return SAVE.dsDay!==today();}
 function dState(){if(!SAVE.daily)SAVE.daily={last:null,streak:0,tasks:null};const D=SAVE.daily,td=today();
   if(!D.tasks||D.tasks.date!==td){const pool=seedShuffle(DTASK.filter(t=>t.k!=='p2'||p2Open()),td).slice(0,3);D.tasks={date:td,list:pool.map(t=>({k:t.k,n:t.n,g:t.g,p:0,ok:false})),all:false};saveSave();}
