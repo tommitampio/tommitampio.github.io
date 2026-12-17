@@ -412,7 +412,7 @@ body.bc #hud,body.bc .btn,body.bc #zoomBar,body.bc #btnReload,body.bc #hint,body
   <div class="setrow"><span>🎵 Musiikki</span><button id="tMusic" class="tog">Päällä</button></div>
   <div class="setrow"><span>✨ Grafiikka</span><button id="tGfx" class="tog">Korkea</button></div>
   <div class="setrow"><span>🔊 Äänitehosteet</span><button id="tSfx" class="tog">Päällä</button></div>
-  <div class="setrow"><span>💥 Pääosuma-animaatiot</span><button id="tHeadFx" class="tog">Päällä</button></div>
+  <div class="setrow"><span>💥 Pääosuman tehosteet (veri, luoti)</span><button id="tHeadFx" class="tog">Päällä</button></div>
   <div class="setrow"><span>📳 Värinä</span><button id="tVib" class="tog">Päällä</button></div>
   <div class="setrow"><span>☝️ Yhden käden tila</span><button id="tOne" class="tog">Pois</button></div>
 <div class="setrow"><span>🎯 Napauta kohtaan ja ammu</span><button id="tAim" class="tog">Pois</button></div>
@@ -2301,7 +2301,7 @@ function resolveShot(h,dir){
     if(u.sol&&u.sol.rubber){M.hitsN++;rubberHit(u.sol,u.part==='head',h.point,dir);}
     else if(u.sol){M.hitsN++;const head=u.part==='head';
       if(wouldWin(u.sol)){startBcam(u.sol,head,h.point.clone(),dir,false);return;}
-      if(head&&!(M.mg>0)&&h.point.distanceTo(camera.position)>25&&M.time-M.lastBc>7){if(!isSup()||heard(h,h.point))alertAll(h.point);startBcam(u.sol,head,h.point.clone(),dir,true);return;}
+      if(head&&!SET.noHeadFx&&!(M.mg>0)&&h.point.distanceTo(camera.position)>25&&M.time-M.lastBc>7){if(!isSup()||heard(h,h.point))alertAll(h.point);startBcam(u.sol,head,h.point.clone(),dir,true);return;}
       hitSoldier(u.sol,head,h.point,dir);}
     else if(u.civ){civHit(u.civ,h.point,dir);}
     else if(u.wire){bombWire(u.wire,h.point);}
@@ -2321,7 +2321,7 @@ function aimOff(center,pt,dir){try{const d=pt.clone().sub(center);if(dir&&dir.le
 function hitSoldier(s,head,pt,dir){
   /* napakymppi: osuma keskelle kasvoja, silmien väliin */
   let bonus=0;if(head&&s.hm&&pt&&pt.isVector3){const c=new T.Vector3();s.hm.getWorldPosition(c);if(aimOff(c,pt,dir)<0.035)bonus=100;}
-  killSoldier(s,head,dir);marker(head&&!SET.noHeadFx?'#ff4040':'#ffffff');if(head&&(bonus||!SET.noHeadFx))sub(bonus?'Napakymppi!':'Pääosuma!',bonus?1300:900);snd[head?'head':'hit']();blood(pt,dir);
+  killSoldier(s,head,dir);marker(head&&!SET.noHeadFx?'#ff4040':'#ffffff');if(head&&(bonus||!SET.noHeadFx))sub(bonus?'Napakymppi!':'Pääosuma!',bonus?1300:900);snd[head?'head':'hit']();if(!(head&&SET.noHeadFx))blood(pt,dir);
   const mu=M.mult||1;if(bonus){M.score+=bonus*mu;updHud();}
   pop('+'+((head?150:100)+bonus)*mu,bonus?'#ffd84a':head?'#ff6a4a':'#ffd84a');
 }
