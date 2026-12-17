@@ -3906,11 +3906,13 @@ const HINTS={
  summit:'Viisi terroristia: kaksi salkkua, puhelin, paksu takki ja pommivyö. Lämpökiikarissa pommit hehkuvat punaisina. Älä ammu heti. Kun laser näkyy, ammu ampuja katolta. Ampujien puoli vaihtelee: ammu aina se, jonka laser näkyy. Toinen ampuja tulee noin 13 sekuntia ensimmäisen jälkeen. Hälytyksen jälkeen terroristit lähtevät puhujaa kohti yksi kerrallaan: ammu aina se, joka kävelee kohti puhujaa.'};
 function hintCost(id){const p=(MISSIONS.find(m=>m.id===id)||{}).part||1;return p===3?1500:p===2?800:300;}
 function hintShow(id){$('hintTxt').textContent=HINTS[id]||'';$('hintTitle').textContent='💡 Vihje: '+(MISSIONS.find(m=>m.id===id)||{}).name;$('hintBox').classList.remove('hidden');}
-function hintBtn(){const b=$('bHint');if(!b||!M||!M.def)return;const id=M.def.id,own=SAVE.hints&&SAVE.hints[id],f=(SAVE.fails&&SAVE.fails[id])||0;
-  const tk=SAVE.hintTok||0,show=own||f>=3||tk>0;b.classList.toggle('hidden',!show);if(!show)return;const c=hintCost(id);
-  b.textContent=own||SAVE.god?'💡 Vihje':tk>0?'💡 Vihje · ×'+tk:'💡 Vihje · '+fmt(c);b.disabled=!own&&!SAVE.god&&tk<1&&SAVE.pts<c;}
+/* Simon tiedustelu: ilmainen päivittäinen vihje (1/pv) ja ilmainen vihje heti kahden epäonnistumisen jälkeen */
+function tiedDaily(){if(SAVE.tiedDay!==today()){SAVE.tiedDay=today();SAVE.hintTok=(SAVE.hintTok||0)+1;saveSave();}}
+function hintBtn(){const b=$('bHint');if(!b||!M||!M.def)return;tiedDaily();const id=M.def.id,own=SAVE.hints&&SAVE.hints[id],f=(SAVE.fails&&SAVE.fails[id])||0;
+  const tk=SAVE.hintTok||0,free=f>=2,show=own||f>=2||tk>0;b.classList.toggle('hidden',!show);if(!show)return;const c=hintCost(id);
+  b.textContent=own||SAVE.god?'💡 Vihje':free?'💡 Vihje · ilmainen':tk>0?'💡 Vihje · ×'+tk:'💡 Vihje · '+fmt(c);b.disabled=!own&&!SAVE.god&&!free&&tk<1&&SAVE.pts<c;}
 function hintBuy(){if(!M||!M.def)return;const id=M.def.id,c=hintCost(id);SAVE.hints=SAVE.hints||{};initAudio();
-  if(!SAVE.hints[id]){if(!SAVE.god){if((SAVE.hintTok||0)>0)SAVE.hintTok--;else{if(SAVE.pts<c)return;SAVE.pts-=c;}}SAVE.hints[id]=1;saveSave();refreshShopBtn();snd.buy();}hintShow(id);hintBtn();}
+  if(!SAVE.hints[id]){const f=(SAVE.fails&&SAVE.fails[id])||0;if(!SAVE.god&&f<2){if((SAVE.hintTok||0)>0)SAVE.hintTok--;else{if(SAVE.pts<c)return;SAVE.pts-=c;}}SAVE.hints[id]=1;saveSave();refreshShopBtn();snd.buy();}hintShow(id);hintBtn();}
 bindBtn('bHint',hintBuy);bindBtn('bPHint',hintBuy);bindBtn('hintOk',()=>$('hintBox').classList.add('hidden'));
 
 /* ---------- salainen hidastus Huippukokouksessa: napauta oikeaa yläkulmaa 5 kertaa ---------- */
