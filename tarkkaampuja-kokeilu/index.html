@@ -693,7 +693,10 @@ function makeTextures(){
 }
 
 function initThree(){
-  T=window.THREE;ctLoad();gsLoad();
+  T=window.THREE;
+  try{const cv=document.createElement('canvas');if(!(cv.getContext('webgl2')||cv.getContext('webgl'))||!T||!T.WebGLRenderer)throw new Error('nowebgl');}
+  catch(e){const b=document.createElement('div');b.style.cssText='position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;background:#0b0e14;color:#fff;font:600 18px system-ui,sans-serif;line-height:1.5';b.textContent='Peli tarvitsee WebGL-tuen. Kokeile toista selainta tai päivitä selain ja yritä uudelleen.';document.body.appendChild(b);return;}
+  ctLoad();gsLoad();
   vC=new T.Vector3();vT=new T.Vector3();vL=new T.Vector3();vA=new T.Vector3();vB=new T.Vector3();
   renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,SET.gfx==='low'?1:1.5));
