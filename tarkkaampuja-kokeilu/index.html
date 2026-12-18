@@ -3292,7 +3292,7 @@ function drawProp(){const cv=$('propCv');if(!cv)return;const W=1000,Hh=320,dpr=M
 function renderProp(){$('propPts').textContent=fmt(SAVE.pts);const n=OWN2.filter(o=>SAVE.own[o.k]).length;
   $('propNW').textContent='Varallisuus '+fmt(worth())+' · '+n+'/'+OWN2.length;let h='',cat='';
   OWN2.forEach((o,i)=>{if(o.cat!==cat){cat=o.cat;h+='<div class="shead">'+cat.toUpperCase()+'</div>';}const own=!!SAVE.own[o.k];
-    h+='<div class="up" data-o="'+i+'"><div class="ic'+(o.img?' ph':'')+'">'+(o.img?'<img class="cimg" src="'+o.img+'" alt="">':o.ic)+'</div><div class="tx"><b>'+o.n+'</b><span>'+o.d+'</span>'+wearHtml(o)+'<span class="look">'+(o.img?'Katso ›':'Katso 3D ›')+'</span></div><button data-i="'+i+'"'+(!own&&SAVE.pts<o.c?' disabled':'')+(own?' class="on"':'')+'>'+(own?'Myy '+fmt(Math.round(o.c*0.8)):'Osta '+fmt(o.c))+'</button></div>';});
+    h+='<div class="up" data-o="'+i+'"><div class="ic'+(o.img?' ph':'')+'">'+(o.img?'<img class="cimg" src="'+o.img+'" alt="">':o.ic)+'</div><div class="tx"><b>'+o.n+'</b><span>'+o.d+'</span>'+wearHtml(o)+'<span class="look">'+(o.img?'Katso ›':'Katso 3D ›')+'</span></div><button data-i="'+i+'"'+(!own&&SAVE.pts<o.c?' disabled':'')+(own?' class="on"':'')+'>'+(own?'Myy '+fmt(Math.round(o.c*0.8)):'Osta '+fmt(o.c))+'</button>'+(own&&o.cat==='Kulkuneuvot'?'<button class="lend" data-l="'+i+'">'+(SAVE.lent===o.k?'Lainassa ✓':'Lainaa')+'</button>':'')+'</div>';});
   $('propList').innerHTML=rdBanner()+h;{const g=$('rdGo');if(g)g.onclick=e=>{e.stopPropagation();SAVE.rnd=rdNext();saveSave();$('prop').classList.add('hidden');renderCards();toast('🏆 '+RDN[SAVE.rnd],2200);};}$('propList').querySelectorAll('button[data-i]').forEach(b=>b.onclick=e=>{e.stopPropagation();buyOwn(+b.dataset.i);});$('propList').querySelectorAll('.up[data-o]').forEach(d=>d.onclick=()=>srOpen(+d.dataset.o));drawProp();}
 function sellOwn(o){SAVE.pts+=Math.round(o.c*0.8);SAVE.own[o.k]=0;saveSave();snd.click();refreshShopBtn();renderProp();renderCards();toast(o.ic+' '+o.n+' myyty: +'+fmt(Math.round(o.c*0.8)),1800);}
 function buyOwn(i){const o=OWN2[i];initAudio();if(o&&SAVE.own[o.k]){if(M&&M.state==='play'){toast('Myy tauolla tai tulosruudulla',1600);return;}if(confirm('Myydäänkö '+o.n+' 80 % hinnasta?'))sellOwn(o);return;}if(!o||SAVE.pts<o.c)return;SAVE.pts-=o.c;SAVE.own[o.k]=1;saveSave();snd.buy();refreshShopBtn();renderProp();renderCards();toast(o.ic+' '+o.n+' on nyt sinun!',1800);}
@@ -3958,10 +3958,11 @@ const HINTS={
  harbor2:'Sama kuin Satamassa, mutta pimeässä. Kiikarissa on yönäkö, joten tähtää kiikarilla. Pomo (valkoinen lakki) on laiturin lähellä: ammu hänet ensimmäisenä.',
  summit:'Viisi terroristia: kaksi salkkua, puhelin, paksu takki ja pommivyö. Lämpökiikarissa pommit hehkuvat punaisina. Älä ammu heti. Kun laser näkyy, ammu ampuja katolta. Ampujien puoli vaihtelee: ammu aina se, jonka laser näkyy. Toinen ampuja tulee noin 13 sekuntia ensimmäisen jälkeen. Hälytyksen jälkeen terroristit lähtevät puhujaa kohti yksi kerrallaan: ammu aina se, joka kävelee kohti puhujaa.'};
 function hintCost(id){const p=(MISSIONS.find(m=>m.id===id)||{}).part||1;return p===3?1500:p===2?800:300;}
-function hintShow(id){$('hintTxt').textContent=HINTS[id]||'';$('hintTitle').textContent='💡 Vihje: '+(MISSIONS.find(m=>m.id===id)||{}).name;$('hintBox').classList.remove('hidden');}
+function hintShow(id){$('hintTxt').textContent=HINTS[id]||'';$('hintTitle').textContent='👞 Kengänkiillottaja kertoo: '+(MISSIONS.find(m=>m.id===id)||{}).name;$('hintBox').classList.remove('hidden');}
 /* Simon tiedustelu: ilmainen päivittäinen vihje (1/pv) ja ilmainen vihje heti kahden epäonnistumisen jälkeen */
 function tiedDaily(){if(SAVE.tiedDay!==today()){SAVE.tiedDay=today();SAVE.hintTok=(SAVE.hintTok||0)+1;saveSave();}}
 function hintBtn(){const b=$('bHint');if(!b||!M||!M.def)return;tiedDaily();const id=M.def.id,own=SAVE.hints&&SAVE.hints[id],f=(SAVE.fails&&SAVE.fails[id])||0;
+  if(SAVE.lent&&f>=2&&!(SAVE.hints&&SAVE.hints[id])){SAVE.hints=SAVE.hints||{};SAVE.hints[id]=1;SAVE.lent=null;saveSave();toast('🚗 Oppipoika palasi autolla ja antoi vihjeen ilmaiseksi',2400);hintShow(id);}
   const tk=SAVE.hintTok||0,free=f>=2,show=own||f>=2||tk>0;b.classList.toggle('hidden',!show);if(!show)return;const c=hintCost(id);
   b.textContent=own||SAVE.god?'💡 Vihje':free?'💡 Vihje · ilmainen':tk>0?'💡 Vihje · ×'+tk:'💡 Vihje · '+fmt(c);b.disabled=!own&&!SAVE.god&&!free&&tk<1&&SAVE.pts<c;}
 function hintBuy(){if(!M||!M.def)return;const id=M.def.id,c=hintCost(id);SAVE.hints=SAVE.hints||{};initAudio();
@@ -6004,6 +6005,8 @@ setInterval(()=>{if(!M||M.state!=='play'||M.paused||!M.vehicles)return;for(const
 </script>
 <script></script>
 <script data-goatcounter="https://tommitampio.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
-<script src="../tarkka-finale.js?v=2"></script>
+<script src="../tarkka-finale.js?v=2">
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button.lend');if(!b)return;e.stopPropagation();const o=OWN2[+b.dataset.l];if(!o)return;SAVE.lent=SAVE.lent===o.k?null:o.k;saveSave();renderProp();toast(SAVE.lent?o.ic+' '+o.n+' lainassa oppipojalle':'Auto on takaisin',1800);});
+</script>
 </body>
 </html>
