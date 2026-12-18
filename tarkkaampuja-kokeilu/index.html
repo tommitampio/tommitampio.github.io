@@ -1951,6 +1951,7 @@ function updEndless(dt){
   if(alive<END_FULL-8)M.fullWarn=0;
   if(alive===0){
     if(M.wave>0&&!M.wvAnn){M.wvAnn=1;
+      if(BOT.on&&BOT.lim){BOT.cl++;if(BOT.cl>=4)simoLeave();}
       if(!late){M.health=Math.min(100,M.health+40);updHud();}
       msg('✅ Aalto '+M.wave+' selvitetty!'+(late?'':' +40 terveyttä')+' Aalto '+(M.wave+1)+' tulee kohta…',2800);snd.ping&&snd.ping();
       if(M.wave>=10&&M.wave%5===0&&!M.medkit)endlessMedkit();}
@@ -1958,7 +1959,7 @@ function updEndless(dt){
   M.wvT-=dt;
   if(M.wvT<=0&&(alive===0||late)){
     if(M.wave>0){const b=M.wave*100;M.score+=b;pop('+'+b,'#ffd84a');}
-    M.wave++;const n=endlessSize(M.wave);
+    M.wave++;if(BOT.on&&BOT.lim){BOT.sp++;if(BOT.sp>=6)simoLeave();}const n=endlessSize(M.wave);
     for(let i=0;i<n;i++){const x=rnd(-34,34),z=-rnd(62,108),q=makeSoldier(x,z,{extra:{wps:[[x,z],[x+rnd(-8,8),z+rnd(-6,6)]]}});q.alertDelay=rnd(2,4)+i*Math.max(0.25,0.8-M.wave*0.02);}
     M.total+=n;if(!BOT.on)SAVE.endBest=Math.max(SAVE.endBest||0,M.wave);saveSave();
     msg('⚠️ Aalto '+M.wave+' alkaa! · ennätys '+SAVE.endBest,2200);updHud();
@@ -5795,24 +5796,29 @@ const botVis=id=>{const e=$(id);return !!e&&!e.classList.contains('hidden');};
 const botWrap=a=>((a+Math.PI)%TAU+TAU)%TAU-Math.PI;
 function botStop(msg,refund){if(refund){if(BOT.pay==='stock')SAVE.simo=(SAVE.simo||0)+1;else if(BOT.pay==='pts')SAVE.pts+=BOT.cost;saveSave();refreshShopBtn();}
   BOT.on=false;BOT.pay=null;BOT.cur=null;if(msg)toast(msg,4200);}
+function simoLeave(){if(!BOT.on||!BOT.lim)return;const g=Math.max(0,M.score-(BOT.s0||0)),pen=Math.floor(g/2);M.score-=pen;
+  if((M.banked||0)>M.score){SAVE.pts=Math.max(0,SAVE.pts-(M.banked-M.score));M.banked=M.score;saveSave();refreshShopBtn();}
+  BOT.lim=false;botStop('🤫 Simo kävi neljä aaltoa ja lähtee<br><small>Hän ei sano mitään. Hänen pisteensä lasketaan puoliksi.</small>',false);try{updHud();}catch(e){}}
 function botBuy(fromPause){
   if(BOT.on||!M||!M.def)return;
-  if(M.def.id==='endless'&&!(SAVE.god||SAVE.sgod))return; /* Loputon: Simo vain Jumal-/Super-Jumal-moodissa (muuten hän keräisi pisteitä loputtomiin) */
+  const endl4=M.def.id==='endless'&&!(SAVE.god||SAVE.sgod); /* Loputon: Simo pelaa 4 aaltoa kerran per peli (Jumal-moodissa rajatta) */
+  if(endl4&&M.simoUsed){toast('🤫 Simo on jo käynyt tässä pelissä',2200);return;}
   const stock=SAVE.simo||0;
   const gift=giftSimo();
   if(!gift&&!SAVE.god&&stock<=0&&SAVE.pts<BOT.cost){toast('Simo maksaa '+fmt(BOT.cost)+'<br><small>Sinulla on '+fmt(SAVE.pts)+'</small>',2600);return;}
   try{initAudio();}catch(e){}
   if(gift)BOT.pay='gift';else if(SAVE.god)BOT.pay='god';else if(stock>0){SAVE.simo=stock-1;BOT.pay='stock';}else{SAVE.pts-=BOT.cost;BOT.pay='pts';}
   saveSave();refreshShopBtn();
-  BOT.on=true;BOT.mi=M.i;BOT.cur=null;BOT.idle=0;M.helped=true;
+  BOT.on=true;BOT.mi=M.i;BOT.cur=null;BOT.idle=0;M.helped=true;BOT.lim=false;if(endl4){BOT.lim=true;BOT.cl=0;BOT.sp=0;BOT.s0=M.score;M.simoUsed=1;}
   toast('<img src="'+simoImg()+'" alt="" style="display:block;width:72px;height:72px;object-fit:cover;border-radius:12px;margin:0 auto 6px">🤫 Simo ottaa kiväärin<br><small>Hän ei sano mitään. Hän vain hoitaa sen.</small>',3400);
   if(fromPause){$('pause').classList.add('hidden');resumeGame();}else $('bRetry').click();}
 bindBtn('bBot',()=>botBuy(false));bindBtn('bPBot',()=>botBuy(true));
 setInterval(()=>{const fail=botVis('result')&&$('resTitle').classList.contains('fail');
   const a=$('bBot'),p=$('bPBot'),n=SAVE.simo||0,gf=giftSimo(),t=gf?'🎖️ Päämaja lähettää Simon · ilmainen':'🤫 Simo hoitaa · '+(n>0?'varastossa '+n:fmt(BOT.cost)),ok=gf||SAVE.god||n>0||SAVE.pts>=BOT.cost;
-  const endl=!!(M&&M.def&&M.def.id==='endless')&&!(SAVE.god||SAVE.sgod);
+  const isE=!!(M&&M.def&&M.def.id==='endless'),endl=isE,endP=isE&&M.simoUsed&&!(SAVE.god||SAVE.sgod);
+  const t2=(isE&&!(SAVE.god||SAVE.sgod))?t.replace('Simo hoitaa','Simo pelaa 4 aaltoa'):t;
   if(a){a.classList.toggle('hidden',!fail||BOT.on||endl);a.textContent=t;a.style.opacity=ok?1:0.5;}
-  if(p){p.textContent=t;p.style.opacity=ok?1:0.5;p.classList.toggle('hidden',BOT.on||endl);}},400);
+  if(p){p.textContent=t2;p.style.opacity=ok?1:0.5;p.classList.toggle('hidden',BOT.on||endP);}},400);
 /* mitä ammutaan seuraavaksi: laserampuja ensin, sitten lähestyvät terroristit, muuten lähin */
 /* Simon kohde harjoitusradalla: ensimmäinen pystyssä oleva taulu tai hahmo, pää ensin */
 function botPart(t){let r=null;t.g.traverse(m=>{if(m.isMesh&&m.userData&&m.userData.part==='head')r=m;});if(!r)t.g.traverse(m=>{if(!r&&m.isMesh&&m.userData&&m.userData.part==='body')r=m;});return r;}
