@@ -1960,7 +1960,7 @@ function updEndless(dt){
     if(M.wave>0){const b=M.wave*100;M.score+=b;pop('+'+b,'#ffd84a');}
     M.wave++;const n=endlessSize(M.wave);
     for(let i=0;i<n;i++){const x=rnd(-34,34),z=-rnd(62,108),q=makeSoldier(x,z,{extra:{wps:[[x,z],[x+rnd(-8,8),z+rnd(-6,6)]]}});q.alertDelay=rnd(2,4)+i*Math.max(0.25,0.8-M.wave*0.02);}
-    M.total+=n;SAVE.endBest=Math.max(SAVE.endBest||0,M.wave);saveSave();
+    M.total+=n;if(!BOT.on)SAVE.endBest=Math.max(SAVE.endBest||0,M.wave);saveSave();
     msg('⚠️ Aalto '+M.wave+' alkaa! · ennätys '+SAVE.endBest,2200);updHud();
     M.wvT=late?Math.max(10,32-(M.wave-10)*0.8):3;M.wvAnn=0;
     if(M.wave>10&&M.wave%5===0&&!M.medkit)endlessMedkit();}
@@ -5797,7 +5797,7 @@ function botStop(msg,refund){if(refund){if(BOT.pay==='stock')SAVE.simo=(SAVE.sim
   BOT.on=false;BOT.pay=null;BOT.cur=null;if(msg)toast(msg,4200);}
 function botBuy(fromPause){
   if(BOT.on||!M||!M.def)return;
-  if(M.def.id==='endless')return; /* Simo ei pelaa Loputonta: muuten hän keräisi pisteitä loputtomiin ja maksu palautuisi lopussa */
+  if(M.def.id==='endless'&&!(SAVE.god||SAVE.sgod))return; /* Loputon: Simo vain Jumal-/Super-Jumal-moodissa (muuten hän keräisi pisteitä loputtomiin) */
   const stock=SAVE.simo||0;
   const gift=giftSimo();
   if(!gift&&!SAVE.god&&stock<=0&&SAVE.pts<BOT.cost){toast('Simo maksaa '+fmt(BOT.cost)+'<br><small>Sinulla on '+fmt(SAVE.pts)+'</small>',2600);return;}
@@ -5810,7 +5810,7 @@ function botBuy(fromPause){
 bindBtn('bBot',()=>botBuy(false));bindBtn('bPBot',()=>botBuy(true));
 setInterval(()=>{const fail=botVis('result')&&$('resTitle').classList.contains('fail');
   const a=$('bBot'),p=$('bPBot'),n=SAVE.simo||0,gf=giftSimo(),t=gf?'🎖️ Päämaja lähettää Simon · ilmainen':'🤫 Simo hoitaa · '+(n>0?'varastossa '+n:fmt(BOT.cost)),ok=gf||SAVE.god||n>0||SAVE.pts>=BOT.cost;
-  const endl=!!(M&&M.def&&M.def.id==='endless');
+  const endl=!!(M&&M.def&&M.def.id==='endless')&&!(SAVE.god||SAVE.sgod);
   if(a){a.classList.toggle('hidden',!fail||BOT.on||endl);a.textContent=t;a.style.opacity=ok?1:0.5;}
   if(p){p.textContent=t;p.style.opacity=ok?1:0.5;p.classList.toggle('hidden',BOT.on||endl);}},400);
 /* mitä ammutaan seuraavaksi: laserampuja ensin, sitten lähestyvät terroristit, muuten lähin */
