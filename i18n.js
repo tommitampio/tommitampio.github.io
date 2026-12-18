@@ -58,6 +58,17 @@
     "Kysymyksesi lähetetään tekoälylle vastausta varten. Älä kirjoita siihen nimiä tai muita henkilötietoja.": ["Din fråga skickas till en AI för att få ett svar. Skriv inga namn eller andra personuppgifter i den.", "Your question is sent to an AI to get an answer. Don't put names or other personal details in it."],
     "Kirjoita ensin, mikä on hätänä.": ["Skriv först vad som skaver.", "First write what the trouble is."],
     "Neuvoja miettii…": ["Rådgivaren funderar…", "The adviser is thinking…"],
+
+    // TV-opas
+    "TV-opas": ["TV-guide", "TV guide"],
+    "Mitä telkkarista tulee? Yksi napautus vie kanavien viralliseen ohjelmaoppaaseen.": ["Vad blir det på tv? Ett tryck tar dig till kanalernas officiella programguide.", "What's on TV? One tap takes you to the channels' official programme guide."],
+    "Kaikki kanavat": ["Alla kanaler", "All channels"],
+    "Päivän ohjelmat kaikilta kanavilta": ["Dagens program på alla kanaler", "Today's programmes on all channels"],
+    "Ohjelmaopas, nyt ja illalla": ["Programguide, nu och i kväll", "Programme guide, now and tonight"],
+    "Kanavien omat oppaat": ["Kanalernas egna guider", "The channels' own guides"],
+    "Oppaat ovat muiden palveluiden sivuja ja avautuvat selaimeen.": ["Guiderna är andra tjänsters sidor och öppnas i webbläsaren.", "The guides are other services' pages and open in the browser."],
+    "Katso, mitä televisiosta tulee tänään. Yksi napautus vie kanavien ohjelmaoppaisiin.": ["Se vad som går på tv i dag. Ett tryck tar dig till kanalernas programguider.", "See what's on TV today. One tap takes you to the channels' programme guides."],
+    "Avaa TV-opas →": ["Öppna TV-guiden →", "Open the TV guide →"],
     "Vastausta ei saatu. Yritä hetken päästä uudelleen.": ["Inget svar kom. Försök igen om en stund.", "No answer came. Try again in a moment."],
 
     // Pelit-sivu

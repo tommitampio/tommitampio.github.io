@@ -1,0 +1,17 @@
+{
+ "name": "Arkineuvoja – Tommi Tampio",
+ "short_name": "Arkineuvoja",
+ "description": "Kerro, mikä tympii – saat suoran neuvon ja yhden asian, jonka voit tehdä heti.",
+ "lang": "fi",
+ "id": "./arkineuvoja.html",
+ "start_url": "./arkineuvoja.html",
+ "scope": "./arkineuvoja",
+ "display": "standalone",
+ "background_color": "#1F5C8B",
+ "theme_color": "#1F5C8B",
+ "icons": [
+  {"src": "kuvat/kuvakkeet/arkineuvoja-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+  {"src": "kuvat/kuvakkeet/arkineuvoja-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+  {"src": "kuvat/kuvakkeet/arkineuvoja-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+ ]
+}
