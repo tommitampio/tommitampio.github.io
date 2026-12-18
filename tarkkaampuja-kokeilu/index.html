@@ -3767,13 +3767,13 @@ bindBtn('srBuy',()=>{buyOwn(SR.i);srShow(SR.i);});bindBtn('srClose',()=>{SR.open
 const NEWC={classic:50000,villa:60000,heli:90000,island:120000,lighthouse:150000,nation:10000000,rocket:8000000,sub:5000000,castle:2000000,jet:1000000,superyacht:500000};for(const o of OWN2)if(NEWC[o.k])o.c=NEWC[o.k];
 /* ---- Tyyli: kellot, puvut ja kengät (kuvat tulevat ChatGPT:ltä; siihen asti paikkakuva) ---- */
 OWN2.push(
- {k:'w_quartz',cat:'Tyyli',ic:'⌚',n:'Sora Quartz',c:1800,d:'Luotettava arkikello. Kertoo ajan, ei muuta.',img:emoImg('⌚','#26323f')},
- {k:'w_diver',cat:'Tyyli',ic:'⌚',n:'Kaiko Marine 300',c:6500,d:'Automaattinen sukeltajankello. Kestää kaiken.',img:emoImg('⌚','#1c3a4a')},
- {k:'w_heritage',cat:'Tyyli',ic:'⌚',n:'Valmont Classique',c:22000,d:'Vanhan koulukunnan kello, jota ei tarvitse selitellä.',img:emoImg('⌚','#3a2a22')},
- {k:'w_chrono',cat:'Tyyli',ic:'⏱️',n:'Hexa Chronograph',c:35000,d:'Kronografi, joka mittaa sekunnin murto-osat.',img:emoImg('⏱️','#2a2a3a')},
- {k:'w_aqua',cat:'Tyyli',ic:'⌚',n:'Abyssa Diver 1000',c:140000,d:'Legendaarinen sukeltajankello. Aina oikeassa paikassa.',img:'kuvat/tarkkaampuja/w_aqua-lahi.webp'},
- {k:'w_gold',cat:'Tyyli',ic:'👑',n:'Aurelian Monarkki',c:400000,d:'Täyttä kultaa. Kello, josta puhutaan hiljaa.',img:emoImg('⌚','#4a3a12')},
- {k:'w_set',cat:'Tyyli',ic:'🕰️',n:'Kellokokoelma',c:1200000,d:'Kuusi arvokelloa omassa kellolaatikossaan.',img:emoImg('🕰️','#2e2418')},
+ {k:'w_quartz',cat:'Tyyli',ic:'⌚',n:'Sora Quartz',c:1800,d:'Luotettava arkikello. Kertoo ajan, ei muuta.',img:'kuvat/tarkkaampuja/w_quartz.webp',imgs:['kuvat/tarkkaampuja/w_quartz.webp','kuvat/tarkkaampuja/w_quartz-sivu.webp','kuvat/tarkkaampuja/w_quartz-lahi.webp']},
+ {k:'w_diver',cat:'Tyyli',ic:'⌚',n:'Kaiko Marine 300',c:6500,d:'Automaattinen sukeltajankello. Kestää kaiken.',img:'kuvat/tarkkaampuja/w_diver.webp',imgs:['kuvat/tarkkaampuja/w_diver.webp','kuvat/tarkkaampuja/w_diver-sivu.webp','kuvat/tarkkaampuja/w_diver-lahi.webp']},
+ {k:'w_heritage',cat:'Tyyli',ic:'⌚',n:'Valmont Classique',c:22000,d:'Vanhan koulukunnan kello, jota ei tarvitse selitellä.',img:'kuvat/tarkkaampuja/w_heritage.webp',imgs:['kuvat/tarkkaampuja/w_heritage.webp','kuvat/tarkkaampuja/w_heritage-sivu.webp','kuvat/tarkkaampuja/w_heritage-lahi.webp']},
+ {k:'w_chrono',cat:'Tyyli',ic:'⏱️',n:'Hexa Chronograph',c:35000,d:'Kronografi, joka mittaa sekunnin murto-osat.',img:'kuvat/tarkkaampuja/w_chrono.webp',imgs:['kuvat/tarkkaampuja/w_chrono.webp','kuvat/tarkkaampuja/w_chrono-sivu.webp','kuvat/tarkkaampuja/w_chrono-lahi.webp']},
+ {k:'w_aqua',cat:'Tyyli',ic:'⌚',n:'Abyssa Diver 1000',c:140000,d:'Legendaarinen sukeltajankello. Aina oikeassa paikassa.',img:'kuvat/tarkkaampuja/w_aqua.webp',imgs:['kuvat/tarkkaampuja/w_aqua.webp','kuvat/tarkkaampuja/w_aqua-sivu.webp','kuvat/tarkkaampuja/w_aqua-lahi.webp']},
+ {k:'w_gold',cat:'Tyyli',ic:'👑',n:'Aurelian Monarkki',c:400000,d:'Täyttä kultaa. Kello, josta puhutaan hiljaa.',img:'kuvat/tarkkaampuja/w_gold.webp',imgs:['kuvat/tarkkaampuja/w_gold.webp','kuvat/tarkkaampuja/w_gold-sivu.webp','kuvat/tarkkaampuja/w_gold-lahi.webp']},
+ {k:'w_set',cat:'Tyyli',ic:'🕰️',n:'Kellokokoelma',c:1200000,d:'Kuusi arvokelloa omassa kellolaatikossaan.',img:'kuvat/tarkkaampuja/w_set.webp',imgs:['kuvat/tarkkaampuja/w_set.webp','kuvat/tarkkaampuja/w_set-lahi.webp']},
  {k:'s_suit',cat:'Tyyli',ic:'🤵',n:'Räätälöity puku',c:15000,d:'Mittatilaustyönä. Istuu kuin ei olisi mitään päällä.',img:'kuvat/tarkkaampuja/s_suit.webp',imgs:['kuvat/tarkkaampuja/s_suit.webp','kuvat/tarkkaampuja/s_suit-sivu.webp','kuvat/tarkkaampuja/s_suit-lahi.webp']},
  {k:'s_coat',cat:'Tyyli',ic:'🧥',n:'Kashmir-päällystakki',c:18000,d:'Pehmeä, lämmin ja hiljainen.',img:'kuvat/tarkkaampuja/s_coat.webp',imgs:['kuvat/tarkkaampuja/s_coat.webp','kuvat/tarkkaampuja/s_coat-sivu.webp','kuvat/tarkkaampuja/s_coat-lahi.webp']},
  {k:'s_shoes',cat:'Tyyli',ic:'👞',n:'Käsintehdyt nahkakengät',c:9000,d:'Tilauskengät, jotka kiillotetaan kerran viikossa.',img:'kuvat/tarkkaampuja/s_shoes.webp',imgs:['kuvat/tarkkaampuja/s_shoes.webp','kuvat/tarkkaampuja/s_shoes-sivu.webp','kuvat/tarkkaampuja/s_shoes-lahi.webp']},
