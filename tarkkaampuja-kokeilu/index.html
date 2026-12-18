@@ -528,6 +528,8 @@ const MISSIONS=[
   {id:'copter',n:'20',part:6, icon:'🚁', name:'Poliisikopteri', tgt:'Pakenevat autot', desc:'Poliisin apuna kopterista: pysäytä pakenevat rikollisten autot ennen kuin ne ehtivät kaupungin rajalle.'},
   {id:'chopper',n:'21',part:6, icon:'🚁', name:'Helikopteri', tgt:'Kattojen ampujat', desc:'Ammu kopterin ovelta katoille ja kadulle. Lopuksi vastaan tulee vihollisen kopteri.'},
   {id:'bridge',n:'22',part:6, icon:'🌉', name:'Silta', tgt:'Pakenevat', desc:'Viholliset pakenevat sillan yli kopterille. Ammu heidät, räjäytä sillan panokset tai pudota kopteri.'},
+  {id:'maze',n:'23',part:6, icon:'🌿', name:'Pensaslabyrintti', tgt:'Väijyjät', desc:'Kuljet kartanon pensaslabyrintissä. Sivukäytävistä ryntää esiin vihollisia: ammu heidät ennen kuin he ehtivät ampua.'},
+  {id:'maze2',n:'24',part:6, icon:'🕯️', name:'Katakombit', tgt:'Vartijat', desc:'Pimeät kivikäytävät ja vain lyhdyn valo. Viholliset hyppäävät esiin kulmista ja sivukäytävistä.'},
   {id:'train',n:'🎓',part:5, icon:'🎯', name:'Ampumakoulutus', tgt:'Taulut', desc:'Opettele ohjaus rauhassa: pelkkiä maalitauluja, ei kiirettä eikä vihollisia.'},
   {id:'police',n:'🚔',part:5, icon:'🎯', name:'Poliisin ampumarata', tgt:'Siluetit', desc:'Poliisin harjoitusrata: ammu peltisiluetteja. Keskiympyrä ja pää antavat eniten pisteitä – siviileihin ei saa osua.'},
   {id:'endless',n:'♾️',part:9, icon:'♾️', name:'Loputon', tgt:'Aallot', desc:'Selviydy aalloista: vihollisia tulee yhä enemmän. Kuinka pitkälle pääset? Pisteet siirtyvät peliin.'},
@@ -1583,7 +1585,7 @@ function buildMission(i,preview){
   const id=MISSIONS[i].id;
   const pt=MISSIONS[i].part||1;M.hard=pt>=2;M.p3=pt===3;M.mult=pt>=3?4:pt===2?2:1;M.p4=pt===4||pt===6;if(MISSIONS[i].bonus){M.hard=false;M.mult=1;}
   M.rd=isTR(id)?0:(SAVE.rnd||0);M.mult*=RDM[M.rd];
-  if(id==='chopper'||id==='chase'||id==='convoy'||id==='armored'||id==='copter'||id==='prison'||id==='bomb'||id==='rescue')buildCity(id);else if(id==='forest')buildForest();else if(id==='rail')buildRail();else if(id==='city')buildCity();else if(id==='field')buildField();else if(id==='guard')buildCity('guard');else if(id==='harbor')buildHarbor();else if(id==='night')buildCity('night');else if(id==='parade')buildCity('parade');else if(id==='heli')buildDesert();else if(id==='bank')buildCity('bank');else if(id==='storm'){buildSnow();stormExtras();}else if(id==='harbor2'){buildHarbor();harborNight();}else if(id==='summit')buildCity('summit');else if(id==='train')buildTrain();else if(id==='police')buildPolice();else if(id==='bridge')buildBridge();else if(id==='endless')buildEndless();else buildSnow();
+  if(id==='chopper'||id==='chase'||id==='convoy'||id==='armored'||id==='copter'||id==='prison'||id==='bomb'||id==='rescue')buildCity(id);else if(id==='maze'||id==='maze2')buildMaze(id);else if(id==='forest')buildForest();else if(id==='rail')buildRail();else if(id==='city')buildCity();else if(id==='field')buildField();else if(id==='guard')buildCity('guard');else if(id==='harbor')buildHarbor();else if(id==='night')buildCity('night');else if(id==='parade')buildCity('parade');else if(id==='heli')buildDesert();else if(id==='bank')buildCity('bank');else if(id==='storm'){buildSnow();stormExtras();}else if(id==='harbor2'){buildHarbor();harborNight();}else if(id==='summit')buildCity('summit');else if(id==='train')buildTrain();else if(id==='police')buildPolice();else if(id==='bridge')buildBridge();else if(id==='endless')buildEndless();else buildSnow();
   if(id==='field')grass(5000,[0x6a8a3a,0x7a9a42,0x5a7a30,0x8a9a4a],0.55,(x,z)=>Math.hypot(x,z+85)>30);
   if(id==='heli')grass(1400,[0xb8a060,0xa89050,0xc8b070],0.45,(x,z)=>Math.hypot(x-8,z+92)>14&&Math.hypot(x,z+92)>25);
   facadeFlush();if(M.sea){const wm=waterMat(!!M.dark);if(wm)M.sea.material=wm;}if(id==='night'||id==='harbor2')rainStart(1400);if(id==='heli')M.dust=0.1;
@@ -4619,6 +4621,15 @@ function thumb(id){if(!THUMB)THUMB={};if(THUMB[id])return THUMB[id];
      g.fillStyle='#3a3f45';g.fillRect(0,H-34,W,34);scope(239,112,22);break;
    case 'convoy':sky('#7a8a6a','#d8d0a0');skyline(120,'#6a6a5a',40,90,0,5);g.fillStyle='#4a4a3a';g.fillRect(0,130,W,70);
      g.fillStyle='#2f3a2a';g.fillRect(0,H-40,W,40);truck(150,176,0.85,'#3a4a3a');truck(290,176,0.85,'#4a3a2a');scope(220,140,20);break;
+   case 'maze':case 'maze2':{const dk=id==='maze2';sky(dk?'#0a0807':'#6aa8e0',dk?'#1a1410':'#e8f0d8');
+     const vx=W/2,vy=H*0.46,wc=dk?'#4a443c':'#2f6b2a',wc2=dk?'#2e2a25':'#245420';
+     g.fillStyle=dk?'#2a241e':'#b9a77c';g.beginPath();g.moveTo(vx-16,vy);g.lineTo(vx+16,vy);g.lineTo(W*0.9,H);g.lineTo(W*0.1,H);g.fill();
+     for(const sd of [-1,1]){g.fillStyle=wc;g.beginPath();g.moveTo(vx+sd*16,vy-26);g.lineTo(vx+sd*16,vy);g.lineTo(vx+sd*W*0.4,H);g.lineTo(vx+sd*W*0.5,H);g.lineTo(vx+sd*W*0.5,0);g.lineTo(vx+sd*W*0.25,0);g.closePath();g.fill();
+       g.fillStyle=wc2;g.beginPath();g.moveTo(vx+sd*16,vy-26);g.lineTo(vx+sd*W*0.25,0);g.lineTo(vx+sd*W*0.5,0);g.lineTo(vx+sd*W*0.5,H*0.2);g.closePath();g.fill();}
+     g.fillStyle=dk?'#0b0907':'#1c3a18';g.beginPath();g.moveTo(vx-52,vy-4);g.lineTo(vx-36,vy-8);g.lineTo(vx-36,vy+22);g.lineTo(vx-62,vy+34);g.closePath();g.fill();
+     g.fillStyle=dk?'#6a5a40':'#3a3a2e';g.fillRect(vx-52,vy+2,7,22);disc(vx-48.5,vy-3,4.5,dk?'#a88a6a':'#c9a07a');
+     if(dk){glow(vx,vy+14,70,'rgba(255,170,80,.35)');}
+     scope(vx,vy+10,24);break;}
    case 'armored':sky('#8a8e9a','#c8ccd4');skyline(110,'#5a5f6a',30,90,0,5);g.fillStyle='#3a3f45';g.fillRect(0,H-40,W,40);
      g.fillStyle='#5a6068';g.fillRect(140,120,160,62);g.fillStyle='#7a8088';g.fillRect(140,120,160,10);g.fillStyle='rgba(180,220,255,.5)';g.fillRect(170,134,30,14);g.fillRect(250,134,30,14);
      g.fillStyle='#111';g.beginPath();g.arc(170,186,11,0,6.3);g.fill();g.beginPath();g.arc(280,186,11,0,6.3);g.fill();scope(300,142,20);break;
@@ -5202,6 +5213,173 @@ GRADE.forest={s:0.95,c:1.05,t:[0.96,0.99,1.06],l:[0.005,0.008,0.016]};GRADE.rail
 REV.forest=REV.snow;REV.rail=REV.field;
 HINTS.forest='Pitkät matkat: zoomaa kiikarilla ja tähtää rauhallisesti. Luoti osuu tasan sinne, mihin tähtäin osoittaa.';
 HINTS.rail='Juna kulkee ohi uudestaan ja uudestaan, joten odota rauhassa sopivaa hetkeä. Katoilla seisovat vartijat näkyvät kokonaan. Avovaunuissa vartijan pää ja olkapäät näkyvät reunan yli, joten tähtää niihin. Kun yksi vaunu on tyhjä, siirry seuraavaan.';
+
+/* ======================= 23. Pensaslabyrintti ja 24. Katakombit (osa 6, lisäys) =======================
+   Kamera kulkee satunnaisesti arvottua labyrinttia pitkin. Sivukäytävistä ryntää esiin tai kurkistaa vihollisia,
+   ja kamera pysähtyy, kunnes vaara on ohi. Piilossa olevat viholliset ovat seinien takana (luodit eivät läpäise seiniä).
+   Poistaminen kokonaan: poista tämä lohko, MISSIONS-rivit id:'maze' ja id:'maze2', buildMission-rivin buildMaze-haara,
+   botPick-funktion mzHide-ehto sekä esikatselukuvan case 'maze'. */
+CAMO.maze=[0x2a2a2e,0x1c1c20,0x3a3a40,0x121214];CAMO.maze2=[0x9a9fa6,0x7a8087,0xb8bcc2,0x5a5f66];
+GRADE.maze={s:1.1,c:1.05,t:[1.02,1.02,0.96],l:[0,0.003,0]};GRADE.maze2={s:0.92,c:1.12,t:[1.05,0.98,0.9],l:[0.004,0.002,0]};
+REV.maze=REV.city;REV.maze2=REV.city;
+HINTS.maze='Kamera kulkee labyrinttia pitkin ja pysähtyy, kun vihollinen ilmestyy. Katso sivukäytäviin: viholliset juoksevat esiin kulmasta tai kurkistavat sieltä. Kurkistajat piiloutuvat välillä takaisin, joten odota, että pää tulee näkyviin.';
+HINTS.maze2='Katakombeissa näkee vain lyhdyn valon verran. Viholliset hyppäävät esiin kulmista ja sivukäytävistä. Kiikarissa on yönäkö, joten zoomaa, kun jokin liikkuu pimeässä.';
+Object.assign(TRD,{
+ "Pensaslabyrintti":["Hedge Maze","Häcklabyrint","Heckenlabyrinth","Labyrinthe de haies","Laberinto de setos"],
+ "Katakombit":["Catacombs","Katakomber","Katakomben","Catacombes","Catacumbas"],
+ "Kuljet kartanon pensaslabyrintissä. Sivukäytävistä ryntää esiin vihollisia: ammu heidät ennen kuin he ehtivät ampua.":["You walk through a manor hedge maze. Enemies burst out of side paths: shoot them before they fire.","Du går genom herrgårdens häcklabyrint. Fiender rusar fram ur sidogångar: skjut dem innan de hinner skjuta.","Du gehst durch das Heckenlabyrinth eines Herrenhauses. Aus Seitengängen stürmen Feinde hervor: Schieß sie, bevor sie feuern.","Tu avances dans le labyrinthe de haies d'un manoir. Des ennemis surgissent des allées latérales : abats-les avant qu'ils ne tirent.","Avanzas por el laberinto de setos de una mansión. Los enemigos salen de los pasillos laterales: dispárales antes de que disparen."],
+ "Pimeät kivikäytävät ja vain lyhdyn valo. Viholliset hyppäävät esiin kulmista ja sivukäytävistä.":["Dark stone tunnels lit only by your lantern. Enemies leap out from corners and side passages.","Mörka stengångar och bara lyktans ljus. Fiender hoppar fram från hörn och sidogångar.","Dunkle Steingänge, nur das Licht deiner Laterne. Feinde springen aus Ecken und Seitengängen hervor.","Des tunnels de pierre sombres, éclairés seulement par ta lanterne. Des ennemis surgissent des coins et des passages latéraux.","Túneles de piedra oscuros iluminados solo por tu linterna. Los enemigos saltan desde las esquinas y los pasadizos laterales."],
+ "Väijyjät":["Ambushers","Bakhållsmän","Hinterhalt-Schützen","Embusqués","Emboscados"],
+ "Vartijat":["Guards","Vakter","Wächter","Gardes","Guardias"],
+ "Liikettä sivukäytävässä!":["Movement in a side passage!","Rörelse i en sidogång!","Bewegung im Seitengang!","Mouvement dans une allée latérale !","¡Movimiento en un pasillo lateral!"],
+ "Labyrintti: ammu viholliset, jotka hyppäävät esiin sivukäytävistä":["Maze: shoot the enemies leaping out of side passages","Labyrint: skjut fienderna som hoppar fram ur sidogångar","Labyrinth: Schieß die Feinde, die aus Seitengängen hervorspringen","Labyrinthe : abats les ennemis qui surgissent des allées latérales","Laberinto: dispara a los enemigos que saltan desde los pasillos laterales"],
+ "Katakombit: pimeässä viholliset hyppäävät esiin kulmista":["Catacombs: enemies leap out of corners in the dark","Katakomber: fiender hoppar fram ur hörn i mörkret","Katakomben: im Dunkeln springen Feinde aus Ecken hervor","Catacombes : dans le noir, les ennemis surgissent des coins","Catacumbas: en la oscuridad los enemigos saltan desde las esquinas"]});
+
+const MZ_D=[{x:1,y:0,b:1,o:2},{x:-1,y:0,b:2,o:1},{x:0,y:1,b:4,o:8},{x:0,y:-1,b:8,o:4}];
+function mzGen(N){
+  const open=Array.from({length:N},()=>Array(N).fill(0)),seen=Array.from({length:N},()=>Array(N).fill(false));
+  const st=[[0,0]];seen[0][0]=true;
+  while(st.length){const [x,y]=st[st.length-1];
+    const opts=MZ_D.filter(d=>{const nx=x+d.x,ny=y+d.y;return nx>=0&&ny>=0&&nx<N&&ny<N&&!seen[nx][ny];});
+    if(!opts.length){st.pop();continue;}
+    const d=opts[Math.floor(Math.random()*opts.length)],nx=x+d.x,ny=y+d.y;
+    open[x][y]|=d.b;open[nx][ny]|=d.o;seen[nx][ny]=true;st.push([nx,ny]);}
+  return open;}
+function mzSolve(open,N){
+  const prev=Array.from({length:N},()=>Array(N).fill(null)),q=[[0,0]];prev[0][0]=[-1,-1];
+  while(q.length){const [x,y]=q.shift();if(x===N-1&&y===N-1)break;
+    for(const d of MZ_D){if(!(open[x][y]&d.b))continue;const nx=x+d.x,ny=y+d.y;if(prev[nx][ny])continue;prev[nx][ny]=[x,y];q.push([nx,ny]);}}
+  const path=[];let c=[N-1,N-1];while(c[0]>=0){path.unshift(c);c=prev[c[0]][c[1]];}
+  return path;}
+/* arpoo labyrintin ja valitsee väijytyspaikat: risteys, josta lähtee sivukäytävä suoraan kulkusuuntaa vasten */
+function mzPlan(N,K,minLen,maxLen){
+  let best=null;
+  for(let tr=0;tr<700;tr++){
+    const open=mzGen(N),path=mzSolve(open,N);
+    if(path.length<minLen||path.length>maxLen)continue;
+    const cands=[];
+    for(let p=3;p<path.length-1;p++){
+      const c=path[p],pr=path[p-1],nx=path[p+1],din=[c[0]-pr[0],c[1]-pr[1]];
+      for(const d of MZ_D){if(!(open[c[0]][c[1]]&d.b))continue;const nc=[c[0]+d.x,c[1]+d.y];
+        if((nc[0]===pr[0]&&nc[1]===pr[1])||(nc[0]===nx[0]&&nc[1]===nx[1]))continue;
+        if(d.x*din[0]+d.y*din[1]!==0)continue;
+        cands.push({p,S:nc,d});}}
+    const used=[];
+    for(let i=0;i<K;i++){const tp=Math.round(3+(i+1)*(path.length-4)/K);
+      let bc=null,bd=1e9;for(const c of cands){if(used.some(u=>Math.abs(u.p-c.p)<2))continue;const dd=Math.abs(c.p-tp);if(dd<bd){bd=dd;bc=c;}}
+      if(bc)used.push(bc);}
+    used.sort((a,b)=>a.p-b.p);
+    if(!best||used.length>best.used.length)best={open,path,used};
+    if(used.length>=K)break;}
+  return best;}
+function mzTex(kind){
+  if(kind==='hedge')return tile(canvasTex(256,256,(g,w,h)=>{g.fillStyle='#2c5f26';g.fillRect(0,0,w,h);
+    for(let i=0;i<900;i++){g.fillStyle='hsl('+rnd(92,125)+','+rnd(35,55)+'%,'+rnd(20,46)+'%)';g.beginPath();g.arc(Math.random()*w,Math.random()*h,rnd(3,9),0,TAU);g.fill();}
+    g.fillStyle='rgba(0,0,0,.18)';for(let i=0;i<120;i++){g.beginPath();g.arc(Math.random()*w,Math.random()*h,rnd(2,6),0,TAU);g.fill();}}),1.6,0.7);
+  return tile(canvasTex(256,256,(g,w,h)=>{g.fillStyle='#2a2622';g.fillRect(0,0,w,h);
+    const bh=32,bw=64;for(let r=0;r<h/bh;r++)for(let c=-1;c<w/bw+1;c++){const x=c*bw+(r%2?bw/2:0),y=r*bh;g.fillStyle='hsl(32,'+rnd(6,14)+'%,'+rnd(24,38)+'%)';g.fillRect(x+2,y+2,bw-4,bh-4);}
+    for(let i=0;i<400;i++){g.fillStyle='rgba(0,0,0,'+rnd(0.03,0.14)+')';g.fillRect(Math.random()*w,Math.random()*h,rnd(2,10),rnd(1,3));}}),1.6,0.9);}
+function mzSoldier(x,z,dark){
+  const o=dark?{vest:0x8a8f96,helm:0x9a9fa6,pack:0x5a5f66}:{vest:0x2a2a2e,helm:0x1e1e22,pack:0x1a1a1a};
+  const s=makeSoldier(x,z,Object.assign({mode:'maze',extra:{}},o));
+  s.mzHide=true;s.noArrow=true;s.noAlert=true;s.up=false;s.custom=mzCustom;return s;}
+function mzCustom(s,dt){
+  const g=s.g,cp=camera.position,A=s.az;let aim=false;s.moving=0;
+  const face=(x,z,r)=>turnTo(s,Math.atan2(x-g.position.x,z-g.position.z),r,dt);
+  if(s.st==='hide'){face(A.J.x,A.J.z,3);if(A.act){s.wt-=dt;if(s.wt<=0){s.st=s.type==='run'?'run':'peek';s.mzHide=false;s.noArrow=false;}}}
+  else if(s.st==='run'){if(moveTo(s,s.tx,s.tz,5.4,dt)){s.st='fire';s.fT=rnd(0.35,0.8);s.out=1e9;}}
+  else if(s.st==='peek'){if(moveTo(s,s.px,s.pz,4.2,dt)){s.st='fire';s.fT=rnd(0.4,0.8);s.out=rnd(3.2,4.2);}}
+  else if(s.st==='back'){if(moveTo(s,A.S.x,A.S.z,4.2,dt)){s.st='hide2';s.wt=rnd(1.1,1.9);s.mzHide=true;s.noArrow=true;}}
+  else if(s.st==='hide2'){face(A.J.x,A.J.z,3);s.wt-=dt;if(s.wt<=0){s.st='peek';s.mzHide=false;s.noArrow=false;}}
+  if(s.st==='fire'){face(cp.x,cp.z,7);aim=true;
+    s.fT-=dt;if(s.fT<=0&&M.state==='play'){enemyShoot(s);s.fT=rnd(1.7,2.5);}
+    s.out-=dt;if(s.out<=0&&s.type==='peek'){s.st='back';}}
+  if(!s.moving)s.v=Math.max(0,s.v-dt*6);
+  animSoldier(s,dt,aim);g.position.y=0;return true;}
+function buildMaze(id){
+  const dark=id==='maze2',N=dark?7:6,C=5,Wt=0.9,Hh=dark?3.4:3.2,K=dark?8:6;
+  H=()=>0;
+  const plan=mzPlan(N,K,dark?30:22,dark?44:32),open=plan.open,path=plan.path;
+  const cx=c=>(c-(N-1)/2)*C,cz=c=>-c*C;
+  if(dark){baseScene({fog:0x050403,fogN:6,fogF:44,top:0x050505,bot:0x080706,sun:[0,1,0],sunCol:0x000000,hemiS:0x6a5a46,hemiG:0x241c14,hemiI:0.85,dirC:0x000000,dirI:0,focusZ:-40});
+    scene.traverse(o=>{if(o.isDirectionalLight)o.intensity=0;});M.dark=true;}
+  else baseScene({fog:0xdfe9d8,fogN:55,fogF:280,top:0x7fb0e0,bot:0xe8efe0,sun:[0.5,0.7,-0.6],sunCol:0xfff4d0,hemiS:0xeaf4ff,hemiG:0x7a9a60,hemiI:0.9,dirC:0xfff2dc,dirI:0.9,focusZ:-40});
+  const wallMat=new T.MeshLambertMaterial({map:mzTex(dark?'stone':'hedge'),color:dark?0xe6dccc:0xffffff});
+  /* lattia */
+  terrain(H,c=>c.setRGB(1,1,1),dark?120:400,2,tile(noiseTex(256,dark?[78,72,64]:[92,142,66],dark?26:22),dark?30:90,dark?30:90));
+  /* seinät */
+  const gE=new T.BoxGeometry(Wt,Hh,C+Wt),gN=new T.BoxGeometry(C+Wt,Hh,Wt);
+  const wall=(geo,x,z)=>add(geo,0,x,Hh/2,z,{mat:wallMat});
+  for(let x=0;x<N;x++)for(let y=0;y<N;y++){const o=open[x][y],X=cx(x),Z=cz(y);
+    if(!(o&1))wall(gE,X+C/2,Z);
+    if(!(o&4)&&!(x===N-1&&y===N-1))wall(gN,X,Z-C/2);
+    if(x===0)wall(gE,X-C/2,Z);
+    if(y===0)wall(gN,X,Z+C/2);}
+  if(dark){const cl=add(new T.PlaneGeometry(N*C+6,N*C+6),0,0,Hh,-(N-1)*C/2,{mat:new T.MeshLambertMaterial({map:mzTex('stone'),color:0x8a8070,side:T.DoubleSide})});cl.rotation.x=Math.PI/2;cl.position.set(0,Hh,-(N-1)*C/2);cl.receiveShadow=false;}
+  else{/* kartano labyrintin takana ja puita reunoilla */
+    const mz=-(N-1)*C-C/2-46;add(new T.BoxGeometry(34,13,11),0xd8cdb4,0,6.5,mz,{hit:false});add(new T.ConeGeometry(21,6,4),0x6a3a2a,0,16,mz,{ry:Math.PI/4,hit:false});
+    for(let i=-5;i<=5;i++)for(let r=0;r<2;r++)add(new T.BoxGeometry(1.2,1.8,0.15),0x2a3342,i*3,3.2+r*5,mz+5.6,{hit:false,cast:false});
+    add(new T.BoxGeometry(5,4.5,0.3),0x4a2e1c,0,2.25,mz+5.6,{hit:false,cast:false});
+    for(let i=0;i<22;i++){const a=i/22*TAU,r=rnd(N*C*0.75,N*C*0.95)+14;const tx=Math.cos(a)*r,tz=-(N-1)*C/2+Math.sin(a)*r;if(tz<mz+14&&Math.abs(tx)<26)continue;leafTree(tx,tz,rnd(2.2,3.4));}}
+  /* reitti ja kamera */
+  const pts=path.map(c=>({x:cx(c[0]),z:cz(c[1])})),cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+Math.hypot(pts[i].x-pts[i-1].x,pts[i].z-pts[i-1].z));
+  const dirAt=i=>[Math.sign(pts[i].x-pts[i-1].x),Math.sign(pts[i].z-pts[i-1].z)];
+  const mix=dark?[['peek'],['run'],['peek','run'],['run'],['peek','peek'],['run','run'],['peek','run','peek'],['run','run','peek']]:[['peek'],['run'],['peek','run'],['run','run'],['peek','peek'],['run','peek']];
+  const amb=plan.used.map((u,i)=>{const p=u.p;
+    let q=p;while(q>1){const a=dirAt(q-1),b=dirAt(q);if(a[0]===b[0]&&a[1]===b[1])q--;else break;}
+    let h=Math.max(p-3,q-1);if(p-h<1)h=p-1;h=Math.max(0,h);
+    const J={x:pts[p].x,z:pts[p].z},S={x:cx(u.S[0]),z:cz(u.S[1])};
+    const sd={x:Math.sign(S.x-J.x),z:Math.sign(S.z-J.z)};
+    const A={J,S,act:false,done:false,trig:cum[h],p,sols:[]};
+    const kinds=mix[Math.min(i,mix.length-1)];
+    kinds.forEach((kd,j)=>{const s=mzSoldier(S.x,S.z,dark);s.az=A;s.type=kd;s.st='hide';s.wt=rnd(0,0.35)+j*0.8;
+      const lat=(j%2?-1:1)*0.9;
+      /* ryntääjä pysähtyy risteyksen keskelle tai vähän sen sivuun, kurkistaja pysähtyy sivukäytävän suulle */
+      s.tx=J.x+(sd.x===0?lat:0);s.tz=J.z+(sd.z===0?lat:0);
+      s.px=J.x+sd.x*1.5+(sd.x===0?lat*0.5:0);s.pz=J.z+sd.z*1.5+(sd.z===0?lat*0.5:0);
+      s.g.rotation.y=Math.atan2(-sd.x,-sd.z);A.sols.push(s);});
+    return A;});
+  if(dark){/* lyhty kameran mukana ja soihtuja risteyksissä */
+    const L=new T.PointLight(0xffd9a0,2.3,32,1.4);L.position.set(0,1.5,0);scene.add(L);M.mzLight=L;
+    M.mzTorch=[];for(const A of [amb[0],amb[Math.floor(amb.length/2)],amb[amb.length-1]]){if(!A)continue;
+      const tl=new T.PointLight(0xff9a40,1.1,16,1.6);tl.position.set(A.J.x,2.5,A.J.z);scene.add(tl);M.mzTorch.push({l:tl,ph:rnd(0,6)});
+      add(new T.CylinderGeometry(0.1,0.13,0.34,8),0,A.J.x,2.62,A.J.z,{mat:new T.MeshBasicMaterial({color:0xffc070}),hit:false,cast:false});
+      add(new T.CylinderGeometry(0.02,0.02,0.8,5),0x222222,A.J.x,3.2,A.J.z,{hit:false,cast:false});
+      const gl=new T.Sprite(new T.SpriteMaterial({map:tex.smoke,color:0xff9a40,transparent:true,opacity:0.55,depthWrite:false}));gl.position.set(A.J.x,2.62,A.J.z);gl.scale.set(2.2,2.2,1);scene.add(gl);}}
+  /* jos joku piilossa oleva ehtisi näkyä jo ennen laukaisukohtaa, väijytys alkaa heti kun hän näkyisi (liike paljastaa hänet) */
+  {scene.updateMatrixWorld(true);const cp0=camera.position.clone();let lastT=0;
+    for(const A of amb){let f=A.trig;
+      for(let d=lastT;d<=A.trig;d+=0.5){const q=mzAt({cum,pts},d);camera.position.set(q.x,1.62,q.z);
+        if(A.sols.some(s=>seenAt(s.g.position,1.4)||seenAt(s.g.position,0.8))){f=d;break;}}
+      A.trig=Math.max(f,lastT);lastT=A.trig;}
+    camera.position.copy(cp0);}
+  const len=cum[cum.length-1];
+  const p0=pts[0],d1=[Math.sign(pts[1].x-p0.x),Math.sign(pts[1].z-p0.z)];
+  M.mz={pts,cum,len,s:0,v:0,calm:1.6,ai:0,amb,h:Math.atan2(-d1[0],-d1[1]),walk:0};
+  M.camPos=new T.Vector3(p0.x,1.62,p0.z);M.yaw0=M.mz.h;M.pitch0=-0.03;M.yawLim=2.0;
+  M.goal=dark?'Katakombit: pimeässä viholliset hyppäävät esiin kulmista':'Labyrintti: ammu viholliset, jotka hyppäävät esiin sivukäytävistä';
+  M.upd=updMaze;
+}
+function mzAt(Z,s){const c=Z.cum,P=Z.pts;let i=1;while(i<c.length-1&&c[i]<s)i++;const t=(s-c[i-1])/Math.max(0.001,c[i]-c[i-1]),a=P[i-1],b=P[i];
+  return {x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t,dx:b.x-a.x,dz:b.z-a.z};}
+function updMaze(dt){
+  const Z=M.mz;if(!Z)return;const play=M.state==='play';
+  const cur=Z.amb[Z.ai];
+  if(play&&cur&&!cur.act&&Z.s>=cur.trig-0.02){cur.act=true;msg('Liikettä sivukäytävässä!',1500);}
+  if(cur&&cur.act&&!cur.sols.some(s=>s.alive)){cur.done=true;Z.ai++;Z.calm=1.1;}
+  const busy=Z.amb.some(a=>a.act&&a.sols.some(s=>s.alive));
+  Z.calm=Math.max(0,Z.calm-dt);
+  const tv=(!play||busy||Z.calm>0||Z.s>=Z.len)?0:3.1;
+  Z.v+=clamp(tv-Z.v,-9*dt,2.4*dt);Z.s=Math.min(Z.len,Z.s+Z.v*dt);
+  const nx=Z.amb[Z.ai];if(nx&&!nx.act)Z.s=Math.min(Z.s,nx.trig);
+  const p=mzAt(Z,Z.s),la=mzAt(Z,Math.min(Z.len,Z.s+1.8));
+  const dl=Math.hypot(la.dx,la.dz)||1,ty=Math.atan2(-la.dx/dl,-la.dz/dl);
+  const dh=angDiff(ty,Z.h)*(1-Math.exp(-dt*4.5));Z.h+=dh;M.yaw0=Z.h;if(!M.bc)yaw+=dh;
+  Z.walk+=Z.v*dt*2.3;const bob=Math.sin(Z.walk)*0.035*Math.min(1,Z.v/3.1);
+  M.camPos.set(p.x,1.62+bob,p.z);if(!M.bc)camera.position.copy(M.camPos);
+  if(M.mzLight)M.mzLight.position.set(p.x,1.5,p.z);
+  if(M.mzTorch)for(const t of M.mzTorch)t.l.intensity=1.05+0.25*Math.sin(time*11+t.ph)+0.1*Math.sin(time*23+t.ph*2);
+}
 
 function forestFlag(x,z){
   const y=H(x,z),pole=add(new T.CylinderGeometry(0.05,0.06,5.2,6),0x4a4036,x,y+2.6,z,{cast:false,hit:false});
@@ -5876,7 +6054,7 @@ function botPick(){
     for(const b of M.barrels){if(b.done||b.pending!=null)continue;const d=Math.hypot(b.pos.x-M.tank.pos.x,b.pos.z-M.tank.pos.z);if(d<bd){bd=d;best=b;}}
     if(best)return bar(best);}
   const waitSn=sns.filter(s=>s.aph==null);
-  let al=M.soldiers.filter(s=>s.alive&&!(s.mode==='snipe'&&s.aph!==1));
+  let al=M.soldiers.filter(s=>s.alive&&!s.mzHide&&!(s.mode==='snipe'&&s.aph!==1));
   if(M.guard){const ap=al.filter(s=>s.kind==='terror'&&s.mode==='approach');if(ap.length)al=ap;}
   if(al.length){let ref=camera.position;if(M.guard&&M.guard.vip&&M.guard.vip.g)ref=M.guard.vip.g.position;
     let best=null,bs=1e9;for(const s of al){const sc=(s===M.boss?-1e6:0)+s.g.position.distanceTo(ref);if(sc<bs){bs=sc;best=s;}}
