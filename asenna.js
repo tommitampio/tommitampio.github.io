@@ -1,4 +1,4 @@
-// "Lisää aloitusnäytölle" -nappi Arkineuvojalle ja TV-oppaalle.
+// "Lisää aloitusnäytölle" -nappi Arkineuvojalle.
 // Sivulla pitää olla <div id="asenna" data-sovellus="arkineuvoja"></div>.
 // Android/Chrome: nappi avaa asennusikkunan. iPhone/iPad: nappi näyttää ohjeen.
 (function () {

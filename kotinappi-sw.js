@@ -1,4 +1,4 @@
-/* Arkineuvoja ja TV-opas aloitusnäytön sovelluksina: sivu haetaan aina verkosta,
+/* Arkineuvoja aloitusnäytön sovelluksena: sivu haetaan aina verkosta,
    ja viimeisin kopio näytetään, jos verkkoa ei ole. Vaihda versio, kun tiedostot muuttuvat. */
 const V = 'kotinappi-v1';
 self.addEventListener('install', e => { self.skipWaiting(); });
