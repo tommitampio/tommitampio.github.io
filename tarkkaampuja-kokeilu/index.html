@@ -3998,9 +3998,15 @@ function ropeAssist(h){const R=M.resc;if(!R||R.st!=='swing')return null;const o=
 
 /* ===== Kengänkiillottajan puoti: avautuu, kun Köysipelastus on läpäisty ===== */
 const SHOE={
- amp:['Zoomaa kiikarilla ennen laukausta, niin osut tarkasti.','Henkivartijassa etsi ensin terroristi: salkku, puhelin korvalla tai pommivyö paljastaa hänet.','Punaiset tynnyrit räjähtävät. Ammu tynnyri, kun vihollisia seisoo sen lähellä.','Panssarivaunua ei kaadeta tavallisilla luodeilla. Ammu sen vieressä olevaa punaista tynnyriä.'],
- raha:['Omaisuus tuottaa vuokraa vain rajatun ajan. Käy keräämässä vuokrat ennen kuin ne menevät hukkaan.','Omaisuuden voi myydä takaisin 80 prosentin hintaan, jos tarvitset rahaa.','Moottoriveneellä pääset saariston kasinolaivalle.','Jos epäonnistut samassa tehtävässä kahdesti, vihje on ilmainen.'],
- varusteet:['Kaukoputki paljastaa salaisen ampumaradan, jossa osumat tuottavat rahaa.','Lämpökiikarissa ihmiset hehkuvat ja pommivyö näkyy punaisena.','Isompi lipas poistaa lukon vedon laukausten välistä.','Auton voi lainata oppipojalle. Jos epäonnistut kahdesti, hän tuo vihjeen ilmaiseksi.']};
+ amp:['Zoomaa kiikarilla ennen laukausta, niin osut tarkasti.','Henkivartijassa etsi ensin terroristi: salkku, puhelin korvalla tai pommivyö paljastaa hänet.','Punaiset tynnyrit räjähtävät. Ammu tynnyri, kun vihollisia seisoo sen lähellä.','Panssarivaunua ei kaadeta tavallisilla luodeilla. Ammu sen vieressä olevaa punaista tynnyriä.','Jos epäonnistut samassa tehtävässä kahdesti, vihje on ilmainen.'],
+ raha:[()=>'Osta ensin '+ownNm('cabin')+' ('+fmt(ownPr('cabin'))+'). Vuokra alkaa kertyä vasta, kun sinulla on mökki: '+fmt(RENT.cabin)+' pistettä tunnissa.',
+  ()=>'Vuokraa kertyy enintään 12 tunnin ajalta. Käy keräämässä se vähintään kahdesti päivässä, niin mikään ei mene hukkaan.',
+  ()=>ownNm('villa')+' ('+fmt(ownPr('villa'))+') lisää vuokraasi '+fmt(RENT.villa)+' pistettä tunnissa. Se on hyvä toinen ostos.',
+  ()=>ownNm('island')+' ('+fmt(ownPr('island'))+') tuottaa 5 000 pistettä päivässä, kun avaat pelin, ja vielä '+fmt(RENT.island)+' pistettä tunnissa vuokraa. Säästä siihen.',
+  'Jos tarvitset rahaa nopeasti, voit myydä omaisuutta 80 prosentin hintaan. Kauppa myy sen sitten taas normaalihintaan.'],
+ varusteet:['Kaukoputki paljastaa salaisen ampumaradan, jossa osumat tuottavat rahaa.','Lämpökiikarissa ihmiset hehkuvat ja pommivyö näkyy punaisena.','Isompi lipas poistaa lukon vedon laukausten välistä.','Auton voi lainata oppipojalle. Jos epäonnistut kahdesti, hän tuo vihjeen ilmaiseksi.','Moottoriveneellä pääset saariston kasinolaivalle.']};
+function ownPr(k){const o=(typeof OWN2!=='undefined'?OWN2:[]).find(x=>x.k===k);return o?o.c:0;}
+function ownNm(k){const o=(typeof OWN2!=='undefined'?OWN2:[]).find(x=>x.k===k);return o?o.n:k;}
 const SHOE_COST=50;
 function shoeUnlocked(){return !!(SAVE.god||(SAVE.done&&SAVE.done.rescue>0)||SAVE.shoeMet);}
 function rescueOpen(){return !!(SAVE.god||(SAVE.done&&SAVE.done.city>0));}
@@ -4017,12 +4023,12 @@ function shoeOpen(){if(M&&M.state==='play')return;SAVE.shoeMet=1;saveSave();
   shoeSay('Tarvitsetko kengänkiillotusta?',[['Kyllä',shoeJob],['Ei kiitos',shoeClose]]);}
 function shoeJob(){
   shoeSay('Millä alalla olet?',[['🎯 Ampuja',()=>shoeOffer('amp')],['💼 Liikemies',()=>shoeOffer('raha')],['🕵️ Agentti',()=>shoeOffer('varusteet')]]);}
-function shoeOffer(cat){const free=(SAVE.pts||0)<SHOE_COST;
-  shoeSay('Itse asiassa minulla on sinulle pieni neuvo.'+(free?' Sinulle se on nyt ilmainen.':' Se maksaa '+SHOE_COST+' pistettä.'),
+function shoeOffer(cat){const free=cat!=='raha'||(SAVE.pts||0)<SHOE_COST;
+  shoeSay('Itse asiassa minulla on sinulle pieni neuvo.'+(free?(cat==='raha'?' Sinulle se on nyt ilmainen.':' Se on ilmainen.'):' Rahaneuvo maksaa '+SHOE_COST+' pistettä.'),
     [[free?'Kuule neuvo (ilmainen)':'Kuule neuvo ('+SHOE_COST+' p)',()=>shoeTip(cat,free)],['Ei nyt',shoeClose]]);}
-function shoeTip(cat,free){SAVE.shoeIdx=SAVE.shoeIdx||{};const L=SHOE[cat],i=(SAVE.shoeIdx[cat]||0)%L.length;SAVE.shoeIdx[cat]=i+1;
+function shoeTip(cat,free){SAVE.shoeIdx=SAVE.shoeIdx||{};const L=SHOE[cat],i=(SAVE.shoeIdx[cat]||0)%L.length;SAVE.shoeIdx[cat]=i+1;const tip=typeof L[i]==='function'?L[i]():L[i];
   if(!free&&(SAVE.pts||0)>=SHOE_COST)SAVE.pts-=SHOE_COST;saveSave();try{refreshShopBtn();}catch(e){}
-  shoeSay(L[i],[['Kiitos',shoeClose]]);}
+  shoeSay(tip,[['Kiitos',shoeClose]]);}
 function rescueNew(){if(SAVE.rescueSeen)return '';SAVE.rescueSeen=1;saveSave();
   return '<div style="text-align:left;background:rgba(201,162,74,.14);border:1px solid #c9a24a;border-radius:12px;padding:10px;margin-bottom:10px;font:600 15px/1.35 sans-serif;color:#f2ecdc">🪢 <b style="color:#ffcf7a">Uusi tehtävä avautui: Köysipelastus</b><br>Löydät sen Osa 1:n lopusta.</div>';}
 function shoeThanks(){const h=M.resc?M.resc.hurt:0;SAVE.shoeMet=1;
@@ -4037,7 +4043,7 @@ function rescueCards(col){
   const go=e=>{if(e.type==='touchend'){const t=e.changedTouches[0];if(Math.hypot(t.clientX-tx,t.clientY-ty)>12)return;}if(e.cancelable)e.preventDefault();if(Date.now()-last<500)return;last=Date.now();
     if(!open){toast('🔒 Läpäise ensin Katon reuna',2200);return;}if(!window.THREE)return;initAudio();startMission(ri);};
   d.addEventListener('click',go);d.addEventListener('touchend',go,{passive:false});col.appendChild(d);
-  if(shoeUnlocked()){const s=document.createElement('div');s.className='card mc';s.innerHTML='<div class="art" style="background-image:url(kuvat/tarkkaampuja/kengankiillottaja-puoti.webp)"></div><div class="tx"><div class="no">👞</div><b>Kengänkiillottajan puoti</b><span>Pieni neuvo '+SHOE_COST+' pisteellä</span></div>';
+  if(shoeUnlocked()){const s=document.createElement('div');s.className='card mc';s.innerHTML='<div class="art" style="background-image:url(kuvat/tarkkaampuja/kengankiillottaja-puoti.webp)"></div><div class="tx"><div class="no">👞</div><b>Kengänkiillottajan puoti</b><span>Ilmaisia neuvoja ja rahaneuvoja ('+SHOE_COST+' p)</span></div>';
     let l2=0,x2=0,y2=0;s.addEventListener('touchstart',e=>{const t=e.touches[0];x2=t.clientX;y2=t.clientY;},{passive:true});
     const g2=e=>{if(e.type==='touchend'){const t=e.changedTouches[0];if(Math.hypot(t.clientX-x2,t.clientY-y2)>12)return;}if(e.cancelable)e.preventDefault();if(Date.now()-l2<500)return;l2=Date.now();shoeOpen();};
     s.addEventListener('click',g2);s.addEventListener('touchend',g2,{passive:false});col.appendChild(s);}}
