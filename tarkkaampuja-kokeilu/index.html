@@ -1961,7 +1961,7 @@ function updEndless(dt){
     if(M.wave>0){const b=M.wave*100;M.score+=b;pop('+'+b,'#ffd84a');}
     M.wave++;if(BOT.on&&BOT.lim){BOT.sp++;if(BOT.sp>=6)simoLeave();}const n=endlessSize(M.wave);
     for(let i=0;i<n;i++){const x=rnd(-34,34),z=-rnd(62,108),q=makeSoldier(x,z,{extra:{wps:[[x,z],[x+rnd(-8,8),z+rnd(-6,6)]]}});q.alertDelay=rnd(2,4)+i*Math.max(0.25,0.8-M.wave*0.02);}
-    M.total+=n;if(!BOT.on)SAVE.endBest=Math.max(SAVE.endBest||0,M.wave);saveSave();
+    M.total+=n;if(BOT.on)M.simoW=M.wave;else SAVE.endBest=Math.max(SAVE.endBest||0,M.wave);saveSave();
     msg('⚠️ Aalto '+M.wave+' alkaa! · ennätys '+SAVE.endBest,2200);updHud();
     M.wvT=late?Math.max(10,32-(M.wave-10)*0.8):3;M.wvAnn=0;
     if(M.wave>10&&M.wave%5===0&&!M.medkit)endlessMedkit();}
@@ -2540,7 +2540,7 @@ function bindBtn(id,fn){let last=0,tx=0,ty=0;const el=$(id);el.addEventListener(
   const f=e=>{if(e.type==='touchend'){const t=e.changedTouches[0];if(Math.hypot(t.clientX-tx,t.clientY-ty)>12)return;}if(e.cancelable)e.preventDefault();if(Date.now()-last<450)return;last=Date.now();fn();};el.addEventListener('click',f);el.addEventListener('touchend',f,{passive:false});}
 bindBtn('bNext',()=>{initAudio();const nx=M.def.id==='train'?0:M.i+1;lifeThen(()=>startMission(nx));});
 bindBtn('bRetry',()=>{initAudio();lifeThen(()=>startMission(M.i));});
-bindBtn('bEndless',()=>{initAudio();try{if(!window.__eh){window.__eh=1;history.pushState({e:1},'');}}catch(e){}startMission(MISSIONS.findIndex(m=>m.id==='endless'));});
+bindBtn('bEndless',()=>{initAudio();try{if(!window.__eh){window.__eh=1;history.pushState({e:1},'');}}catch(e){}startMission(MISSIONS.findIndex(m=>m.id==='endless'));setTimeout(()=>{try{simoDemo();}catch(e){}},1800);});
 bindBtn('bMenu',()=>lifeThen(toMenu));
 bindBtn('bResume',resumeGame);
 bindBtn('bPBank',()=>{if(!M||M.def.id!=='endless')return;M.paused=false;$('pause').classList.add('hidden');if(ac)ac.resume();lastT=performance.now();endMission(false,'Lopetit');});
@@ -5796,9 +5796,13 @@ const botVis=id=>{const e=$(id);return !!e&&!e.classList.contains('hidden');};
 const botWrap=a=>((a+Math.PI)%TAU+TAU)%TAU-Math.PI;
 function botStop(msg,refund){if(refund){if(BOT.pay==='stock')SAVE.simo=(SAVE.simo||0)+1;else if(BOT.pay==='pts')SAVE.pts+=BOT.cost;saveSave();refreshShopBtn();}
   BOT.on=false;BOT.pay=null;BOT.cur=null;if(msg)toast(msg,4200);}
-function simoLeave(){if(!BOT.on||!BOT.lim)return;const g=Math.max(0,M.score-(BOT.s0||0)),pen=Math.floor(g/2);M.score-=pen;
+/* Esittely: ensimmäisellä Loputon-kerralla Simo näyttää ilmaiseksi 4 aallon ajan, miten peli toimii (ei pisteitä) */
+function simoDemo(){if(SAVE.endDemo||BOT.on||!M||!M.def||M.def.id!=='endless'||M.state!=='play')return;SAVE.endDemo=1;saveSave();
+  BOT.pay='gift';BOT.on=true;BOT.mi=M.i;BOT.cur=null;BOT.idle=0;M.helped=true;BOT.lim=true;BOT.demo=true;BOT.cl=0;BOT.sp=0;BOT.s0=M.score;BOT.last=performance.now();
+  toast('<img src="'+simoImg()+'" alt="" style="display:block;width:72px;height:72px;object-fit:cover;border-radius:12px;margin:0 auto 6px">🤫 Simo näyttää, miten Loputon toimii<br><small>Hän pelaa neljä aaltoa. Sitten vuoro on sinun.</small>',4200);}
+function simoLeave(){if(!BOT.on||!BOT.lim)return;const dm=!!BOT.demo;BOT.demo=false;const g=Math.max(0,M.score-(BOT.s0||0)),pen=dm?g:Math.floor(g/2);M.score-=pen;
   if((M.banked||0)>M.score){SAVE.pts=Math.max(0,SAVE.pts-(M.banked-M.score));M.banked=M.score;saveSave();refreshShopBtn();}
-  BOT.lim=false;botStop('🤫 Simo kävi neljä aaltoa ja lähtee<br><small>Hän ei sano mitään. Hänen pisteensä lasketaan puoliksi.</small>',false);try{updHud();}catch(e){}}
+  BOT.lim=false;botStop(dm?'🤫 Simo lähtee<br><small>Nyt sinun vuorosi. Esittelyn pisteitä ei lasketa.</small>':'🤫 Simo kävi neljä aaltoa ja lähtee<br><small>Hän ei sano mitään. Hänen pisteensä lasketaan puoliksi.</small>',false);try{updHud();}catch(e){}}
 function botBuy(fromPause){
   if(BOT.on||!M||!M.def)return;
   const endl4=M.def.id==='endless'&&!(SAVE.god||SAVE.sgod); /* Loputon: Simo pelaa 4 aaltoa kerran per peli (Jumal-moodissa rajatta) */
