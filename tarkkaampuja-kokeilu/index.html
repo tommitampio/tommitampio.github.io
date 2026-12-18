@@ -3764,6 +3764,21 @@ function srStep(d){let j=SR.i;for(let n=0;n<OWN2.length;n++){j=(j+d+OWN2.length)
 bindBtn('srPrev',()=>srStep(-1));bindBtn('srNext',()=>srStep(1));
 bindBtn('srBuy',()=>{buyOwn(SR.i);srShow(SR.i);});bindBtn('srClose',()=>{SR.open=false;$('show').classList.add('hidden');renderProp();});
 const NEWC={classic:50000,villa:60000,heli:90000,island:120000,lighthouse:150000,nation:10000000,rocket:8000000,sub:5000000,castle:2000000,jet:1000000,superyacht:500000};for(const o of OWN2)if(NEWC[o.k])o.c=NEWC[o.k];
+/* ---- Tyyli: kellot, puvut ja kengät (kuvat tulevat ChatGPT:ltä; siihen asti paikkakuva) ---- */
+OWN2.push(
+ {k:'w_quartz',cat:'Tyyli',ic:'⌚',n:'Sora Quartz',c:1800,d:'Luotettava arkikello. Kertoo ajan, ei muuta.',img:emoImg('⌚','#26323f')},
+ {k:'w_diver',cat:'Tyyli',ic:'⌚',n:'Kaiko Marine 300',c:6500,d:'Automaattinen sukeltajankello. Kestää kaiken.',img:emoImg('⌚','#1c3a4a')},
+ {k:'w_heritage',cat:'Tyyli',ic:'⌚',n:'Valmont Classique',c:22000,d:'Vanhan koulukunnan kello, jota ei tarvitse selitellä.',img:emoImg('⌚','#3a2a22')},
+ {k:'w_chrono',cat:'Tyyli',ic:'⏱️',n:'Hexa Chronograph',c:35000,d:'Kronografi, joka mittaa sekunnin murto-osat.',img:emoImg('⏱️','#2a2a3a')},
+ {k:'w_aqua',cat:'Tyyli',ic:'⌚',n:'Abyssa Diver 1000',c:140000,d:'Legendaarinen sukeltajankello. Aina oikeassa paikassa.',img:emoImg('⌚','#12303a')},
+ {k:'w_gold',cat:'Tyyli',ic:'👑',n:'Aurelian Monarkki',c:400000,d:'Täyttä kultaa. Kello, josta puhutaan hiljaa.',img:emoImg('⌚','#4a3a12')},
+ {k:'w_set',cat:'Tyyli',ic:'🕰️',n:'Kellokokoelma',c:1200000,d:'Kuusi arvokelloa omassa kellolaatikossaan.',img:emoImg('🕰️','#2e2418')},
+ {k:'s_suit',cat:'Tyyli',ic:'🤵',n:'Räätälöity puku',c:15000,d:'Mittatilaustyönä. Istuu kuin ei olisi mitään päällä.',img:emoImg('🤵','#22262e')},
+ {k:'s_coat',cat:'Tyyli',ic:'🧥',n:'Kashmir-päällystakki',c:18000,d:'Pehmeä, lämmin ja hiljainen.',img:emoImg('🧥','#2a2420')},
+ {k:'s_shoes',cat:'Tyyli',ic:'👞',n:'Käsintehdyt nahkakengät',c:9000,d:'Tilauskengät, jotka kiillotetaan kerran viikossa.',img:emoImg('👞','#2e2016')},
+ {k:'s_cuffs',cat:'Tyyli',ic:'✨',n:'Kalvosinnapit',c:2500,d:'Pienet hopeiset. Näkyvät vain jos katsoo tarkkaan.',img:emoImg('✨','#26262c')},
+ {k:'s_shades',cat:'Tyyli',ic:'🕶️',n:'Lentäjänlasit',c:3500,d:'Tummat lasit, joiden takaa ei näe, mitä ajattelet.',img:emoImg('🕶️','#1e2228')},
+ {k:'s_case',cat:'Tyyli',ic:'💼',n:'Nahkasalkku',c:7500,d:'Käsintehty salkku. Sisällä ei ole mitään kerrottavaa.',img:emoImg('💼','#2c2018')});
 
 /* ======================= OSA 3: Pankkiryöstö, Lumimyrsky, Yösatama, Huippukokous ======================= */
 CAMO.bank=CAMO.city;CAMO.prison=CAMO.city;CAMO.storm=CAMO.snow;CAMO.harbor2=CAMO.harbor;CAMO.summit=CAMO.city;
