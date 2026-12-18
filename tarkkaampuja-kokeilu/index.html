@@ -111,9 +111,10 @@ body.therm #ret line{stroke:#bdf}body.therm #ret text{fill:#eef}
 #hitm:before,#hitm:after{content:"";position:absolute;left:14px;top:0;width:3px;height:30px;background:currentColor}
 #hitm:before{transform:rotate(45deg)}#hitm:after{transform:rotate(-45deg)}
 #edge i{position:absolute;width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-bottom:18px solid #ff2a1a;filter:drop-shadow(0 0 2px #000);margin:-9px 0 0 -9px}
-#mzH{position:fixed;left:50%;top:58%;z-index:3;pointer-events:none;display:none;font:900 38px/1 system-ui,sans-serif;color:#fff;text-shadow:0 0 6px #000,0 0 14px rgba(255,190,70,.95)}
+#mzA{position:fixed;left:50%;top:31%;z-index:3;pointer-events:none;opacity:0;transition:opacity .35s,transform .25s;filter:drop-shadow(0 0 8px rgba(255,170,40,.7))}
+#mzH{position:fixed;left:50%;top:40%;z-index:3;pointer-events:none;display:none;font:900 64px/1 system-ui,sans-serif;color:#ffd34a;text-shadow:0 0 6px #000,0 0 3px #000,0 0 18px rgba(255,160,40,.95)}
 #mzH.on{display:flex}
-#mzH b{opacity:0;margin:0 -3px;animation:mzHa .9s ease-out forwards}
+#mzH b{opacity:0;margin:0 -4px;animation:mzHa .9s ease-out 2 forwards}
 #mzH b:nth-child(2){animation-delay:.13s}#mzH b:nth-child(3){animation-delay:.26s}
 @keyframes mzHa{0%{opacity:0;transform:translateX(-8px)}30%{opacity:.95}100%{opacity:0;transform:translateX(12px)}}
 #dmg{position:fixed;inset:0;pointer-events:none;z-index:4;background:radial-gradient(ellipse at center,rgba(255,0,0,0) 45%,rgba(200,0,0,.75) 100%);opacity:0}
@@ -2486,7 +2487,7 @@ function startMission(i){
   M.t0=Date.now();if(dailyHeadBonus())setTimeout(()=>{if(M&&M.state==='play')toast('🎯 Päivän kerroin: päänosumat tuplaavat pisteet',2600);},1800);$('hint').style.opacity=1;setTimeout(()=>$('hint').style.opacity=0,Math.max(9000,$('hint').textContent.length*110));
   coachHide();zoomUI();updHud();msg((isTR(MISSIONS[i].id)?'':MISSIONS[i].n+'. ')+MISSIONS[i].name+((M.rd||0)?' · '+RDN[M.rd]:''),2200);setTimeout(()=>{if(M&&M.state==='play')sub(M.goal,Math.max(M.guard?6500:2200,(M.goal||'').length*110));},1200);
 }
-function toMenu(){
+function toMenu(){{const a=document.getElementById('mzA');if(a)a.style.opacity=0;}
   try{bankEndless();}catch(e){}
   coachHide();try{bombHudHide();}catch(e){}
   ['result','pause'].forEach(id=>$(id).classList.add('hidden'));
@@ -2519,7 +2520,7 @@ function checkWin(){
   if(win){M.endT=0;M.slow=1.8;msg('Tehtävä suoritettu!',2000);}
 }
 function endMission0(win,reason){
-  try{bombHudHide();}catch(e){}
+{const a=document.getElementById('mzA');if(a)a.style.opacity=0;}  try{bombHudHide();}catch(e){}
   if(M&&M.state!=='over'&&M.state!=='menu'&&M.def&&M.def.id!=='endless'){SAVE.fails=SAVE.fails||{};SAVE.fails[M.def.id]=win?0:(SAVE.fails[M.def.id]||0)+1;setTimeout(hintBtn,50);}
   if(M.state!=='play')return;M.state='over';M.zt=1;
   ['btnFire','btnZoom','hint','zoomBar','btnReload','btnMG','btnRkt','btnTh'].forEach(id=>$(id).classList.add('hidden'));
@@ -5405,8 +5406,13 @@ function updMaze(dt){
   if(play&&cur&&!cur.act&&Z.s>=cur.trig-0.02){cur.act=true;msg('Liikettä sivukäytävässä!',1500);}
   if(cur&&cur.act&&!cur.sols.some(s=>s.alive)){cur.done=true;Z.ai++;Z.calm=1.1;Z.go=true;}
   /* jos kurkistaja on ollut esillä yli 11 s eikä ole kaatunut, hän juoksee keskelle käytävää suoraan eteen: ei jumiin jääviä tilanteita */
-  if(play)for(const A of Z.amb){if(!A.act)continue;for(const s of A.sols){if(!s.alive||s.forced)continue;s.mzT=(s.mzT||0)+dt;
-    if(s.mzT>11&&s.type==='peek'){s.forced=true;s.type='run';s.tx=A.J.x;s.tz=A.J.z;s.st='run';s.mzHide=false;s.noArrow=false;}}}
+  if(play)for(const A of Z.amb){if(!A.act)continue;for(const s of A.sols){if(!s.alive||s.tp)continue;s.mzT=(s.mzT||0)+dt;
+    if(s.mzT>11&&s.type==='peek'&&!s.forced){s.forced=true;s.type='run';s.tx=A.J.x;s.tz=A.J.z;s.st='run';s.mzHide=false;s.noArrow=false;}
+    /* varmistus: jos vihollinen on yhä pystyssä 17 s jälkeen (esim. jäänyt seinän tai kulman taakse), hän ilmestyy suoraan eteesi käytävälle */
+    if(s.mzT>17){s.tp=true;const fx=-Math.sin(Z.h),fz=-Math.cos(Z.h),o=M.camPos.clone();o.y-=0.5;let fr=8;
+      for(const h of new T.Raycaster(o,new T.Vector3(fx,0,fz),0,8).intersectObjects(M.hitList,false)){const u=h.object.userData||{};if(u.sol||u.civ||h.object===s.g)continue;fr=h.distance;break;}
+      const d=clamp(fr-0.9,1.8,4.5),x=M.camPos.x+fx*d,z=M.camPos.z+fz*d;
+      s.g.position.set(x,H(x,z),z);s.g.visible=true;s.type='run';s.st='fire';s.tx=x;s.tz=z;s.fT=1.0;s.out=1e9;s.mzHide=false;s.noArrow=false;s.forced=true;}}}
   const busy=Z.amb.some(a=>a.act&&a.sols.some(s=>s.alive));
   Z.calm=Math.max(0,Z.calm-dt);
   const tv=(!play||busy||Z.calm>0||Z.s>=Z.len)?0:(Z.ai>=Z.amb.length?4.2:3.1);
@@ -5430,14 +5436,16 @@ function updMaze(dt){
   if(M.mzTorch)for(const t of M.mzTorch)t.l.intensity=1.05+0.25*Math.sin(time*11+t.ph)+0.1*Math.sin(time*23+t.ph*2);
   /* pienet vilahtavat nuolet: mihin suuntaan matka jatkuu */
   if(play&&!M.bc&&!(M.zoom>0.5)){const a2=mzAt(Z,Math.min(Z.len,Z.s+6.5)),d2=Math.hypot(a2.dx,a2.dz)||1,da=angDiff(Math.atan2(-a2.dx/d2,-a2.dz/d2),Z.h);
-    if(Math.abs(da)<0.3)Z.turnF=false;
-    if(Z.go&&Z.v>0.6&&!busy){Z.go=false;Z.turnF=Math.abs(da)>0.7;mzHint(Math.abs(da)>0.7?(da>0?'l':'r'):'f');}
-    else if(Z.v>1.2&&Math.abs(da)>0.7&&!Z.turnF&&Z.s<Z.len-3&&!busy){Z.turnF=true;mzHint(da>0?'l':'r');}}
+    mzArrow(Z.v>0.5&&!busy&&Z.s<Z.len-1.5,da);}else mzArrow(false,0);
 }
+/* pysyvä ohjausnuoli: näkyy aina kun kuljetaan, osoittaa mihin käytävä kääntyy */
+function mzArrow(on,da){let el=document.getElementById('mzA');
+  if(!el){el=document.createElement('div');el.id='mzA';el.innerHTML='<svg viewBox="0 0 64 64" width="58" height="58"><circle cx="32" cy="32" r="30" fill="rgba(0,0,0,.45)" stroke="#ffd34a" stroke-width="2.5"/><path d="M32 10 L50 34 H39 V52 H25 V34 H14 Z" fill="#ffd34a"/></svg>';document.body.appendChild(el);}
+  el.style.opacity=on?1:0;if(on)el.style.transform='translateX(-50%) rotate('+Math.round(clamp(-da*57.3,-100,100))+'deg)';}
 function mzHint(d){let el=document.getElementById('mzH');
   if(!el){el=document.createElement('div');el.id='mzH';el.innerHTML='<b>›</b><b>›</b><b>›</b>';document.body.appendChild(el);}
   el.className='';void el.offsetWidth;el.style.transform='translate(-50%,-50%) rotate('+(d==='l'?180:d==='f'?-90:0)+'deg)';el.className='on';
-  clearTimeout(el._t);el._t=setTimeout(()=>{el.className='';},1300);}
+  clearTimeout(el._t);el._t=setTimeout(()=>{el.className='';},2100);}
 
 function forestFlag(x,z){
   const y=H(x,z),pole=add(new T.CylinderGeometry(0.05,0.06,5.2,6),0x4a4036,x,y+2.6,z,{cast:false,hit:false});
