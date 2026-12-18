@@ -111,6 +111,11 @@ body.therm #ret line{stroke:#bdf}body.therm #ret text{fill:#eef}
 #hitm:before,#hitm:after{content:"";position:absolute;left:14px;top:0;width:3px;height:30px;background:currentColor}
 #hitm:before{transform:rotate(45deg)}#hitm:after{transform:rotate(-45deg)}
 #edge i{position:absolute;width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-bottom:18px solid #ff2a1a;filter:drop-shadow(0 0 2px #000);margin:-9px 0 0 -9px}
+#mzH{position:fixed;left:50%;top:58%;z-index:3;pointer-events:none;display:none;font:900 38px/1 system-ui,sans-serif;color:#fff;text-shadow:0 0 6px #000,0 0 14px rgba(255,190,70,.95)}
+#mzH.on{display:flex}
+#mzH b{opacity:0;margin:0 -3px;animation:mzHa .9s ease-out forwards}
+#mzH b:nth-child(2){animation-delay:.13s}#mzH b:nth-child(3){animation-delay:.26s}
+@keyframes mzHa{0%{opacity:0;transform:translateX(-8px)}30%{opacity:.95}100%{opacity:0;transform:translateX(12px)}}
 #dmg{position:fixed;inset:0;pointer-events:none;z-index:4;background:radial-gradient(ellipse at center,rgba(255,0,0,0) 45%,rgba(200,0,0,.75) 100%);opacity:0}
 #pop{position:fixed;left:50%;top:38%;z-index:8;font-size:32px;font-weight:800;opacity:0;pointer-events:none;text-shadow:0 2px 4px #000;transform:translate(-50%,0);white-space:nowrap}
 #pop.go{animation:popA .9s ease-out forwards}
@@ -2508,6 +2513,7 @@ function checkWin(){
   else if(id==='copter')win=!!(M.ride&&M.ride.cars&&M.ride.esc<M.ride.maxEsc&&M.ride.cars.every(v=>v.disabled||v.dead||v.escaped));
   else if(id==='chopper')win=aliveCount()===0&&!!(M.ride&&M.ride.done);
   else if(id==='bridge')win=!!(M.br&&M.br.done)&&aliveCount()===0;
+  else if(id==='maze'||id==='maze2')win=aliveCount()===0&&!!(M.mz&&M.mz.s>=M.mz.len-0.05);
   else if(id!=='snow')win=aliveCount()===0;
   else win=aliveCount()===0&&M.barrels.filter(b=>b.power>=3).every(b=>b.done);
   if(win){M.endT=0;M.slow=1.8;msg('Tehtävä suoritettu!',2000);}
@@ -5282,7 +5288,9 @@ function mzTex(kind){
 function mzSoldier(x,z,dark){
   const o=dark?{vest:0x8a8f96,helm:0x9a9fa6,pack:0x5a5f66}:{vest:0x2a2a2e,helm:0x1e1e22,pack:0x1a1a1a};
   const s=makeSoldier(x,z,Object.assign({mode:'maze',extra:{}},o));
-  s.mzHide=true;s.noArrow=true;s.noAlert=true;s.up=false;s.custom=mzCustom;return s;}
+  s.mzHide=true;s.noArrow=true;s.noAlert=true;s.up=false;s.custom=mzCustom;s.g.position.y=H(x,z);
+  if(dark)s.g.traverse(o=>{if(o.isMesh&&o.material&&o.material.emissive){o.material=o.material.clone();o.material.emissive.setHex(0x3a352d);}});
+  return s;}
 function mzCustom(s,dt){
   const g=s.g,cp=camera.position,A=s.az;let aim=false;s.moving=0;
   const face=(x,z,r)=>turnTo(s,Math.atan2(x-g.position.x,z-g.position.z),r,dt);
@@ -5295,10 +5303,10 @@ function mzCustom(s,dt){
     s.fT-=dt;if(s.fT<=0&&M.state==='play'){enemyShoot(s);s.fT=rnd(1.7,2.5);}
     s.out-=dt;if(s.out<=0&&s.type==='peek'){s.st='back';}}
   if(!s.moving)s.v=Math.max(0,s.v-dt*6);
-  animSoldier(s,dt,aim);g.position.y=0;return true;}
+  animSoldier(s,dt,aim);g.position.y=H(g.position.x,g.position.z);return true;}
 function buildMaze(id){
   const dark=id==='maze2',N=dark?7:6,C=5,Wt=0.9,Hh=dark?3.4:3.2,K=dark?8:6;
-  H=()=>0;
+  {const a1=rnd(0,6),a2=rnd(0,6);H=dark?(x,z)=>1.5*Math.sin(z*0.11+a1)+0.55*Math.sin(x*0.14+a2)-1.5*Math.sin(a1)-0.55*Math.sin(a2):()=>0;}
   const plan=mzPlan(N,K,dark?30:22,dark?44:32),open=plan.open,path=plan.path;
   const cx=c=>(c-(N-1)/2)*C,cz=c=>-c*C;
   if(dark){baseScene({fog:0x050403,fogN:6,fogF:44,top:0x050505,bot:0x080706,sun:[0,1,0],sunCol:0x000000,hemiS:0x6a5a46,hemiG:0x241c14,hemiI:0.85,dirC:0x000000,dirI:0,focusZ:-40});
@@ -5306,23 +5314,28 @@ function buildMaze(id){
   else baseScene({fog:0xdfe9d8,fogN:55,fogF:280,top:0x7fb0e0,bot:0xe8efe0,sun:[0.5,0.7,-0.6],sunCol:0xfff4d0,hemiS:0xeaf4ff,hemiG:0x7a9a60,hemiI:0.9,dirC:0xfff2dc,dirI:0.9,focusZ:-40});
   const wallMat=new T.MeshLambertMaterial({map:mzTex(dark?'stone':'hedge'),color:dark?0xe6dccc:0xffffff});
   /* lattia */
-  terrain(H,c=>c.setRGB(1,1,1),dark?120:400,2,tile(noiseTex(256,dark?[78,72,64]:[92,142,66],dark?26:22),dark?30:90,dark?30:90));
+  terrain(H,(c,x,y,z)=>{if(dark&&z<-(N-1)*C-C/2-0.3)c.setRGB(0.62,1.05,0.5);else c.setRGB(1,1,1);},dark?120:400,dark?96:2,tile(noiseTex(256,dark?[78,72,64]:[92,142,66],dark?26:22),dark?30:90,dark?30:90));
   /* seinät */
   const gE=new T.BoxGeometry(Wt,Hh,C+Wt),gN=new T.BoxGeometry(C+Wt,Hh,Wt);
-  const wall=(geo,x,z)=>add(geo,0,x,Hh/2,z,{mat:wallMat});
+  const wall=(geo,x,z)=>{if(!dark)return add(geo,0,x,Hh/2,z,{mat:wallMat});
+    const ez=geo===gE,L=(C+Wt)/2;let lo=1e9,hi=-1e9;for(let k=-1;k<=1.001;k+=0.125){const y=ez?H(x,z+k*L):H(x+k*L,z);lo=Math.min(lo,y);hi=Math.max(hi,y);}
+    lo-=0.6;hi+=Hh+0.2;return add(ez?new T.BoxGeometry(Wt,hi-lo,C+Wt):new T.BoxGeometry(C+Wt,hi-lo,Wt),0,x,(hi+lo)/2,z,{mat:wallMat});};
   for(let x=0;x<N;x++)for(let y=0;y<N;y++){const o=open[x][y],X=cx(x),Z=cz(y);
     if(!(o&1))wall(gE,X+C/2,Z);
     if(!(o&4)&&!(x===N-1&&y===N-1))wall(gN,X,Z-C/2);
     if(x===0)wall(gE,X-C/2,Z);
     if(y===0)wall(gN,X,Z+C/2);}
-  if(dark){const cl=add(new T.PlaneGeometry(N*C+6,N*C+6),0,0,Hh,-(N-1)*C/2,{mat:new T.MeshLambertMaterial({map:mzTex('stone'),color:0x8a8070,side:T.DoubleSide})});cl.rotation.x=Math.PI/2;cl.position.set(0,Hh,-(N-1)*C/2);cl.receiveShadow=false;}
+  if(dark){/* katto seuraa lattian mäkiä */
+    const zc=-(N-1)*C/2,S=N*C+Wt,cg=new T.PlaneGeometry(S,S,48,48);cg.rotateX(Math.PI/2);const cp=cg.attributes.position;
+    for(let i=0;i<cp.count;i++)cp.setY(i,H(cp.getX(i),cp.getZ(i)+zc)+Hh);cg.computeVertexNormals();
+    const cl=add(cg,0,0,0,zc,{mat:new T.MeshLambertMaterial({map:mzTex('stone'),color:0x8a8070,side:T.DoubleSide})});cl.receiveShadow=false;cl.castShadow=false;}
   else{/* kartano labyrintin takana ja puita reunoilla */
     const mz=-(N-1)*C-C/2-46;add(new T.BoxGeometry(34,13,11),0xd8cdb4,0,6.5,mz,{hit:false});add(new T.ConeGeometry(21,6,4),0x6a3a2a,0,16,mz,{ry:Math.PI/4,hit:false});
     for(let i=-5;i<=5;i++)for(let r=0;r<2;r++)add(new T.BoxGeometry(1.2,1.8,0.15),0x2a3342,i*3,3.2+r*5,mz+5.6,{hit:false,cast:false});
     add(new T.BoxGeometry(5,4.5,0.3),0x4a2e1c,0,2.25,mz+5.6,{hit:false,cast:false});
     for(let i=0;i<22;i++){const a=i/22*TAU,r=rnd(N*C*0.75,N*C*0.95)+14;const tx=Math.cos(a)*r,tz=-(N-1)*C/2+Math.sin(a)*r;if(tz<mz+14&&Math.abs(tx)<26)continue;leafTree(tx,tz,rnd(2.2,3.4));}}
   /* reitti ja kamera */
-  const pts=path.map(c=>({x:cx(c[0]),z:cz(c[1])})),cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+Math.hypot(pts[i].x-pts[i-1].x,pts[i].z-pts[i-1].z));
+  const pts=path.map(c=>({x:cx(c[0]),z:cz(c[1])})),cum=[0];pts.push({x:cx(N-1),z:cz(N-1)-C*1.45});for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+Math.hypot(pts[i].x-pts[i-1].x,pts[i].z-pts[i-1].z));
   const dirAt=i=>[Math.sign(pts[i].x-pts[i-1].x),Math.sign(pts[i].z-pts[i-1].z)];
   const mix=dark?[['peek'],['run'],['peek','run'],['run'],['peek','peek'],['run','run'],['peek','run','peek'],['run','run','peek']]:[['peek'],['run'],['peek','run'],['run','run'],['peek','peek'],['run','peek']];
   const amb=plan.used.map((u,i)=>{const p=u.p;
@@ -5342,21 +5355,45 @@ function buildMaze(id){
   if(dark){/* lyhty kameran mukana ja soihtuja risteyksissä */
     const L=new T.PointLight(0xffd9a0,2.3,32,1.4);L.position.set(0,1.5,0);scene.add(L);M.mzLight=L;
     M.mzTorch=[];for(const A of [amb[0],amb[Math.floor(amb.length/2)],amb[amb.length-1]]){if(!A)continue;
-      const tl=new T.PointLight(0xff9a40,1.1,16,1.6);tl.position.set(A.J.x,2.5,A.J.z);scene.add(tl);M.mzTorch.push({l:tl,ph:rnd(0,6)});
-      add(new T.CylinderGeometry(0.1,0.13,0.34,8),0,A.J.x,2.62,A.J.z,{mat:new T.MeshBasicMaterial({color:0xffc070}),hit:false,cast:false});
-      add(new T.CylinderGeometry(0.02,0.02,0.8,5),0x222222,A.J.x,3.2,A.J.z,{hit:false,cast:false});
-      const gl=new T.Sprite(new T.SpriteMaterial({map:tex.smoke,color:0xff9a40,transparent:true,opacity:0.55,depthWrite:false}));gl.position.set(A.J.x,2.62,A.J.z);gl.scale.set(2.2,2.2,1);scene.add(gl);}}
+      const tl=new T.PointLight(0xff9a40,1.1,16,1.6);tl.position.set(A.J.x,H(A.J.x,A.J.z)+2.5,A.J.z);scene.add(tl);M.mzTorch.push({l:tl,ph:rnd(0,6)});
+      add(new T.CylinderGeometry(0.1,0.13,0.34,8),0,A.J.x,2.62,A.J.z,{mat:new T.MeshBasicMaterial({color:0xffc070}),hit:false,cast:false}).position.y+=H(A.J.x,A.J.z);
+      add(new T.CylinderGeometry(0.02,0.02,0.8,5),0x222222,A.J.x,3.2+H(A.J.x,A.J.z),A.J.z,{hit:false,cast:false});
+      const gl=new T.Sprite(new T.SpriteMaterial({map:tex.smoke,color:0xff9a40,transparent:true,opacity:0.55,depthWrite:false}));gl.position.set(A.J.x,2.62+H(A.J.x,A.J.z),A.J.z);gl.scale.set(2.2,2.2,1);scene.add(gl);}}
+  if(dark){/* vanhat kattolamput: osa vilkkuu, yksi on lähes rikki */
+    M.mzLamp=[];const jt=new Set(amb.map(A=>A.p));const idx=[];for(let i=2;i<path.length-1;i+=3){if(jt.has(i))i++;if(i<path.length-1)idx.push(i);}
+    idx.slice(0,5).forEach((i,k)=>{const x=pts[i].x,z=pts[i].z,y=H(x,z)+Hh;
+      add(new T.CylinderGeometry(0.012,0.012,0.45,4),0x1a1a1a,x,y-0.22,z,{hit:false,cast:false});
+      const bm=new T.MeshBasicMaterial({color:0xfff0c8});const b=add(new T.SphereGeometry(0.09,10,8),0,x,y-0.5,z,{mat:bm,hit:false,cast:false});
+      const sh=add(new T.ConeGeometry(0.26,0.18,12,1,true),0x2a2a26,x,y-0.42,z,{hit:false,cast:false});sh.material.side=T.DoubleSide;
+      const l=new T.PointLight(0xffe2b0,1.3,15,1.5);l.position.set(x,y-0.6,z);scene.add(l);
+      const gs=new T.Sprite(new T.SpriteMaterial({map:tex.smoke,color:0xffe0a0,transparent:true,opacity:0.5,depthWrite:false}));gs.position.set(x,y-0.5,z);gs.scale.set(1.3,1.3,1);scene.add(gs);
+      M.mzLamp.push({l,bm,gs,bad:k===1||k===3?(k===1?0.9:0.45):0.12,t:rnd(1,4),fl:0,on:1});});
+    /* uloskäynti: valo tunnelin päässä, päivätaivas ja puita */
+    const ex=cx(N-1),ez=cz(N-1)-C/2-0.7,ey=H(ex,ez);
+    const gm=new T.MeshBasicMaterial({color:0xfff4dc,transparent:true,opacity:0,fog:false,depthWrite:false});
+    const gp=new T.Mesh(new T.PlaneGeometry(C-Wt+0.2,Hh+1.2),gm);gp.position.set(ex,ey+Hh/2,ez);scene.add(gp);
+    const dg=new T.SphereGeometry(1400,32,16),dp=dg.attributes.position,dc=[],ca=new T.Color(0xf2ead8),cb=new T.Color(0x78a8dc);
+    for(let i=0;i<dp.count;i++){const t=clamp(dp.getY(i)/1400*1.8+0.05,0,1);const c=ca.clone().lerp(cb,t);dc.push(c.r,c.g,c.b);}
+    dg.setAttribute('color',new T.Float32BufferAttribute(dc,3));
+    const dsky=new T.Mesh(dg,new T.MeshBasicMaterial({vertexColors:true,side:T.BackSide,fog:false,depthWrite:false,transparent:true,opacity:0}));scene.add(dsky);
+    for(let i=0;i<9;i++){const tx=ex+rnd(-26,26),tz=ez-rnd(9,26);if(Math.abs(tx-ex)<4)continue;leafTree(tx,tz,rnd(2,3.2));}
+    let hemi=null,dir=null;scene.traverse(o=>{if(o.isHemisphereLight)hemi=o;if(o.isDirectionalLight)dir=o;});
+    M.mzExit={gm,dsky,hemi,dir,f0:new T.Color(0x050403),f1:new T.Color(0xd9e2e6),h0:hemi?hemi.color.clone():null,g0:hemi?hemi.groundColor.clone():null,h1:new T.Color(0xeaf4ff),g1:new T.Color(0x7a9a60)};}
   /* jos joku piilossa oleva ehtisi näkyä jo ennen laukaisukohtaa, väijytys alkaa heti kun hän näkyisi (liike paljastaa hänet) */
   {scene.updateMatrixWorld(true);const cp0=camera.position.clone();let lastT=0;
     for(const A of amb){let f=A.trig;
-      for(let d=lastT;d<=A.trig;d+=0.5){const q=mzAt({cum,pts},d);camera.position.set(q.x,1.62,q.z);
+      for(let d=lastT;d<=A.trig;d+=0.5){const q=mzAt({cum,pts},d);camera.position.set(q.x,H(q.x,q.z)+1.62,q.z);
         if(A.sols.some(s=>seenAt(s.g.position,1.4)||seenAt(s.g.position,0.8))){f=d;break;}}
       A.trig=Math.max(f,lastT);lastT=A.trig;}
     camera.position.copy(cp0);}
-  const len=cum[cum.length-1];
+  /* kurkistus- ja ryntäyspaikat pidetään pystykuvan sisällä */
+  for(const A of amb){const q=mzAt({cum,pts},A.trig),la=mzAt({cum,pts},Math.min(cum[cum.length-1],A.trig+1.8)),dl=Math.hypot(la.dx,la.dz)||1,fx=la.dx/dl,fz=la.dz/dl,rx=fz,rz=-fx;
+    for(const s of A.sols)for(const k of [['px','pz'],['tx','tz']]){const vx=s[k[0]]-q.x,vz=s[k[1]]-q.z,df=vx*fx+vz*fz,lt=vx*rx+vz*rz;
+      if(df>1&&Math.abs(lt)>0.19*df){const ex=lt-Math.sign(lt)*0.19*df;s[k[0]]-=rx*ex;s[k[1]]-=rz*ex;}}}
+  const len=cum[cum.length-1],exitS=cum[cum.length-2]+C/2;
   const p0=pts[0],d1=[Math.sign(pts[1].x-p0.x),Math.sign(pts[1].z-p0.z)];
-  M.mz={pts,cum,len,s:0,v:0,calm:1.6,ai:0,amb,h:Math.atan2(-d1[0],-d1[1]),walk:0};
-  M.camPos=new T.Vector3(p0.x,1.62,p0.z);M.yaw0=M.mz.h;M.pitch0=-0.03;M.yawLim=2.0;
+  M.mz={pts,cum,len,s:0,v:0,calm:1.6,ai:0,amb,h:Math.atan2(-d1[0],-d1[1]),walk:0,go:true,turnF:false,pt:-0.03,exitS,dark};
+  M.camPos=new T.Vector3(p0.x,H(p0.x,p0.z)+1.62,p0.z);M.yaw0=M.mz.h;M.pitch0=-0.03;M.yawLim=2.0;
   M.goal=dark?'Katakombit: pimeässä viholliset hyppäävät esiin kulmista':'Labyrintti: ammu viholliset, jotka hyppäävät esiin sivukäytävistä';
   M.upd=updMaze;
 }
@@ -5366,20 +5403,41 @@ function updMaze(dt){
   const Z=M.mz;if(!Z)return;const play=M.state==='play';
   const cur=Z.amb[Z.ai];
   if(play&&cur&&!cur.act&&Z.s>=cur.trig-0.02){cur.act=true;msg('Liikettä sivukäytävässä!',1500);}
-  if(cur&&cur.act&&!cur.sols.some(s=>s.alive)){cur.done=true;Z.ai++;Z.calm=1.1;}
+  if(cur&&cur.act&&!cur.sols.some(s=>s.alive)){cur.done=true;Z.ai++;Z.calm=1.1;Z.go=true;}
+  /* jos kurkistaja on ollut esillä yli 11 s eikä ole kaatunut, hän juoksee keskelle käytävää suoraan eteen: ei jumiin jääviä tilanteita */
+  if(play)for(const A of Z.amb){if(!A.act)continue;for(const s of A.sols){if(!s.alive||s.forced)continue;s.mzT=(s.mzT||0)+dt;
+    if(s.mzT>11&&s.type==='peek'){s.forced=true;s.type='run';s.tx=A.J.x;s.tz=A.J.z;s.st='run';s.mzHide=false;s.noArrow=false;}}}
   const busy=Z.amb.some(a=>a.act&&a.sols.some(s=>s.alive));
   Z.calm=Math.max(0,Z.calm-dt);
-  const tv=(!play||busy||Z.calm>0||Z.s>=Z.len)?0:3.1;
+  const tv=(!play||busy||Z.calm>0||Z.s>=Z.len)?0:(Z.ai>=Z.amb.length?4.2:3.1);
   Z.v+=clamp(tv-Z.v,-9*dt,2.4*dt);Z.s=Math.min(Z.len,Z.s+Z.v*dt);
   const nx=Z.amb[Z.ai];if(nx&&!nx.act)Z.s=Math.min(Z.s,nx.trig);
   const p=mzAt(Z,Z.s),la=mzAt(Z,Math.min(Z.len,Z.s+1.8));
   const dl=Math.hypot(la.dx,la.dz)||1,ty=Math.atan2(-la.dx/dl,-la.dz/dl);
   const dh=angDiff(ty,Z.h)*(1-Math.exp(-dt*4.5));Z.h+=dh;M.yaw0=Z.h;if(!M.bc)yaw+=dh;
   Z.walk+=Z.v*dt*2.3;const bob=Math.sin(Z.walk)*0.035*Math.min(1,Z.v/3.1);
-  M.camPos.set(p.x,1.62+bob,p.z);if(!M.bc)camera.position.copy(M.camPos);
-  if(M.mzLight)M.mzLight.position.set(p.x,1.5,p.z);
+  const gy=H(p.x,p.z);M.camPos.set(p.x,gy+1.62+bob,p.z);if(!M.bc)camera.position.copy(M.camPos);
+  {const tp=-0.03+Math.atan((H(la.x,la.z)-gy)/1.8)*0.75,dp=(tp-Z.pt)*(1-Math.exp(-dt*3));Z.pt+=dp;M.pitch0=Z.pt;if(!M.bc)pitch+=dp;}
+  if(M.mzLight)M.mzLight.position.set(p.x,gy+1.5,p.z);
+  if(M.mzLamp)for(const L of M.mzLamp){L.t-=dt;if(L.fl>0){L.fl-=dt;if(Math.random()<dt*18)L.on=Math.random()<0.45?0:1;if(L.fl<=0)L.on=1;}
+    else if(L.t<=0){L.fl=rnd(0.25,1.3)*(0.6+L.bad);L.t=rnd(1.5,6)*(1.2-L.bad);if(L.bad>0.8&&Math.random()<0.3){L.on=0;L.fl=rnd(1,2.2);}}
+    const k=L.on?0.92+0.08*Math.sin(time*31+L.t):0.04;L.l.intensity=1.3*k;L.bm.color.setRGB(k,k*0.94,k*0.78);L.gs.material.opacity=0.5*k;}
+  if(M.mzExit){const E=M.mzExit,o=clamp((Z.s-(Z.exitS-2.5))/5,0,1),gl=clamp((Z.s-(Z.exitS-30))/18,0,1)*(1-o);
+    E.gm.opacity=0.95*gl;E.dsky.material.opacity=o;
+    if(scene.fog){scene.fog.color.copy(E.f0).lerp(E.f1,o);scene.fog.near=6+o*60;scene.fog.far=44+o*380;}
+    if(E.hemi){E.hemi.color.copy(E.h0).lerp(E.h1,o);E.hemi.groundColor.copy(E.g0).lerp(E.g1,o);E.hemi.intensity=0.85+0.25*o;}
+    if(E.dir)E.dir.intensity=0.9*o;if(M.mzLight)M.mzLight.intensity=2.3*(1-o);}
   if(M.mzTorch)for(const t of M.mzTorch)t.l.intensity=1.05+0.25*Math.sin(time*11+t.ph)+0.1*Math.sin(time*23+t.ph*2);
+  /* pienet vilahtavat nuolet: mihin suuntaan matka jatkuu */
+  if(play&&!M.bc&&!(M.zoom>0.5)){const a2=mzAt(Z,Math.min(Z.len,Z.s+6.5)),d2=Math.hypot(a2.dx,a2.dz)||1,da=angDiff(Math.atan2(-a2.dx/d2,-a2.dz/d2),Z.h);
+    if(Math.abs(da)<0.3)Z.turnF=false;
+    if(Z.go&&Z.v>0.6&&!busy){Z.go=false;Z.turnF=Math.abs(da)>0.7;mzHint(Math.abs(da)>0.7?(da>0?'l':'r'):'f');}
+    else if(Z.v>1.2&&Math.abs(da)>0.7&&!Z.turnF&&Z.s<Z.len-3&&!busy){Z.turnF=true;mzHint(da>0?'l':'r');}}
 }
+function mzHint(d){let el=document.getElementById('mzH');
+  if(!el){el=document.createElement('div');el.id='mzH';el.innerHTML='<b>›</b><b>›</b><b>›</b>';document.body.appendChild(el);}
+  el.className='';void el.offsetWidth;el.style.transform='translate(-50%,-50%) rotate('+(d==='l'?180:d==='f'?-90:0)+'deg)';el.className='on';
+  clearTimeout(el._t);el._t=setTimeout(()=>{el.className='';},1300);}
 
 function forestFlag(x,z){
   const y=H(x,z),pole=add(new T.CylinderGeometry(0.05,0.06,5.2,6),0x4a4036,x,y+2.6,z,{cast:false,hit:false});
