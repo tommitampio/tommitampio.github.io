@@ -223,6 +223,8 @@ body.bc #hud,body.bc .btn,body.bc #zoomBar,body.bc #btnReload,body.bc #hint,body
 .up span{display:block;font-size:13px;opacity:.85}
 .up .pips{color:#ff8a1e;letter-spacing:3px;font-size:12px;opacity:1}
 .ov .up button{margin:0;padding:9px 10px;font-size:14px;min-width:104px}
+.up .acts{display:flex;flex-direction:column;gap:6px;flex:none}
+.ov .up .acts button{width:100%}
 .ov .up button:disabled{background:rgba(255,255,255,.12);color:rgba(255,255,255,.45)}
 #musHint{font-size:13px;color:#ffb36a;margin:-6px 0 10px}
 .setrow{display:flex;justify-content:space-between;align-items:center;gap:14px;width:min(340px,86vw);box-sizing:border-box;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:10px 14px;margin:6px 0;font-size:20px;font-weight:600}
@@ -3298,7 +3300,7 @@ function drawProp(){const cv=$('propCv');if(!cv)return;const W=1000,Hh=320,dpr=M
 function renderProp(){$('propPts').textContent=fmt(SAVE.pts);const n=OWN2.filter(o=>SAVE.own[o.k]).length;
   $('propNW').textContent='Varallisuus '+fmt(worth())+' · '+n+'/'+OWN2.length;let h='',cat='';
   OWN2.forEach((o,i)=>{if(o.cat!==cat){cat=o.cat;h+='<div class="shead">'+cat.toUpperCase()+'</div>';}const own=!!SAVE.own[o.k];
-    h+='<div class="up" data-o="'+i+'"><div class="ic'+(o.img?' ph':'')+'">'+(o.img?'<img class="cimg" src="'+o.img+'" alt="">':o.ic)+'</div><div class="tx"><b>'+o.n+'</b><span>'+o.d+'</span>'+wearHtml(o)+'<span class="look">'+(o.img?'Katso ›':'Katso 3D ›')+'</span></div><button data-i="'+i+'"'+(!own&&SAVE.pts<o.c?' disabled':'')+(own?' class="on"':'')+'>'+(own?'Myy '+fmt(Math.round(o.c*0.8)):'Osta '+fmt(o.c))+'</button>'+(own&&o.cat==='Kulkuneuvot'?'<button class="lend" data-l="'+i+'">'+(SAVE.lent===o.k?'Lainassa ✓':'Lainaa')+'</button>':'')+'</div>';});
+    h+='<div class="up" data-o="'+i+'"><div class="ic'+(o.img?' ph':'')+'">'+(o.img?'<img class="cimg" src="'+o.img+'" alt="">':o.ic)+'</div><div class="tx"><b>'+o.n+'</b><span>'+o.d+'</span>'+wearHtml(o)+'<span class="look">'+(o.img?'Katso ›':'Katso 3D ›')+'</span></div><div class="acts"><button data-i="'+i+'"'+(!own&&SAVE.pts<o.c?' disabled':'')+(own?' class="on"':'')+'>'+(own?'Myy '+fmt(Math.round(o.c*0.8)):'Osta '+fmt(o.c))+'</button>'+(own&&o.cat==='Kulkuneuvot'?'<button class="lend" data-l="'+i+'">'+(SAVE.lent===o.k?'Lainassa ✓':'Lainaa')+'</button>':'')+'</div></div>';});
   $('propList').innerHTML=rdBanner()+h;{const g=$('rdGo');if(g)g.onclick=e=>{e.stopPropagation();SAVE.rnd=rdNext();saveSave();$('prop').classList.add('hidden');renderCards();toast('🏆 '+RDN[SAVE.rnd],2200);};}$('propList').querySelectorAll('button[data-i]').forEach(b=>b.onclick=e=>{e.stopPropagation();buyOwn(+b.dataset.i);});$('propList').querySelectorAll('.up[data-o]').forEach(d=>d.onclick=()=>srOpen(+d.dataset.o));drawProp();}
 function sellOwn(o){SAVE.pts+=Math.round(o.c*0.8);SAVE.own[o.k]=0;saveSave();snd.click();refreshShopBtn();renderProp();renderCards();toast(o.ic+' '+o.n+' myyty: +'+fmt(Math.round(o.c*0.8)),1800);}
 function buyOwn(i){const o=OWN2[i];initAudio();if(o&&SAVE.own[o.k]){if(M&&M.state==='play'){toast('Myy tauolla tai tulosruudulla',1600);return;}if(confirm('Myydäänkö '+o.n+' 80 % hinnasta?'))sellOwn(o);return;}if(!o||SAVE.pts<o.c)return;SAVE.pts-=o.c;SAVE.own[o.k]=1;saveSave();snd.buy();refreshShopBtn();renderProp();renderCards();toast(o.ic+' '+o.n+' on nyt sinun!',1800);}
