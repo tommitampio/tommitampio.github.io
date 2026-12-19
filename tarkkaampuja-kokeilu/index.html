@@ -361,10 +361,10 @@ body.bc #hud,body.bc .btn,body.bc #zoomBar,body.bc #btnReload,body.bc #hint,body
 <script src="ta-city-nimbus.js"></script>
 <script src="ta-vehicle-finish.js"></script>
 <script src="ta-civil-craft.js"></script>
-<script src="ta-road-finish.js"></script>
+<script src="ta-road-finish.js?v=4"></script>
 <script src="ta-air-water-finish.js"></script>
 <script src="ta-scene-craft.js"></script>
-<script src="ta-photo-rail.js"></script>
+<script src="ta-photo-rail.js?v=4"></script>
 <script src="ta-photo-air.js"></script>
 </head>
 <body><div id="testBadge" style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99999;background:#1f9d55;color:#fff;font:bold 12px sans-serif;padding:3px 10px;border-radius:0 0 8px 8px;pointer-events:none">TESTIVERSIO</div>
@@ -5564,7 +5564,7 @@ function buildRail(){
   const riders=[];
   const cols=[0x3a4a6a,0x6a3a2a,0x3a5a3a,0x6a5a3a,0x4a4a54,0x7a4a2a];
   const types=['box','gon','flat','gon','box','gon'];
-  types.forEach((ty,k)=>{const cx=-(9.4+k*12.8),L=11.6;
+  types.forEach((ty,k)=>{const cx=-(11.6+k*12.8),L=11.6;
     if(ty==='box'){add(new T.BoxGeometry(L,2.8,2.8),cols[k],cx,y0+1.5,TZ,own);add(new T.BoxGeometry(L+0.4,0.25,3.1),0x3a3a3a,cx,y0+3.0,TZ,own);
       riders.push({cx,dx:-2.4,y:y0+3.13,dz:0},{cx,dx:2.4,y:y0+3.13,dz:0.2});}
     else if(ty==='gon'){add(new T.BoxGeometry(L,0.3,2.8),0x3a3a3a,cx,y0+0.15,TZ,own);

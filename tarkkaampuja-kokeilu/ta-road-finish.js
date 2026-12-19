@@ -164,3 +164,49 @@ root.TAFinishRoad=function(T,g,type,col,tarp){
 };
 root.TAMakeCivilVan=function(T,col){return kit(T).van(col);};
 })(typeof globalThis!=='undefined'?globalThis:this);
+/* Civil cargo vehicle exterior. Other vehicle types keep their previous finish. */
+(function(root){
+'use strict';
+const previous=root.TAFinishRoad;
+root.TAFinishRoad=function(T,g,type,col,tarp){
+ if(type!=='truck'){return previous(T,g,type,col,tarp);}
+ const b=root.TACivilSurfaceBatch(T);
+ const body=col||0x68725d, cargo=tarp||0x626e61, trim=0x343b3e, steel=0x899597, glass=0x344c5a;
+ // The exterior shells overlap the original panels by a few centimetres.
+ b.round(body,2.64,1.98,0,2.18,1.94,2.44,.12);
+ b.round(body,2.53,2.96,0,2.13,.14,2.46,.06);
+ b.round(trim,3.82,1.22,0,.18,.28,2.46,.05,'metal');
+ b.box(trim,3.84,1.74,0,.06,.65,1.36,'rubber');
+ for(let i=0;i<5;i++)b.box(steel,3.88,1.49+i*.115,0,.04,.027,1.24,'metal');
+ b.quad(trim,[[3.85,2.06,-1.13],[3.85,2.06,1.13],[3.85,2.83,1.10],[3.85,2.83,-1.10]],'rubber');
+ for(let s of [-1,1]){
+  let lo=s<0?-1.04:.055,hi=s<0?-.055:1.04;
+  b.quad(glass,[[3.87,2.15,lo],[3.87,2.15,hi],[3.87,2.76,hi],[3.87,2.76,lo]],'glass');
+  b.box(0xd0d5c6,3.90,1.70,s*.91,.06,.25,.34,'glass');
+  b.box(trim,2.60,2.48,s*1.235,1.75,.79,.05,'rubber');
+  b.box(glass,2.60,2.49,s*1.265,1.60,.65,.035,'glass');
+  b.box(body,2.80,2.48,s*1.29,.055,.72,.035);
+  b.box(trim,2.62,1.85,s*1.235,1.88,.025,.035,'metal');
+  b.box(steel,2.00,1.96,s*1.26,.27,.055,.065,'metal');
+  b.box(trim,2.38,1.02,s*1.25,1.55,.13,.28,'metal');
+  b.rod(steel,[3.53,2.42,s*1.22],[3.57,2.40,s*1.48],.035);
+  b.round(trim,3.57,2.39,s*1.49,.18,.39,.19,.04,'rubber');
+  b.box(glass,3.47,2.39,s*1.49,.03,.30,.15,'glass');
+ }
+ // Pressed cargo panels and a raised rim give the bed depth from oblique views.
+ b.round(cargo,-1.095,2.20,0,4.49,1.79,2.44,.09);
+ for(let s of [-1,1]){
+  b.box(trim,-1.095,1.38,s*1.24,4.45,.13,.10,'metal');
+  b.box(cargo,-1.095,3.10,s*1.23,4.52,.12,.13);
+  for(let i=0;i<9;i++){
+   let x=-3.22+i*.53;
+   b.box(cargo,x,2.23,s*1.24,.095,1.60,.115);
+   b.box(steel,x,1.49,s*1.31,.10,.08,.04,'metal');
+  }
+  for(let x of [-2.9,-1.5,0,.9])b.box(0xb9a367,x,1.57,s*1.31,.24,.055,.025);
+ }
+ b.box(0x596257,-1.095,3.125,0,4.22,.025,2.18);
+ b.box(trim,-3.36,1.34,0,.12,.17,2.45,'metal');
+ let shell=b.finish();g.add(shell);
+};
+})(typeof globalThis!=='undefined'?globalThis:this);
