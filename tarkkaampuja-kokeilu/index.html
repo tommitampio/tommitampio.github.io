@@ -6485,5 +6485,7 @@ setInterval(()=>{if(!M||M.state!=='play'||M.paused||!M.vehicles)return;for(const
 <script src="../tarkka-finale.js?v=2">
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button.lend');if(!b)return;e.stopPropagation();const o=OWN2[+b.dataset.l];if(!o)return;SAVE.lent=SAVE.lent===o.k?null:o.k;saveSave();renderProp();toast(SAVE.lent?o.ic+' '+o.n+' lainassa oppipojalle':'Auto on takaisin',1800);});
 </script>
+
+<script src="ta-watch-cards.js?v=1"></script>
 </body>
 </html>
