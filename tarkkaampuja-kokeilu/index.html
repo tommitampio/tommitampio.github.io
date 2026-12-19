@@ -414,7 +414,7 @@ body.bc #hud,body.bc .btn,body.bc #zoomBar,body.bc #btnReload,body.bc #hint,body
   <button id="bEndless" style="display:none;margin:6px auto 10px;padding:12px 26px;font-size:18px;font-weight:800;border:0;border-radius:14px;color:#fff;background:linear-gradient(#ff9a1f,#e06a00);box-shadow:0 3px 12px rgba(255,140,0,.45);cursor:pointer">♾️ LOPUTON MOODI</button>
   <div id="musHint" style="display:none">🎵 Napauta ruutua, niin musiikki alkaa</div>
   <div id="cards"></div>
-  <div id="mBtns"><button id="bShop">🔧 Asepaja</button><button id="bProp" class="alt">🏝️ Omaisuus</button><button id="bDaily" class="alt">📅 Päivän palkinto</button><button id="bSlots" class="alt">💾 Tallennukset</button><button id="bSet" class="alt">⚙ Asetukset</button><button id="bTrailer" class="alt" style="grid-column:1/-1;flex-direction:row;justify-content:center;gap:10px"><em>🎬</em>Traileri</button></div>
+  <div id="mBtns"><button id="bShop">🔧 Asepaja</button><button id="bProp" class="alt">🏝️ Omaisuus</button><button id="bAvatar" class="alt hidden" type="button">👤 Oma hahmo</button><button id="bDaily" class="alt">📅 Päivän palkinto</button><button id="bSlots" class="alt">💾 Tallennukset</button><button id="bSet" class="alt">⚙ Asetukset</button><button id="bTrailer" class="alt" style="grid-column:1/-1;flex-direction:row;justify-content:center;gap:10px"><em>🎬</em>Traileri</button></div>
   <div id="load">Ladataan 3D-moottoria…</div>
   <div class="howto">Pyyhkäise ruutua kääntääksesi katsetta. Vedä vasemman reunan ZOOM-liukua ylös, niin kiikari suurentaa (tai paina 🔭). Valkoinen nappi ampuu. Ammu punaisia tynnyreitä – ne räjähtävät ja vievät lähellä olevat viholliset mukanaan. Viimeinen laukaus näytetään luotikameralla. Konekivääri (KK) ostetaan Asepajasta. Osa 2 aukeaa, kun Osa 1:n neljä tehtävää on läpäisty.</div>
 </div>
@@ -487,6 +487,7 @@ body.bc #hud,body.bc .btn,body.bc #zoomBar,body.bc #btnReload,body.bc #hint,body
   <div class="rbtns"><button id="bNext">Seuraava</button><div class="row"><button id="bRetry" class="alt">Uudelleen</button><button id="bRShop" class="alt">Asepaja</button><button id="bMenu" class="alt">Tehtävät</button></div><button id="bHint" class="alt hidden" style="margin-top:6px;background:#5a4a10;border:1px solid #ffd84a">💡 Vihje</button><button id="bBot" class="alt hidden" style="margin-top:6px;background:#1c2a1c;border:1px solid #7dff9a">🤫 Simo hoitaa</button></div>
 </div></div>
 
+<script src="ta-avatar.js"></script>
 <script>
 window.addEventListener('error',e=>{const d=document.createElement('div');d.style.cssText='position:fixed;bottom:0;left:0;right:0;background:#a00;color:#fff;padding:8px;font:13px sans-serif;z-index:99';d.textContent='Virhe: '+e.message+(e.lineno?' (rivi '+e.lineno+')':'');document.body.appendChild(d);});
 (function(){
@@ -742,6 +743,7 @@ function initThree(){
   bindInput();
   $('load').textContent='';
   buildMission(0,true);
+  syncAvatarButton();
   requestAnimationFrame(loop);
 }
 function setFov(){baseFov=innerWidth<innerHeight?68:52;}
@@ -4464,7 +4466,24 @@ function lfHead(){const h=new T.Group(),sk=lfMat(0xd9a27a,0.6),hr=lfMat(0x2a1d14
   const hm=P(new T.SphereGeometry(0.124,18,10,0,TAU,0,Math.PI*0.45),hr,0,0.185,-0.006);hm.scale.set(0.93,1.02,1.04);hm.rotation.x=-0.3;
   P(new T.BoxGeometry(0.17,0.042,0.02),gl,0,0.192,0.112);P(new T.BoxGeometry(0.022,0.042,0.034),sk,0,0.163,0.124);
   for(const sx of [-1,1])P(new T.SphereGeometry(0.026,8,6),sk,sx*0.108,0.18,0).scale.set(0.5,1,0.8);return h;}
+function syncAvatarButton(){const b=$('bAvatar');if(b)b.classList.toggle('hidden',!(T&&window.TAAvatar&&p2Open()));
+  if(T&&window.TAAvatar&&SAVE.avatar&&p2Open()){const key=JSON.stringify(SAVE.avatar);
+    if(syncAvatarButton.warmKey!==key){syncAvatarButton.warmKey=key;window.TAAvatar.prepare(T,SAVE.avatar).catch(e=>{if(syncAvatarButton.warmKey===key)syncAvatarButton.warmKey=null;console.warn('Avatar loading',e);});}}
+}
+bindBtn('bAvatar',()=>{if(!T||!window.TAAvatar||!p2Open())return;const C=chInit();if(!C){toast('3D-hahmomalli ei ole käytettävissä.',2500);return;}
+  window.TAAvatar.open({T,C,meta:CH_META,initial:SAVE.avatar,lang:LANG,
+    onSave:a=>{SAVE.avatar=a;saveSave();toast('Oma hahmo tallennettu.',2000);},
+    onDefault:()=>{delete SAVE.avatar;saveSave();toast('Simo valittu.',2000);}});});
+Object.assign(TRD,{'Oma hahmo':['My avatar','Min avatar','Mein Avatar','Mon avatar','Mi avatar'],
+  'Oma hahmo tallennettu.':['Avatar saved.','Avatar sparad.','Avatar gespeichert.','Avatar enregistré.','Avatar guardado.'],
+  'Simo valittu.':['Simo selected.','Simo vald.','Simo ausgewählt.','Simo sélectionné.','Simo seleccionado.'],
+  '3D-hahmomalli ei ole käytettävissä.':['3D model unavailable.','3D-modellen är inte tillgänglig.','3D-Modell nicht verfügbar.','Modèle 3D indisponible.','Modelo 3D no disponible.']});
 function lfPerson(ck,o){const C=chInit();if(!C)return null;o=o||{};
+  if(o.player&&SAVE.avatar&&p2Open()&&window.TAAvatar){try{const a=window.TAAvatar.create(T,C,CH_META,SAVE.avatar,ck);
+    a.g.userData.avatarRelease=a.releaseMaterials;
+    if(o.at)a.g.position.set(o.at[0],o.at[1],o.at[2]);a.g.rotation.y=o.ry||0;if(o.parent)o.parent.add(a.g);
+    LF.mix.push(a.mixer);return {g:a.g,mx:a.mixer,bones:a.bones,avatarHipHeight:a.hipHeight};
+  }catch(e){console.warn('Hahmon esitys epäonnistui',e);}}
   const mats=[o.pants||0x2c3e5c,o.shoe||0x6a4a2a,o.top||0xf2eee6,0xd9a27a,0xd9a27a].map(c=>new T.MeshStandardMaterial({color:cL(c),roughness:0.75,skinning:true}));
   const mesh=new T.SkinnedMesh(C.geo,mats);mesh.castShadow=true;mesh.receiveShadow=true;mesh.frustumCulled=false;
   const bones=CH_META.bones.map((b,i)=>{const x=new T.Bone();x.name='b'+i;x.position.fromArray(b.t);x.quaternion.fromArray(b.q);return x;});
@@ -4474,8 +4493,8 @@ function lfPerson(ck,o){const C=chInit();if(!C)return null;o=o||{};
   if(o.at)g.position.set(o.at[0],o.at[1],o.at[2]);g.rotation.y=o.ry||0;if(o.parent)o.parent.add(g);
   LF.mix.push(mx);return {g,mx,bones};}
 /* istuva hahmo (sit/drive): lantio asetetaan istuimen kohdalle, kun hahmo katsoo suuntaan ry */
-function lfSeat(par,ck,hx,hy,hz,ry,o){const p=lfPerson(ck,Object.assign({parent:par,ry},o||{}));if(!p)return null;
-  p.g.position.set(hx+Math.sin(ry)*0.32,hy-0.54,hz+Math.cos(ry)*0.32);return p;}
+function lfSeat(par,ck,hx,hy,hz,ry,o){const p=lfPerson(ck,Object.assign({parent:par,ry,player:true},o||{}));if(!p)return null;
+  if(Number.isFinite(p.avatarHipHeight))p.g.position.set(hx,hy-p.avatarHipHeight,hz);else p.g.position.set(hx+Math.sin(ry)*0.32,hy-0.54,hz+Math.cos(ry)*0.32);return p;}
 function lfModel(sc,k,x,y,z,ry){let m;try{m=SRM[k]();}catch(e){m=new T.Group();}m.position.set(x||0,y||0,z||0);m.rotation.y=ry||0;sc.add(m);return m;}
 function lfSmoke(sc,x,y,z,col,n){LF.puffs=LF.puffs||[];for(let i=0;i<(n||14);i++){const s=new T.Sprite(new T.SpriteMaterial({map:tex.smoke,color:col||0xdddddd,transparent:true,opacity:0,depthWrite:false}));s.position.set(x,y,z);sc.add(s);LF.puffs.push({s,x,y,z,ph:i/(n||14)});}}
 const ease=t=>t<0?0:t>1?1:t*t*(3-2*t);
@@ -4485,9 +4504,9 @@ function bob(o,amp,sp,base){return t=>{o.position.y=base+Math.sin(t*sp)*amp;o.ro
 function rotorOf(m,yMin){const r=new T.Group();for(const c of m.children.slice())if(c.position.y>=yMin){r.add(c);}m.add(r);return r;}
 const LS={
  bike:{t:'Tarkka-ampuja polkee rantaan ja ihailee merta.',e:'day',b(sc,E){lfSea(sc,E);lfGround(sc,0xe6d2a0,0,6,26);const m=lfModel(sc,'bike',0,0,0,0.3);
-   lfPerson('idle',{parent:sc,at:[0.5,0,0.9],ry:0.6});return {cam:orbit(0,0.9,0.3,4.6,3.4,0.6,0.4,0.9,0.2)};}},
+   lfPerson('idle',{player:true,parent:sc,at:[0.5,0,0.9],ry:0.6});return {cam:orbit(0,0.9,0.3,4.6,3.4,0.6,0.4,0.9,0.2)};}},
  scooter:{t:'Tarkka-ampuja huristelee sähköpotkulaudalla auringonlaskuun.',e:'sunset',b(sc,E){lfRoad(sc,E);const m=lfModel(sc,'scooter',0,0,0.8,0);
-   lfPerson('idle',{parent:m,at:[0,0.19,0],ry:Math.PI/2});return {spd:7,cam:orbit(0,1.0,0.8,4.2,3.6,0.4,0.6,1.2,2.1)};}},
+   lfPerson('idle',{player:true,parent:m,at:[0,0.19,0],ry:Math.PI/2});return {spd:7,cam:orbit(0,1.0,0.8,4.2,3.6,0.4,0.6,1.2,2.1)};}},
  kayak:{t:'Tarkka-ampuja meloo tyynellä järvellä.',e:'dusk',b(sc,E){lfSea(sc,E,true);lfShore(sc,0,-60,40);const m=lfModel(sc,'kayak',0,0.05,0,0);
    lfSeat(m,'drive',0,0.36,0,Math.PI/2);return {u:bob(m,0.04,1.4,0.05),cam:orbit(0,0.6,0,5,3.6,0.9,0.5,0.8,1.9)};}},
  jetski:{t:'Tarkka-ampuja kiitää vesiskootterilla.',e:'day',b(sc,E){lfSea(sc,E);const m=lfModel(sc,'jetski',0,-0.1,0,0);lfSeat(m,'drive',-0.42,0.86,0,Math.PI/2);
@@ -4506,7 +4525,7 @@ const LS={
  jet:{t:'Tarkka-ampuja lentää yksityiskoneellaan pilvien yllä.',e:'sunset',b(sc,E){
    const m=lfModel(sc,'jet',0,200,0,0);lfClouds(sc,70,185,0xffd8c0,260);lfSea(sc,E).position.y=0;
    // aamulla kiitoradalla: hahmo kävelee koneelle
-   lfGround(sc,0x5a5a60,0,0,60);const p=lfModel(sc,'jet',0,0,0,0.3);const pe=lfPerson('walk',{parent:sc,at:[6,0,6],ry:-2.3});
+   lfGround(sc,0x5a5a60,0,0,60);const p=lfModel(sc,'jet',0,0,0,0.3);const pe=lfPerson('walk',{player:true,parent:sc,at:[6,0,6],ry:-2.3});
    for(let i=0;i<6;i++)lfBox(sc,0.4,0.04,3,0xf4f0e0,-14+i*7,0.05,-5,{ns:true});
    return {cam:t=>{if(t<3.1){const e=ease(t/3.1);pe.g.position.set(6-e*3.4,0,6-e*3.2);LF.c.position.set(12-e*2,1.6+e*0.6,9+e*1);LF.c.lookAt(LF.tv.set(2+e*1,1.4,1.5));}
      else{const e=ease((t-3.1)/3.3);m.rotation.x=Math.sin(t*0.7)*0.12;m.position.y=200+Math.sin(t*0.9)*0.8;for(const c of LF.clouds){c.position.x+=0.9;if(c.position.x>260)c.position.x-=520;}
@@ -4518,16 +4537,16 @@ const LS={
    lfBox(sc,1.4,0.5,0.45,0x7a5530,1.3,0.42,-1.4);lfSeat(sc,'sit',1.3,0.7,-1.4,0);lfSmoke(sc,1.2,3.6,-4.4,0xcfcfcf,14);
    const l=new T.PointLight(0xffb060,1.2,8);l.position.set(0.2,1.6,-2.3);sc.add(l);return {cam:orbit(0.6,1.3,-2.5,8,5.8,0.6,0.3,0.4,-0.35)};}},
  villa:{t:'Tarkka-ampuja nauttii huvilansa uima-altaalla.',e:'day',b(sc,E){lfSea(sc,E);lfGround(sc,0x5f9a44,0,0,24);const m=lfModel(sc,'villa',0,0,0,0);
-   lfPerson('dance',{parent:sc,at:[5.6,0.12,1.3],ry:0.4});return {cam:orbit(4.5,1.6,2,12,9,1.6,0.6,0.5,1.3)};}},
+   lfPerson('dance',{player:true,parent:sc,at:[5.6,0.12,1.3],ry:0.4});return {cam:orbit(4.5,1.6,2,12,9,1.6,0.6,0.5,1.3)};}},
  island:{t:'Tarkka-ampuja tanssii omalla saarellaan.',e:'sunset',b(sc,E){lfSea(sc,E);const m=lfModel(sc,'island',0,0,0,0);
-   lfPerson('dance',{parent:sc,at:[1.8,0.6,3.4],ry:0.5});return {cam:orbit(1,1.8,2,15,8,3,0.8,0.6,1.3)};}},
+   lfPerson('dance',{player:true,parent:sc,at:[1.8,0.6,3.4],ry:0.5});return {cam:orbit(1,1.8,2,15,8,3,0.8,0.6,1.3)};}},
  lighthouse:{t:'Tarkka-ampuja katselee merelle majakkansa huipulta.',e:'dusk',b(sc,E){lfSea(sc,E);const m=lfModel(sc,'lighthouse',0,0,0,0);
-   lfPerson('idle',{parent:sc,at:[0.9,10.16,0.3],ry:Math.PI/2});
+   lfPerson('idle',{player:true,parent:sc,at:[0.9,10.16,0.3],ry:Math.PI/2});
    const beam=new T.Mesh(new T.ConeGeometry(4,40,24,1,true),new T.MeshBasicMaterial({color:0xfff0b0,transparent:true,opacity:0.16,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide}));
    beam.geometry.translate(0,-20,0);beam.rotation.z=Math.PI/2;const bg=new T.Group();bg.position.set(0,10.7,0);bg.add(beam);sc.add(bg);
    return {u:t=>{bg.rotation.y=t*1.1;},cam:orbit(0.4,10.6,0,9,5.5,1.2,0.4,0.9,2.0)};}},
  castle:{t:'Tarkka-ampuja tähyilee linnansa muurilta.',e:'day',b(sc,E){lfGround(sc,0x4f8a3c,0,0,600);lfShore(sc,0,0,90);const m=lfModel(sc,'castle',0,0,0,0);
-   lfPerson('idle',{parent:sc,at:[0.5,3.4,4],ry:0});return {cam:orbit(0.5,3.6,4,14,7,-1.8,0.4,0.4,-0.2)};}},
+   lfPerson('idle',{player:true,parent:sc,at:[0.5,3.4,4],ry:0});return {cam:orbit(0.5,3.6,4,14,7,-1.8,0.4,0.4,-0.2)};}},
  guitar:{t:'Tarkka-ampuja soittaa kitaraa nuotiolla.',e:'night',b(sc,E){lfSea(sc,E,true);lfShore(sc,0,-20,16);lfGround(sc,0x2a3a22,0,0,14);
    lfBox(sc,1.6,0.42,0.42,0x5a3a20,0,0.21,-0.2);const p=lfSeat(sc,'sit',0,0.62,-0.2,0);
    const gt=lfModel(sc,'guitar',0.08,0.64,0.14,0);gt.scale.setScalar(0.42);gt.rotation.set(0.15,0.25,1.3);
@@ -4536,9 +4555,9 @@ const LS={
    return {u:t=>{fire.intensity=2+Math.sin(t*17)*0.3+Math.sin(t*7)*0.3;},cam:orbit(0,0.9,0.4,4.2,3,0.5,0.2,0.6,-0.3)};}},
  stereo:{t:'Tarkka-ampuja kuuntelee lempilevyjään laiturilla.',e:'sunset',b(sc,E){lfSea(sc,E,true);lfShore(sc,0,-70,30);
    lfBox(sc,3,0.15,9,0x8a6a44,0,0.5,0);for(const x of [-1.3,1.3])for(const z of [-4,0,4])lfBox(sc,0.2,1.2,0.2,0x4a3420,x,0,z);
-   const m=lfModel(sc,'stereo',0.6,0.58,-1,-0.4);lfPerson('dance',{parent:sc,at:[-0.2,0.58,0.4],ry:0.3});return {cam:orbit(0,1.4,0,6.5,4.5,0.5,0.2,0.5,1.3)};}},
+   const m=lfModel(sc,'stereo',0.6,0.58,-1,-0.4);lfPerson('dance',{player:true,parent:sc,at:[-0.2,0.58,0.4],ry:0.3});return {cam:orbit(0,1.4,0,6.5,4.5,0.5,0.2,0.5,1.3)};}},
  telescope:{t:'Tarkka-ampuja katselee tähtiä kaukoputkellaan.',e:'night',b(sc,E){lfSea(sc,E,true);lfShore(sc,0,-30,18);lfGround(sc,0x26301e,0,0,16);
-   const m=lfModel(sc,'telescope',0,0,0,0.4);lfPerson('idle',{parent:sc,at:[-0.7,0,0.5],ry:2.0});return {cam:orbit(-0.3,1.2,0.2,4.2,3.2,0.3,0.6,1.0,0.2)};}},
+   const m=lfModel(sc,'telescope',0,0,0,0.4);lfPerson('idle',{player:true,parent:sc,at:[-0.7,0,0.5],ry:2.0});return {cam:orbit(-0.3,1.2,0.2,4.2,3.2,0.3,0.6,1.0,0.2)};}},
  hottub:{t:'Tarkka-ampuja rentoutuu kuumassa paljussa talvi-illassa.',e:'night',b(sc,E){lfGround(sc,0xe8eef2,0,0,600);lfShore(sc,0,0,16,true);const m=lfModel(sc,'hottub',0,0,0,0);
    lfSeat(sc,'sit',0,0.45,-0.2,0);lfSmoke(sc,0,0.9,0,0xffffff,16);const l=new T.PointLight(0x9ad8ff,0.9,6);l.position.set(0,1.0,0);sc.add(l);
    lfModel(sc,'cabin',-1,0,-6,0.3);return {cam:orbit(0,1.0,0,4.6,3.4,0.8,0.4,0.6,-0.2)};}},
@@ -4575,7 +4594,7 @@ function showLife(k,done){
   let R={};try{R=S.b(sc,E)||{};}catch(e){console.warn('välikuva',e);}
   LF.open=true;const t0=performance.now();let last=t0,end=false;
   const fin=()=>{if(end)return;end=true;LF.open=false;ov.classList.add('hidden');ov.classList.remove('l3');ov.onclick=null;$('lifeFade').style.opacity=0;
-    sc.traverse(o=>{if(o.geometry&&o.geometry!==(CH&&CH.geo))o.geometry.dispose();});if(sc.environment&&sc.environment.dispose)sc.environment.dispose();done();};
+    sc.traverse(o=>{if(o.userData.avatarRelease)o.userData.avatarRelease();if(o.geometry&&o.geometry!==(CH&&CH.geo))o.geometry.dispose();});if(sc.environment&&sc.environment.dispose)sc.environment.dispose();done();};
   ov.onclick=fin;
   const fr=now=>{if(end)return;const t=(now-t0)/1000,dt=Math.min(0.05,(now-last)/1000);last=now;
     try{for(const m of LF.mix)m.update(dt);if(R.u)R.u(t,dt);if(R.cam)R.cam(t);
@@ -4718,7 +4737,7 @@ function renderRounds(){const box=$('cards');if(!box)return;if(typeof RDN==='und
     b.onclick=()=>{if(!open){toast('🔒 Aukeaa, kun edellinen kierros on läpäisty',2200);return;}SAVE.rnd=r;saveSave();renderCards();};bar.appendChild(b);}{const t=rdTitle();if(t){const sp=document.createElement('span');sp.style.cssText='width:100%;text-align:center;font-size:13px;color:#ffcf7a;font-weight:700';sp.innerHTML='🎖️ <span></span>';sp.lastChild.textContent=t;bar.appendChild(sp);}}}
 function endOpen(){try{return !!baseAll();}catch(e){return false;}}
 function islandIncome(){try{if(!(SAVE.own&&SAVE.own.island))return;const t=today();if(SAVE.islDay===t)return;SAVE.islDay=t;SAVE.pts+=5000;saveSave();try{refreshShopBtn();}catch(e){}setTimeout(()=>toast('🏝️ Saaren päivätulo +5 000',2600),900);}catch(e){}}
-function renderCards(){islandIncome();try{const eb=$('bEndless');if(eb)eb.style.display=endOpen()?'block':'none';}catch(e){}const box=$('cards');if(!box)return;box.innerHTML='';
+function renderCards(){syncAvatarButton();islandIncome();try{const eb=$('bEndless');if(eb)eb.style.display=endOpen()?'block':'none';}catch(e){}const box=$('cards');if(!box)return;box.innerHTML='';
   {const anyDone=Object.keys(SAVE.done||{}).some(k=>SAVE.done[k]>0),tdH=!!SAVE.trainDone;
     const col=document.createElement('div');col.className='part';
     col.innerHTML='<div class="ph"><span class="pn">OPASTUS</span><span class="pl">harjoittele rauhassa</span><span class="pr">'+(tdH?'✔':'uusille')+'</span></div>';
