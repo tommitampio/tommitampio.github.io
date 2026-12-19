@@ -91,7 +91,7 @@ canvas{display:block;position:fixed;inset:0;touch-action:none}
 .ov .up .sb button{min-width:0;padding:9px 12px}
 .ov .up button.warn{background:linear-gradient(#e04a3a,#a02010)}
 #propCv{position:relative;inset:auto;width:min(960px,96vw,200vh);touch-action:auto;border-radius:12px;border:1px solid rgba(255,255,255,.2);margin:2px 0 8px;flex-shrink:0}
-#propList{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:6px;width:min(900px,96vw)}
+#propList{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:6px;width:min(900px,96vw)}
 #btnRkt{right:26px;bottom:196px;width:62px;height:62px;box-sizing:border-box;background:linear-gradient(#3a4a2a,#1a2410);border:2px solid #9ad06a;font-size:22px;flex-direction:column;box-shadow:0 3px 10px rgba(0,0,0,.6)}
 #btnRkt span{font-size:10px;color:#d8ffb0;font-weight:800}
 #btnRkt.act{background:linear-gradient(#9ad06a,#4a8a2a)}
@@ -184,7 +184,7 @@ body.bc #hud,body.bc .btn,body.bc #zoomBar,body.bc #btnReload,body.bc #hint,body
 #load{opacity:.8;font-size:14px;margin-top:10px}
 .howto{font-size:13px;opacity:.75;max-width:440px;margin-top:10px;line-height:1.5}
 #settings,#shop{z-index:12;background:#070a10}
-#shopList{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:6px;width:min(900px,96vw)}
+#shopList{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr));gap:6px;width:min(900px,96vw)}
 #shopPts{color:#ffd84a}
 .shopw{font-size:19px;font-weight:700;margin:-2px 0 10px}
 .up{display:flex;align-items:center;gap:10px;box-sizing:border-box;text-align:left;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:7px 10px;margin:0}
@@ -4763,7 +4763,7 @@ function dn(id){return (SAVE.rnd?((SAVE.rd||{})[SAVE.rnd]||{})[id]:SAVE.done[id]
 function rdAll(r){const o=(SAVE.rd||{})[r]||{};return MISSIONS.filter(m=>!isTR(m.id)&&m.id!=='endless'&&!m.bonus).every(m=>(o[m.id]||0)>0);}
 function rdOpen(r){return r===0||!!(SAVE.god)||(r===1?(baseAll()||!!(SAVE.own&&SAVE.own.nation)):rdAll(r-1));}
 function rdNext(){for(let r=1;r<=3;r++)if(rdOpen(r)&&!rdAll(r))return r;return rdOpen(3)?3:rdOpen(2)?2:1;}
-function rdBanner(){if(!(baseAll()||(SAVE.own&&SAVE.own.nation)))return '';return '<div class="up" style="border-color:#ff8a1e"><div class="ic">🏆</div><div class="tx"><b>'+RDN[rdNext()]+'</b><span>Uusi kierros avattu: sama peli, vaikeampana ja isommilla pisteillä.</span></div><button id="rdGo">Aloita uusi kierros</button></div>';}
+function rdBanner(){if(!(baseAll()||(SAVE.own&&SAVE.own.nation)))return '';return '<div class="up" style="border-color:#ff8a1e;grid-column:1/-1"><div class="ic">🏆</div><div class="tx"><b>'+RDN[rdNext()]+'</b><span>Uusi kierros avattu: sama peli, vaikeampana ja isommilla pisteillä.</span></div><button id="rdGo">Aloita uusi kierros</button></div>';}
 var RDT=['Tarkka-ampuja','Veteraani','Eliittiampuja','Mestariampuja'],RDB=[5000,10000,20000,40000];
 function baseAll(){return MISSIONS.filter(m=>!isTR(m.id)&&m.id!=='endless'&&!m.bonus).every(m=>(SAVE.done[m.id]||0)>0);}
 function roundReward(r){try{if(typeof RDB==='undefined'||!RDB||typeof RDT==='undefined'||!RDT)return;SAVE.rdRew=SAVE.rdRew||{};if(SAVE.rdRew[r])return;if(!(r===0?baseAll():rdAll(r)))return;SAVE.rdRew[r]=1;SAVE.pts+=RDB[r];saveSave();setTimeout(()=>{try{showRoundCard(r);}catch(e){toast('🎖️ Arvonimi: '+RDT[r],4200);}},r?1400:5200);}catch(e){}}
