@@ -364,7 +364,8 @@ body.bc #hud,body.bc .btn,body.bc #zoomBar,body.bc #btnReload,body.bc #hint,body
 <script src="ta-road-finish.js?v=4"></script>
 <script src="ta-air-water-finish.js"></script>
 <script src="ta-scene-craft.js"></script>
-<script src="ta-photo-rail.js?v=4"></script>
+<script src="ta-photo-rail.js?v=5"></script>
+<script src="ta-scenery-v5.js?v=5"></script>
 <script src="ta-photo-air.js"></script>
 </head>
 <body><div id="testBadge" style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99999;background:#1f9d55;color:#fff;font:bold 12px sans-serif;padding:3px 10px;border-radius:0 0 8px 8px;pointer-events:none">TESTIVERSIO</div>
@@ -835,14 +836,17 @@ function skyDome(top,bot,sunDir,sunCol){
 }
 function clouds(n,col,y){for(let i=0;i<n;i++){const s=new T.Sprite(new T.SpriteMaterial({map:tex.cloud,color:col,fog:false,transparent:true,opacity:rnd(0.6,0.95),depthWrite:false}));const a=rnd(-1.2,1.2),d=rnd(700,1100),w=rnd(280,520);s.position.set(Math.sin(a)*d,y+rnd(-60,120),-Math.cos(a)*d);s.scale.set(w,w*0.5,1);scene.add(s);}}
 function pine(x,z,s,snow){
-  const y=H(x,z),hit=false;
-  add(new T.CylinderGeometry(0.2*s,0.3*s,2*s,6),0x4a3220,x,y+s,z,{cast:false,hit:true});
-  const near=Math.abs(x)<60&&z<-40&&z>-150;
-  for(let i=0;i<3;i++){add(new T.ConeGeometry((2.2-i*0.55)*s,(2.8-i*0.4)*s,7),snow?0x2d4a3c:0x2f5a35,x,y+(2.3+i*1.5)*s,z,{cast:i===0&&near,hit:true});
-    if(snow&&i>0)add(new T.ConeGeometry((1.3-i*0.3)*s,(1.2-i*0.2)*s,8),0xf2f6f8,x,y+(3.2+i*1.5)*s,z,{cast:false,hit:false});}
+  const y=H(x,z),hidden=TASceneryHidden(T);
+  add(new T.CylinderGeometry(0.2*s,0.3*s,2*s,6),0x4a3220,x,y+s,z,{mat:hidden,cast:false,hit:true});
+  for(let i=0;i<3;i++)add(new T.ConeGeometry((2.2-i*.55)*s,(2.8-i*.4)*s,7),0x2f5a35,x,y+(2.3+i*1.5)*s,z,{mat:hidden,cast:false,hit:true});
+  TAPlant(T,scene,x,y,z,s,snow?'snow':'pine');
 }
-function leafTree(x,z,s){const y=H(x,z);add(new T.CylinderGeometry(0.25*s,0.35*s,3*s,6),0x5a3c22,x,y+1.5*s,z,{cast:false});
-  for(let i=0;i<3;i++)add(new T.SphereGeometry(rnd(1.4,2)*s,8,6),pick([0x3f6e2e,0x4b7a32,0x365f28]),x+rnd(-1,1)*s,y+(3.5+rnd(0,1.5))*s,z+rnd(-1,1)*s,{cast:false});}
+function leafTree(x,z,s){
+  const y=H(x,z),hidden=TASceneryHidden(T);
+  add(new T.CylinderGeometry(.25*s,.35*s,3*s,6),0x5a3c22,x,y+1.5*s,z,{mat:hidden,cast:false});
+  for(let i=0;i<3;i++)add(new T.SphereGeometry(rnd(1.4,2)*s,8,6),0x3f6e2e,x+rnd(-1,1)*s,y+(3.5+rnd(0,1.5))*s,z+rnd(-1,1)*s,{mat:hidden,cast:false});
+  TAPlant(T,scene,x,y,z,s,'leaf');
+}
 function rock(x,z,s,col,snow){const m=add(new T.DodecahedronGeometry(s,0),col,x,H(x,z)+s*0.3,z,{});m.rotation.set(rnd(0,3),rnd(0,3),0);m.scale.y=0.7;
   if(snow){const c=add(new T.DodecahedronGeometry(s*0.85,0),0xf4f7fa,x,H(x,z)+s*0.55,z,{hit:false,cast:false});c.scale.y=0.35;c.rotation.copy(m.rotation);}return m;}
 
@@ -1116,7 +1120,7 @@ function makeBoat(x,z,ry){const v={type:'boat',dead:false,hp:4,size:3.2,wheels:[
   // perän kaiteet
   for(const zz of [-0.95,0.95])P(new T.BoxGeometry(0.05,0.55,0.05),CH,-3.05,1.0,zz);
   P(new T.BoxGeometry(0.04,0.04,1.95),CH,-3.05,1.29,0);
-  TAFinishBoat(T,g);TAFinishWater(T,g);g.position.set(x,-0.9,z);g.rotation.y=ry;scene.add(g);v.pos=g.position;M.vehicles.push(v);
+  TAFinishBoat(T,g);TAFinishWater(T,g);TARefineHarborBoat(T,g);g.position.set(x,-0.9,z);g.rotation.y=ry;scene.add(g);v.pos=g.position;M.vehicles.push(v);
   v.onDisable=()=>{v.go=false;const b=M.boss;if(b&&b.alive&&b.inside&&b.ride===v){b.seat=[-2.5,0.78,0];b.seatRy=0;b.g.visible=true;msg('Moottori sammui! Pomo jäi veneeseen – ammu hänet tai upota vene',2600);}else msg('Veneen moottori sammui!',1500);};
   v.onDestroy=()=>{explode(v.pos.clone().setY(v.pos.y+1.4),6,1.5,true);const b=M.boss;if(b&&b.alive&&b.inside&&b.ride===v)killSoldier(b,false,null,v.pos.clone());};
   return v;}
@@ -1577,7 +1581,7 @@ function makeVehicle(x,z,type,o){o=o||{};
     }
     for(const wx of [2.6,-0.6,-2.1])for(const zz of [-1.1,1.1])v.wheels.push(wheelG(g,ud,wx,0.55,zz,0.55,0.4,rim));
   }
-  if(type==="truck"||type==="tanker"||type==="jeep")TAFinishRoad(T,g,type,o.col,o.tarp);g.position.set(x,H(x,z),z);g.rotation.y=o.ry||0;scene.add(g);v.pos=g.position;M.vehicles.push(v);
+  if(type==="truck"||type==="tanker"||type==="jeep")TAFinishRoad(T,g,type,o.col,o.tarp);if(type==='truck')TARefineCargoExterior(T,g);g.position.set(x,H(x,z),z);g.rotation.y=o.ry||0;scene.add(g);v.pos=g.position;M.vehicles.push(v);
   if(type==='tank'){const ar=new T.Sprite(new T.SpriteMaterial({map:tex.arrow,sizeAttenuation:false,depthTest:false,fog:false,transparent:true,color:0xffcc33}));ar.renderOrder=10;scene.add(ar);v.arrow=ar;M.tank=v;v.fireT=6;}
   if(o.cover!==false)M.covers.push({x,z,r:2.6,veh:v});
   return v;

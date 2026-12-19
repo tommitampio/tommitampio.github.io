@@ -91,7 +91,7 @@ root.TAPhotoLocomotive=function(T,g,z,y){
   if((o.geometry.type==='BoxGeometry'&&((Math.abs(p.width-11)<.01&&Math.abs(p.height-3.2)<.01)||(Math.abs(p.width-4)<.01&&Math.abs(p.height-1.8)<.01)||(Math.abs(p.width-4.4)<.01&&Math.abs(p.height-.2)<.01)))||
    (o.geometry.type==='CylinderGeometry'&&((Math.abs(x-3.4)<.01&&Math.abs(p.height-1.7)<.01)||Math.abs(x-5.55)<.01)))hide(o);
  }
- let b=root.TACivilSurfaceBatch(T),red=0x9e3028,light=0xb43c30,roof=0x41494e;
+ let b=root.TACivilSurfaceBatch(T),red=0x9e3028,light=0xb43c30,roof=0x69757a;
  b.round(dark,0,.40,0,10.95,.36,2.88,.07,'metal');
  b.round(red,0,1.10,0,10.8,.87,2.85,.09);
  b.round(red,-1.7,2.40,0,7.25,2.0,2.2,.10);
@@ -115,7 +115,9 @@ root.TAPhotoLocomotive=function(T,g,z,y){
    b.box(dark,x,2.68,s*1.19,1.15,.85,.045,'rubber');
    for(let j=0;j<7;j++)b.box(steel,x,2.33+j*.115,s*1.22,1.07,.027,.035,'metal');
   }
-  b.box(amber,0,.94,s*1.445,10.4,.085,.025);
+  // Light livery stripe remains visible from the side at game distance.
+  b.box(0xd9c69e,0,1.23,s*1.446,10.55,.25,.055);
+  b.box(amber,0,1.07,s*1.475,10.55,.055,.035);
   b.box(steel,-1.7,1.42,s*1.38,7.1,.10,.29,'metal');
   for(let x of [-5.0,-3.3,-1.6,.1,1.55]){
    b.rod(steel,[x,1.46,s*1.39],[x,2.19,s*1.39],.035);
