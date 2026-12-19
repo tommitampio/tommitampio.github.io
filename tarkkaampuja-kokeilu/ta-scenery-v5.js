@@ -30,28 +30,44 @@ function treeGeometry(T,kind,variant){
    for(let j=0;j<p.count;j+=3)face(base+j,base+j+1,base+j+2);geo.dispose();
   }
  }else{
-  let snow=kind==='snow',palette=[0x315b39,0x426d42,0x38613a];
-  // Uneven whorls give each branch tier a broken, natural outline.
-  for(let k=0;k<7;k++){
-   let y=1.42+k*.73,rad=(2.05-k*.255)*(.91+rand()*.15),n=20,base=v.length/3;
-   for(let ring=0;ring<3;ring++)for(let j=0;j<n;j++){
-    let a=j/n*Math.PI*2+k*.54,sp=j%2===0?1:.73;
-    let r=ring===0?rad*sp*(.9+rand()*.17):ring===1?rad*.55:rad*.10;
-    let h=ring===0?y+(rand()-.5)*.24-(j%2===0?.12:0):ring===1?y+.48:y+1.12;
-    let col=snow&&ring===2?0xd4e1e3:snow&&ring===1&&k%3!==0?0xa9bfc2:palette[(k+variant)%3];
-    vertex(Math.cos(a)*r,h,Math.sin(a)*r,col,.76+rand()*.27);
-   }
-   for(let ring=0;ring<2;ring++)for(let j=0;j<n;j++){
-    let a=base+ring*n+j,b=base+ring*n+(j+1)%n;face(a,b,a+n);face(b,b+n,a+n);
-   }
-   if(k<3)for(let j=0;j<5;j++){
-    let a=j*1.257+k*.7;branch([0,y+.12,0],[Math.cos(a)*rad*.82,y-.12,Math.sin(a)*rad*.82],.045,.012,0x65503a);
+  let snow=kind==='snow',palette=[0x305239,0x416548,0x375d3e];
+  // Small overlapping sprays break up the outline of each canopy.
+  for(let k=0;k<8;k++){
+   let y=1.35+k*.69,rad=(2.0-k*.235)*(.91+rand()*.16),count=7-(k>4?2:0);
+   for(let j=0;j<count;j++){
+    let a=j/count*Math.PI*2+k*.79+rand()*.16,dx=Math.cos(a),dz=Math.sin(a);
+    let len=rad*(.82+rand()*.26),base=v.length/3,wide=len*.38;
+    for(let ring=0;ring<4;ring++)for(let n=0;n<6;n++){
+     let t=[0,.37,.73,1][ring],ang=n/6*Math.PI*2;
+     let width=[.08,1,.75,.03][ring]*wide,thick=[.07,.23,.16,.025][ring]*Math.min(1,len);
+     let along=len*t,side=Math.cos(ang)*width;
+     let h=y+.27*(1-t)-.19*t*t+Math.sin(ang)*thick;
+     let col=snow&&Math.sin(ang)>.35&&ring>0&&ring<3&&rand()>.32?0xb7c9c7:palette[(k+j+variant)%3];
+     vertex(dx*along-dz*side,h,dz*along+dx*side,col,.78+rand()*.24);
+    }
+    for(let ring=0;ring<3;ring++)for(let n=0;n<6;n++){
+     let u=base+ring*6+n,w=base+ring*6+(n+1)%6;face(u,w,u+6);face(w,w+6,u+6);
+    }
+    if(k<3&&j%2===0)branch([0,y+.24,0],[dx*len*.8,y-.12,dz*len*.8],.038,.009,0x65503a);
    }
   }
  }
  let geo=new T.BufferGeometry();geo.setIndex(ix);geo.setAttribute('position',new T.Float32BufferAttribute(v,3));
  geo.setAttribute('color',new T.Float32BufferAttribute(c,3));geo.computeVertexNormals();geo.computeBoundingSphere();return geo;
 }
+// Menu-only styling leaves the game canvas and controls unchanged.
+function polishMenu(){
+ if(document.getElementById('ta-menu-polish'))return;
+ const style=document.createElement('style');style.id='ta-menu-polish';
+ style.textContent=`
+ #menu .card{background-image:linear-gradient(155deg,rgba(100,136,157,.12),transparent 55%);border-color:rgba(157,181,199,.27);box-shadow:0 3px 12px rgba(0,0,0,.24)}
+ #menu button:focus-visible,#menu .card:focus-visible{outline:2px solid #ffc278;outline-offset:3px}
+ #menu h1{letter-spacing:.025em;text-shadow:0 2px 9px rgba(0,0,0,.55)}
+ @media(prefers-reduced-motion:reduce){#menu *,#menu *::before,#menu *::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+ `;
+ document.head.appendChild(style);
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',polishMenu,{once:true});else polishMenu();
 root.TASceneryHidden=function(T){if(!root.TASceneryHidden.m)root.TASceneryHidden.m=new T.MeshBasicMaterial({visible:false,side:T.DoubleSide});return root.TASceneryHidden.m;};
 root.TAPlant=function(T,scene,x,y,z,s,kind){
  let bins=forests.get(scene);if(!bins){bins={};forests.set(scene,bins);}
