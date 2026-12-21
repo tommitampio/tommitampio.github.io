@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Doomsday-harjoitus – Tommin pelit</title>
+<style>
+:root{--bg:#f3f5f8;--card:#fff;--fg:#13233a;--muted:#5d6b7c;--line:#d5dce5;--accent:#1f5c8b;--good:#1c7a3c;--goodbg:#dff3e6;--bad:#b3261e;--badbg:#fbe3e1}
+@media (prefers-color-scheme:dark){:root{--bg:#0e151b;--card:#16212a;--fg:#e6ecf0;--muted:#93a3ae;--line:#26343e;--accent:#78b6e4;--good:#63d08c;--goodbg:#173524;--bad:#ff8a80;--badbg:#3d1c1a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5}
+main{max-width:560px;margin:0 auto;padding:16px 16px 48px}
+a.back{display:inline-block;margin:4px 0 8px;color:var(--muted);text-decoration:none}
+h1{margin:4px 0 4px;font-size:26px}
+.lead{margin:0 0 16px;color:var(--muted)}
+.modes{display:grid;gap:8px;margin-bottom:16px}
+.modes button{font:inherit;text-align:left;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer}
+.modes button b{display:block;font-size:17px}
+.modes button span{font-size:14px;color:var(--muted)}
+.modes button.on{border-color:var(--accent)}
+.card{background:var(--card);border-radius:14px;padding:16px;box-shadow:0 1px 6px rgba(0,0,0,.12)}
+.meta{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--muted);margin-bottom:8px}
+.q{font-size:22px;font-weight:700;margin:4px 0 4px}
+.given{margin:0 0 12px;color:var(--muted)}
+.ans{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.ans button{font:inherit;font-size:20px;font-weight:700;padding:16px 0;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+.ans button:active{transform:scale(.97)}
+.ans button.ok{background:var(--goodbg);border-color:var(--good);color:var(--good)}
+.ans button.no{background:var(--badbg);border-color:var(--bad);color:var(--bad)}
+.ans button:disabled{cursor:default}
+.res{margin-top:14px;padding:12px;border-radius:12px;font-size:15px}
+.res.ok{background:var(--goodbg)}
+.res.no{background:var(--badbg)}
+.res b.h{display:block;font-size:17px;margin-bottom:4px}
+.res div{margin:2px 0}
+.next{display:block;width:100%;margin-top:12px;font:inherit;font-size:18px;font-weight:700;padding:14px;border:0;border-radius:12px;background:var(--accent);color:#fff;cursor:pointer}
+.hint{margin-top:12px;font-size:14px;color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="kehitys.html">← Kehitteillä</a>
+<h1>Doomsday-harjoitus</h1>
+<p class="lead">Harjoittele yksi vaihe kerrallaan. Vaikeus nousee itsestään, kun osaat.</p>
+
+<div class="modes" id="modes">
+  <button type="button" data-m="year"><b>1. Vuoden Doomsday</b><span>Vuosiluvusta vuoden viikonpäivä: ÷ 12, neloset, vuosisatakoodi.</span></button>
+  <button type="button" data-m="date2"><b>2. Päivämäärä, kun Doomsday tiedetään</b><span>Vuoden Doomsday annetaan, sinä lasket päivän muistipäivästä.</span></button>
+  <button type="button" data-m="date3"><b>3. Koko päivämäärä</b><span>Vuoden Doomsday ja viikonpäivä kokonaan itse.</span></button>
+</div>
+
+<div class="card" id="game">
+  <div class="meta"><span id="lvl"></span><span id="score"></span></div>
+  <p class="q" id="q"></p>
+  <p class="given" id="given"></p>
+  <div class="ans" id="ans"></div>
+  <div id="res"></div>
+  <button type="button" class="next" id="next" hidden>Seuraava</button>
+  <p class="hint">Vuosisatakoodit: 1800-luku 5 · 1900-luku 3 · 2000-luku 2 · 2100-luku 0 (muista 2 – 0 – 5 – 3).</p>
+</div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var DAYS = ['sunnuntai','maanantai','tiistai','keskiviikko','torstai','perjantai','lauantai'];
+  var BTN = [[1,'Ma'],[2,'Ti'],[3,'Ke'],[4,'To'],[5,'Pe'],[6,'La'],[0,'Su']];
+  var LV = [[2000,2030],[2000,2099],[1900,2099],[1800,2199]];
+  var $ = function (id) { return document.getElementById(id); };
+
+  function isLeap(y) { return (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0; }
+  function mod7(n) { return ((n % 7) + 7) % 7; }
+  function memDay(y, m) {
+    var l = isLeap(y);
+    return [0, l ? 4 : 3, l ? 29 : 28, 14, 4, 9, 6, 11, 8, 5, 10, 7, 12][m];
+  }
+  function solve(y, m, d) {
+    var c = Math.floor(y / 100), yy = y % 100;
+    var anchor = mod7(2 + 5 * (c % 4));
+    var a = Math.floor(yy / 12), b = yy % 12, cc = Math.floor(b / 4);
+    var sum = anchor + a + b + cc, dd = mod7(sum);
+    var ref = memDay(y, m), diff = d - ref;
+    return { c: c, yy: yy, anchor: anchor, a: a, b: b, cc: cc, sum: sum, dd: dd, ref: ref, diff: diff, wd: mod7(dd + diff) };
+  }
+  window.__solve = solve; // testausta varten
+
+  function red(x) { // 12 → "12 − 7 = 5", 5 → "5"
+    var r = mod7(x);
+    if (x === r) return '<b>' + r + '</b>';
+    return x + (x > r ? ' − ' : ' + ') + Math.abs(x - r) + ' = <b>' + r + '</b>';
+  }
+  function yearWork(s) {
+    return '<div>' + s.yy + ' ÷ 12 = ' + s.a + ', jää ' + s.b + '</div>' +
+      '<div>' + s.b + ' ÷ 4 = ' + s.cc + '</div>' +
+      '<div>' + s.c + '00-luvun koodi ' + s.anchor + ' (' + DAYS[s.anchor] + ')</div>' +
+      '<div>' + s.a + ' + ' + s.b + ' + ' + s.cc + ' + ' + s.anchor + ' = ' + s.sum + ' → ' + red(s.sum) + ' = ' + DAYS[s.dd] + '</div>';
+  }
+  function dateWork(q, s) {
+    var out = '<div>Muistipäivä ' + s.ref + '.' + q.m + '. on ' + DAYS[s.dd] + ' (' + s.dd + ')' +
+      (isLeap(q.y) && q.m <= 2 ? ' – karkausvuosi, siksi ' + s.ref + '.' + q.m + '.' : '') + '</div>';
+    if (s.diff === 0) return out + '<div>Päivä on itse muistipäivä → ' + DAYS[s.dd] + '</div>';
+    var r = mod7(s.diff);
+    out += '<div>' + q.d + ' − ' + s.ref + ' = ' + s.diff + ' → ' + red(s.diff) + '</div>';
+    out += '<div>' + s.dd + ' + ' + r + ' = ' + (s.dd + r) + ' → ' + red(s.dd + r) + ' = ' + DAYS[s.wd] + '</div>';
+    return out;
+  }
+
+  var store = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+                set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+
+  var mode = store.get('dd-h-mode') || 'year';
+  if (['year', 'date2', 'date3'].indexOf(mode) < 0) mode = 'year';
+  var level = {}, hist = {}, right = 0, total = 0, q = null, answered = false;
+  ['year', 'date2', 'date3'].forEach(function (m) {
+    var v = parseInt(store.get('dd-h-lv-' + m), 10);
+    level[m] = (v >= 0 && v < LV.length) ? v : 0;
+    hist[m] = [];
+  });
+
+  function rnd(n) { return Math.floor(Math.random() * n); }
+  function newQ() {
+    var lv = LV[level[mode]];
+    var y = lv[0] + rnd(lv[1] - lv[0] + 1), m = 1, d = 1;
+    if (mode !== 'year') {
+      var t = new Date(Date.UTC(y, 0, 1 + rnd(isLeap(y) ? 366 : 365)));
+      m = t.getUTCMonth() + 1; d = t.getUTCDate();
+    }
+    q = { y: y, m: m, d: d, s: solve(y, m, d) };
+    answered = false;
+  }
+
+  function render() {
+    var btns = $('modes').querySelectorAll('button');
+    for (var i = 0; i < btns.length; i++) btns[i].classList.toggle('on', btns[i].getAttribute('data-m') === mode);
+    var lv = LV[level[mode]];
+    $('lvl').textContent = 'Taso ' + (level[mode] + 1) + '/4 · vuodet ' + lv[0] + '–' + lv[1];
+    $('score').textContent = right + ' / ' + total + ' oikein';
+    if (mode === 'year') {
+      $('q').textContent = 'Mikä on vuoden ' + q.y + ' Doomsday?';
+      $('given').textContent = '';
+    } else if (mode === 'date2') {
+      $('q').textContent = q.d + '.' + q.m + '.' + q.y + ' – mikä viikonpäivä?';
+      $('given').textContent = 'Vuoden ' + q.y + ' Doomsday on ' + DAYS[q.s.dd] + '.';
+    } else {
+      $('q').textContent = q.d + '.' + q.m + '.' + q.y + ' – mikä viikonpäivä?';
+      $('given').textContent = '';
+    }
+    var a = $('ans'); a.innerHTML = '';
+    BTN.forEach(function (b) {
+      var el = document.createElement('button');
+      el.type = 'button'; el.textContent = b[1]; el.setAttribute('data-d', b[0]);
+      el.addEventListener('click', function () { answer(b[0]); });
+      a.appendChild(el);
+    });
+    $('res').innerHTML = '';
+    $('next').hidden = true;
+  }
+
+  function answer(d) {
+    if (answered) return;
+    answered = true; total++;
+    var target = mode === 'year' ? q.s.dd : q.s.wd;
+    var ok = d === target;
+    if (ok) right++;
+    var h = hist[mode]; h.push(ok); if (h.length > 5) h.shift();
+    var note = '';
+    if (h.length === 5 && h.every(Boolean) && level[mode] < LV.length - 1) {
+      level[mode]++; h.length = 0; note = '<div>Taso nousi! Seuraavat kysymykset ovat vaikeampia.</div>';
+    } else if (h.length === 5 && h.filter(Boolean).length <= 2 && level[mode] > 0) {
+      level[mode]--; h.length = 0; note = '<div>Palataan helpompaan tasoon vähäksi aikaa.</div>';
+    }
+    store.set('dd-h-lv-' + mode, String(level[mode]));
+    var btns = $('ans').querySelectorAll('button');
+    for (var i = 0; i < btns.length; i++) {
+      var bd = parseInt(btns[i].getAttribute('data-d'), 10);
+      btns[i].disabled = true;
+      if (bd === target) btns[i].classList.add('ok');
+      else if (bd === d) btns[i].classList.add('no');
+    }
+    var work = mode === 'year' ? yearWork(q.s) : (mode === 'date2' ? dateWork(q, q.s) : yearWork(q.s) + '<hr style="border:0;border-top:1px solid var(--line)">' + dateWork(q, q.s));
+    $('res').innerHTML = '<div class="res ' + (ok ? 'ok' : 'no') + '"><b class="h">' + (ok ? 'Oikein!' : 'Oikea vastaus: ' + DAYS[target]) + '</b>' + work + note + '</div>';
+    $('score').textContent = right + ' / ' + total + ' oikein';
+    var lv = LV[level[mode]];
+    $('lvl').textContent = 'Taso ' + (level[mode] + 1) + '/4 · vuodet ' + lv[0] + '–' + lv[1];
+    $('next').hidden = false;
+    $('next').focus();
+  }
+
+  $('next').addEventListener('click', function () { newQ(); render(); });
+  $('modes').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('button') : null;
+    if (!b) return;
+    mode = b.getAttribute('data-m');
+    store.set('dd-h-mode', mode);
+    right = 0; total = 0;
+    newQ(); render();
+  });
+
+  newQ(); render();
+})();
+</script>
+</body>
+</html>
