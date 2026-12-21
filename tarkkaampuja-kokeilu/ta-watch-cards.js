@@ -14,7 +14,7 @@
     if (typeof OWN2 === 'undefined' || !Array.isArray(OWN2)) return false;
     const lady = OWN2.find(o => o.k === 'l_watch');
     if (lady) {
-      lady.img = 'ta-aurelian-lady.webp';
+      lady.img = 'kuvat/tarkkaampuja/l_watch.webp';
       lady.imgs = [lady.img];
       lady.d = 'Ruusukullan sävyinen rannekello, helmiäistaulu ja päivämäärä.';
     }
