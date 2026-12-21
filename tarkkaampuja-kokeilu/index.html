@@ -3122,14 +3122,21 @@ function askCode(kind){let o=$('codeBox');if(!o){o=document.createElement('div')
   $('codeOk').onclick=go;$('codeNo').onclick=close;$('codeIn').addEventListener('keydown',e=>{if(e.key==='Enter')go();});}
   o.dataset.k=kind;o.classList.remove('hidden');$('codeIn').value='';setTimeout(()=>{try{$('codeIn').focus();}catch(e){}},80);}
 let devArm=0,logoTaps=[];
-/* piilokoodi AJUPMA (Tommi 21.12.2026): suomenkielisessä otsikossa TARKKA-AMPUJA napautetaan sanan AMPUJA kirjaimet oikealta vasemmalle A-J-U-P-M-A → +50 000 pistettä. Toistettavissa. Ei mainita missään opastuksessa. */
-(function(){const lg=document.querySelector('#menu .logo h1');if(!lg)return;const SEQ=[12,11,10,9,8,7];let pos=0,lastT=0;
+/* piilokoodit (Tommi 21.12.2026), vain suomenkielisessä otsikossa TARKKA-AMPUJA, ei mainita missään opastuksessa:
+   AJUPMA = sanan AMPUJA kirjaimet oikealta vasemmalle → +50 000, enintään 20 kertaa laitetta kohti (laskuri ta_aj, säilyy vaikka peli aloitetaan alusta).
+   MARKKA = kirjaimet M-A-R-K-K-A mistä kohtaa otsikkoa tahansa (mikä tahansa A tai K käy) → +200 000, rajaton. */
+(function(){const lg=document.querySelector('#menu .logo h1');if(!lg)return;const SEQ=[12,11,10,9,8,7],MK='MARKKA';let pos=0,mp=0,lastT=0;
   const charAt=(x,y)=>{const n=[...lg.childNodes].find(c=>c.nodeType===3);if(!n||n.data!=='Tarkka-ampuja')return -1;const r=document.createRange();let best=-1,bd=1e9;
     for(let i=0;i<n.data.length;i++){r.setStart(n,i);r.setEnd(n,i+1);const b=r.getBoundingClientRect();if(!b.width)continue;if(y<b.top-12||y>b.bottom+12)continue;
       const d=x<b.left?b.left-x:x>b.right?x-b.right:0;if(d<bd){bd=d;best=i;}}return bd<=6?best:-1;};
-  lg.addEventListener('pointerdown',e=>{if(LANG!=='fi')return;const n=Date.now();if(n-lastT>4000)pos=0;lastT=n;const i=charAt(e.clientX,e.clientY);
-    if(i===SEQ[pos]){pos++;if(pos===SEQ.length){pos=0;SAVE.pts=(SAVE.pts||0)+50000;saveSave();try{refreshShopBtn();}catch(_){}try{snd.buy&&snd.buy();}catch(_){}vib([30,50,30]);toast('🎯 AJUPMA! +50 000',2200);}}
-    else pos=(i===SEQ[0])?1:0;});})();
+  const ajN=()=>{try{return +localStorage.getItem('ta_aj')||0;}catch(_){return 0;}};
+  const give=(v,t)=>{SAVE.pts=(SAVE.pts||0)+v;saveSave();try{refreshShopBtn();}catch(_){}try{snd.buy&&snd.buy();}catch(_){}vib([30,50,30]);toast(t,2400);};
+  lg.addEventListener('pointerdown',e=>{if(LANG!=='fi')return;const n=Date.now();if(n-lastT>4000){pos=0;mp=0;}lastT=n;const i=charAt(e.clientX,e.clientY);
+    const ch=i>=0?'TARKKA-AMPUJA'[i]:'';
+    if(i===SEQ[pos]){pos++;if(pos===SEQ.length){pos=0;mp=0;const k=ajN();if(k>=20)toast('🎯 AJUPMA on käytetty (20/20)',2200);else{try{localStorage.setItem('ta_aj',String(k+1));}catch(_){}give(50000,'🎯 AJUPMA! +50 000 ('+(k+1)+'/20)');}return;}}
+    else pos=(i===SEQ[0])?1:0;
+    if(ch&&ch===MK[mp]){mp++;if(mp===MK.length){mp=0;pos=0;give(200000,'💰 MARKKA! +200 000');}}
+    else mp=(ch===MK[0])?1:0;});})();
 (function(){const lg=document.querySelector('#menu .logo h1');if(!lg)return;lg.addEventListener('pointerdown',()=>{const n=Date.now();logoTaps=logoTaps.filter(x=>n-x<1200);logoTaps.push(n);if(logoTaps.length>=7){logoTaps=[];devArm=n+90000;try{navigator.vibrate&&navigator.vibrate(40);}catch(e){}}});})();   // salainen ovi: ilman tätä napautukset Äänitehosteisiin eivät tee mitään
 let mus0=null;const godTap=()=>{const now=Date.now();if(now>devArm){godTaps=[];return;}if(!godTaps.length||now-godTaps[godTaps.length-1]>2500){godTaps=[];sfx0=SET.sfx;mus0=SET.music;}godTaps.push(now);
   const n=godTaps.length;if(n>=8&&n<20)toast((SAVE.god?'Jumal-moodin poistoon':'Jumal-moodiin')+' vielä '+(20-n)+' napautusta',900);
