@@ -4136,6 +4136,7 @@ function rescueCards(col){
     let l2=0,x2=0,y2=0;s.addEventListener('touchstart',e=>{const t=e.touches[0];x2=t.clientX;y2=t.clientY;},{passive:true});
     const g2=e=>{if(e.type==='touchend'){const t=e.changedTouches[0];if(Math.hypot(t.clientX-x2,t.clientY-y2)>12)return;}if(e.cancelable)e.preventDefault();if(Date.now()-l2<500)return;l2=Date.now();shoeOpen();};
     s.addEventListener('click',g2);s.addEventListener('touchend',g2,{passive:false});col.appendChild(s);}}
+Object.assign(TRD,{"Simon vihreät on käytetty tältä päivältä":["Simo's greens are used up for today","Simos gröna är slut för i dag","Simos Grün ist für heute aufgebraucht","Les verts de Simo sont épuisés pour aujourd'hui","Los verdes de Simo se han agotado por hoy"]});
 Object.assign(TRD,{"Köysipelastus":["Rope Rescue","Replinräddning","Seilrettung","Sauvetage à la corde","Rescate con cuerda"],"Kauppiaat":["Shopkeepers","Handlare","Händler","Commerçants","Comerciantes"],"Kiristäjät ovat sitoneet kauppiaat köysiin. Katkaise köysi, kun kauppias on markiisin yllä, niin hän putoaa turvaan.":["Extortionists have tied shopkeepers to ropes. Cut the rope when the shopkeeper is over the awning so he drops to safety.","Utpressare har bundit handlare i rep. Skjut av repet när handlaren är över markisen så faller han i säkerhet.","Erpresser haben Händler an Seile gebunden. Schneide das Seil durch, wenn der Händler über der Markise ist, damit er sicher landet.","Des racketteurs ont attaché des commerçants à des cordes. Coupe la corde quand le commerçant est au-dessus du store pour qu'il tombe en sécurité.","Unos extorsionadores han atado a comerciantes con cuerdas. Corta la cuerda cuando el comerciante esté sobre el toldo para que caiga a salvo."],"Kengänkiillottajan puoti":["Shoeshine Stand","Skoputsarens bod","Schuhputzer-Stand","Stand du cireur","Puesto del limpiabotas"]});
 
 /* 11. Yösatama: sama satama pimeällä, enemmän salakuljettajia */
@@ -4971,9 +4972,16 @@ function bizRoul(){BZ.view='game';const B=$('bzBody');bzPts();
     g.fillStyle='#c9a14a';g.beginPath();g.arc(0,0,70,0,TAU);g.fill();g.fillStyle='#8a6a2a';g.beginPath();g.arc(0,0,26,0,TAU);g.fill();
     for(let i=0;i<4;i++){g.save();g.rotate(ang*2+i*Math.PI/2);g.fillStyle='#e8d6a0';g.fillRect(-4,-66,8,52);g.restore();}
     g.fillStyle='#fff';g.beginPath();g.arc(Math.cos(ball)*100,Math.sin(ball)*100,7,0,TAU);g.fill();g.restore();};draw();
-  $('bzBody').querySelectorAll('.ruB button').forEach(el=>el.onclick=()=>{if(busy||!canBet())return;busy=true;const bet=BZ.bet,ch=el.dataset.r;SAVE.pts-=bet;bzPts();snd.click();
+  /* Simo ja vihreä: enintään 2 varmaa vihreää päivässä (Tommi 21.12.2026), sen jälkeen vihreä ruksitaan Simon pelatessa */
+  const gLeft=()=>SAVE.simoG&&SAVE.simoG.d===today()?Math.max(0,2-SAVE.simoG.n):2;
+  const gUI=()=>{const gb=document.querySelector('#bzBody .ruB button.rg');if(!gb)return false;const on=!!BZ.simo,x=on&&gLeft()<=0;
+    gb.style.textDecoration=x?'line-through':'';gb.style.opacity=x?0.45:'';let t=gb.querySelector('.sg');
+    if(on){if(!t){t=document.createElement('span');t.className='sg';t.style.cssText='display:block;font-size:11px;opacity:.9';gb.appendChild(t);}t.textContent=x?'✕ 🤫':'🤫 '+gLeft()+'/2';}else if(t)t.remove();return true;};
+  gUI();{const iv=setInterval(()=>{if(!$('ruC')||!gUI())clearInterval(iv);},300);}
+  $('bzBody').querySelectorAll('.ruB button').forEach(el=>el.onclick=()=>{if(busy||!canBet())return;const ch0=el.dataset.r;if(BZ.simo&&ch0==='green'&&gLeft()<=0){toast('Simon vihreät on käytetty tältä päivältä',2200);return;}busy=true;const bet=BZ.bet,ch=el.dataset.r;SAVE.pts-=bet;bzPts();snd.click();
     let k=Math.floor(Math.random()*RWHEEL.length);const winOf=v=>{const col=v===0?'green':RREDS.includes(v)?'red':'black';return ch===col||(ch==='a'&&v>=1&&v<=12)||(ch==='b'&&v>=13&&v<=24)||(ch==='c'&&v>=25);};
-    if((SAVE.sgod&&Math.random()<0.9)||(BZ.simo&&ch!=='green')){const c=RWHEEL.map((v,i)=>i).filter(i=>winOf(RWHEEL[i]));k=pick(c);}const v=RWHEEL[k],n=RWHEEL.length;const T0=performance.now(),dur=3200;const a0=ang,b0=ball;
+    const sG=BZ.simo&&ch==='green';if(sG){const d=today();if(!SAVE.simoG||SAVE.simoG.d!==d)SAVE.simoG={d,n:0};SAVE.simoG.n++;saveSave();}
+    if((SAVE.sgod&&Math.random()<0.9)||BZ.simo){const c=RWHEEL.map((v,i)=>i).filter(i=>winOf(RWHEEL[i]));k=pick(c);}const v=RWHEEL[k],n=RWHEEL.length;const T0=performance.now(),dur=3200;const a0=ang,b0=ball;
     // pallo pysähtyy lokeroon k: pallon kulma = pyörän kulma + lokeron keskikohta
     const aEnd=a0+TAU*2+Math.random()*TAU;const bEnd=aEnd+(k+0.5)/n*TAU-TAU*5;
     const st=now=>{const e=Math.min(1,(now-T0)/dur),q=1-Math.pow(1-e,3);ang=a0+(aEnd-a0)*q;ball=b0+(bEnd-b0)*q;if(!$('ruC'))return;draw();
