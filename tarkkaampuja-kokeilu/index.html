@@ -3166,7 +3166,7 @@ function renderProp(){$('propPts').textContent=fmt(SAVE.pts);const n=OWN.filter(
   $('propList').innerHTML=OWN.map((o,i)=>{const own=!!SAVE.own[o.k];return '<div class="up"><div class="ic">'+o.ic+'</div><div class="tx"><b>'+o.n+'</b><span>'+o.d+'</span></div><button data-i="'+i+'"'+(own||SAVE.pts<o.c?' disabled':'')+(own?' class="on"':'')+'>'+(own?'Omistat ✓':'Osta '+fmt(o.c))+'</button></div>';}).join('');
   $('propList').querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>buyOwn(+b.dataset.i));drawProp();}
 function buyOwn(i){const o=OWN[i];initAudio();if(!o||SAVE.own[o.k]||SAVE.pts<o.c)return;SAVE.pts-=o.c;SAVE.own[o.k]=1;saveSave();snd.buy();refreshShopBtn();renderProp();renderCards();
-  toast(o.ic+' '+o.n+' on nyt sinun!',1800);}
+  toast(o.ic+' '+trF('{} on nyt sinun!',o.n),1800);}
 /* rantamaisema, johon ostetut asiat ilmestyvät */
 function drawProp(){const cv=$('propCv');if(!cv)return;const W=760,Hh=230,dpr=Math.min(2,window.devicePixelRatio||1);cv.width=W*dpr;cv.height=Hh*dpr;
   const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);const o=SAVE.own,hz=Hh*0.5;
@@ -3373,8 +3373,8 @@ function renderProp(){$('propPts').textContent=fmt(SAVE.pts);const n=OWN2.filter
     h+='<div class="up" data-o="'+i+'"><div class="ic'+(o.img?' ph':'')+'">'+(o.img?'<img class="cimg" src="'+o.img+'" alt="" loading="lazy" decoding="async">':o.ic)+'</div><div class="tx"><b>'+o.n+'</b><span>'+o.d+'</span>'+wearHtml(o)+'<span class="look">'+(o.img?'Katso ›':'Katso 3D ›')+'</span></div><div class="acts"><button data-i="'+i+'"'+(!own&&SAVE.pts<o.c?' disabled':'')+(own?' class="on"':'')+'>'+(own?'Myy '+fmt(Math.round(o.c*0.8)):'Osta '+fmt(o.c))+'</button>'+(own&&o.cat==='Kulkuneuvot'?'<button class="lend" data-l="'+i+'">'+(SAVE.lent===o.k?'Lainassa ✓':'Lainaa')+'</button>':'')+'</div></div>';});
   $('propList').innerHTML=rdBanner()+h;{const g=$('rdGo');if(g)g.onclick=e=>{e.stopPropagation();SAVE.rnd=rdNext();saveSave();$('prop').classList.add('hidden');renderCards();toast('🏆 '+RDN[SAVE.rnd],2200);};}$('propList').querySelectorAll('button[data-i]').forEach(b=>b.onclick=e=>{e.stopPropagation();buyOwn(+b.dataset.i);});$('propList').querySelectorAll('.up[data-o]').forEach(d=>d.onclick=()=>srOpen(+d.dataset.o));drawProp();}
 window.OWN2=OWN2;/* ta-watch-cards.js tarvitsee tämän (OWN2 on muuten tämän skriptin sisäinen) */
-function sellOwn(o){SAVE.pts+=Math.round(o.c*0.8);SAVE.own[o.k]=0;saveSave();snd.click();refreshShopBtn();renderProp();renderCards();toast(o.ic+' '+o.n+' myyty: +'+fmt(Math.round(o.c*0.8)),1800);}
-function buyOwn(i){const o=OWN2[i];initAudio();if(o&&SAVE.own[o.k]){if(M&&M.state==='play'){toast('Myy tauolla tai tulosruudulla',1600);return;}if(confirm('Myydäänkö '+o.n+' 80 % hinnasta?'))sellOwn(o);return;}if(!o||SAVE.pts<o.c)return;SAVE.pts-=o.c;SAVE.own[o.k]=1;saveSave();snd.buy();refreshShopBtn();renderProp();renderCards();toast(o.ic+' '+o.n+' on nyt sinun!',1800);}
+function sellOwn(o){SAVE.pts+=Math.round(o.c*0.8);SAVE.own[o.k]=0;saveSave();snd.click();refreshShopBtn();renderProp();renderCards();toast(o.ic+' '+trF('{} myyty: +{}',o.n,fmt(Math.round(o.c*0.8))),1800);}
+function buyOwn(i){const o=OWN2[i];initAudio();if(o&&SAVE.own[o.k]){if(M&&M.state==='play'){toast('Myy tauolla tai tulosruudulla',1600);return;}if(confirm(trF('Myydäänkö {} 80 % hinnasta?',o.n)))sellOwn(o);return;}if(!o||SAVE.pts<o.c)return;SAVE.pts-=o.c;SAVE.own[o.k]=1;saveSave();snd.buy();refreshShopBtn();renderProp();renderCards();toast(o.ic+' '+trF('{} on nyt sinun!',o.n),1800);}
 function worth(){return SAVE.pts+OWN2.reduce((a,o)=>a+(SAVE.own[o.k]?o.c:0),0);}
 function nextOwn(){return OWN2.filter(o=>!SAVE.own[o.k]).sort((a,b)=>a.c-b.c)[0];}
 
@@ -4943,7 +4943,7 @@ function bizList(){BZ.view='list';stopRange();const B=$('bzBody');bzPts();SAVE.b
 /* ---------- vuokrat ---------- */
 function bizRent(){BZ.view='rent';const B=$('bzBody'),v=rentNow();bzPts();
   const rows=Object.keys(RENT).filter(k=>SAVE.own[k]).map(k=>{const o=(OWN2||[]).find(x=>x.k===k)||{ic:'🏠',n:k};return '<div class="bzRow"><span>'+o.ic+' '+o.n+'</span><b>'+fmt(RENT[k])+'/h</b></div>';}).join('');
-  const nx=Object.keys(RENT).filter(k=>!SAVE.own[k]).map(k=>{const o=(OWN2||[]).find(x=>x.k===k)||{ic:'🏠',n:k};return '<div class="bzRow dim"><span>'+o.ic+' '+o.n+' (ei omistuksessa)</span><b>'+fmt(RENT[k])+'/h</b></div>';}).join('');
+  const nx=Object.keys(RENT).filter(k=>!SAVE.own[k]).map(k=>{const o=(OWN2||[]).find(x=>x.k===k)||{ic:'🏠',n:k};return '<div class="bzRow dim"><span>'+o.ic+' '+trF('{} (ei omistuksessa)',o.n)+'</span><b>'+fmt(RENT[k])+'/h</b></div>';}).join('');
   B.innerHTML='<h2 class="bzH">🏠 Vuokratulot</h2><div class="bzBig" id="rtBig">'+fmt(v)+'</div><div class="bzSub">kertynyt vuokraa · '+fmt(rentRate())+' tunnissa · enintään 12 tunnin vuokrat</div>'+
     '<div style="margin:10px 0 4px;height:14px;border-radius:7px;background:rgba(255,255,255,.15);overflow:hidden"><div id="rtBar" style="height:100%;width:0%;background:linear-gradient(90deg,#3ec46d,#ffd84a);transition:width .9s linear"></div></div><div class="bzSub" id="rtInfo"></div><div class="bzSub" id="rtStr" style="color:#ffb030;font-weight:700"></div>'+
     '<button id="bzCollect" class="bzBtn"'+(v<1?' disabled':'')+'>💰 Kerää vuokrat</button><div class="bzList">'+rows+nx+'</div><div class="bzSub">Muista käydä keräämässä: yli 12 tunnin vuokrat menevät hukkaan.</div>';
@@ -5239,6 +5239,9 @@ function trText(n,d){let r=trLook(n);if(r!=null||d>3)return r;
   if(n.includes(' · ')||n.includes('· ')){const ps=n.split(/\s*·\s*/);if(ps.length>1){let any=false;const o=ps.map(x=>{if(!x)return x;const q=trText(x,d+1);if(q!=null){any=true;return q;}return x;});if(any)return o.filter((x,i)=>x||i).join(' · ');}}
   const c=n.indexOf(': ');if(c>0){const a=trLook(n.slice(0,c+1)),b=trText(n.slice(c+2),d+1);if(a!=null||b!=null)return (a??n.slice(0,c+1))+' '+(b??n.slice(c+2));}
   return null;}
+/* trF: käännetty lause, jossa on paikat {} (esim. tuotteen nimi). Paikkaan tuleva teksti käännetään erikseen. */
+function trF(tpl,...a){let t=tpl;if(LANG!=='fi'){const v=TRD[tpl];if(v)t=v[LIDX[LANG]];}let i=0;return t.replace(/\{\}/g,()=>{const x=a[i++];return x==null?'':(typeof x==='string'?trS(x):String(x));});}
+Object.assign(TRD,{"{} on nyt sinun!": ["{} is now yours!", "Köpt: {}", "{} gehört jetzt dir!", "Achat réussi : {}", "Compra realizada: {}"], "{} myyty: +{}": ["{} sold: +{}", "Sålt: {} +{}", "{} verkauft: +{}", "Vente réussie : {} +{}", "Venta realizada: {} +{}"], "Myydäänkö {} 80 % hinnasta?": ["Sell {} for 80 % of the price?", "Sälja {} för 80 % av priset?", "{} für 80 % des Preises verkaufen?", "Vendre {} à 80 % du prix ?", "¿Vender {} por el 80 % del precio?"], "{} (ei omistuksessa)": ["{} (not owned)", "{} (inte ägd)", "{} (nicht im Besitz)", "{} (non possédé)", "{} (no es tuyo)"], "Tämä korvaa tämän laitteen pelin (pisteet, aseet, tallennukset). Jatketaanko?": ["This replaces the game on this device (points, weapons, saves). Continue?", "Detta ersätter spelet på den här enheten (poäng, vapen, sparningar). Fortsätta?", "Dies ersetzt das Spiel auf diesem Gerät (Punkte, Waffen, Spielstände). Fortfahren?", "Cela remplace la partie sur cet appareil (points, armes, sauvegardes). Continuer ?", "Esto sustituye la partida de este dispositivo (puntos, armas, guardados). ¿Continuar?"]});
 function trS(s){if(LANG==='fi'||s==null)return s;s=String(s);const m=s.match(/^(\s*)([\s\S]*?)(\s*)$/);const t=m[2];if(!t||!/[A-Za-zÅÄÖåäö]/.test(t))return s;
   const r=trText(t.replace(/[ \t\u00a0]+/g,' '),0);return r==null?s:m[1]+r+m[3];}
 /* tekstisolmut käännetään automaattisesti; alkuperäinen suomi muistetaan kielen vaihtoa varten */
@@ -6499,7 +6502,7 @@ window.__ta={APP,appBuy,BADGES,badgeCheck,badgeList,rangeSponsor,fpsUI,SET,BZ,SA
     if(!ok&&navigator.clipboard)navigator.clipboard.writeText(c).then(()=>{g('xferMsg').textContent='Koodi kopioitu.';}).catch(()=>{});
     g('xferMsg').textContent=ok?'Koodi kopioitu. Liitä se uudella laitteella.':'Valitse koodi ja kopioi se.';});
   g('xferPut').addEventListener('click',()=>{let o;try{o=dec(g('xferTxt').value);}catch(e){g('xferMsg').textContent='Koodi ei kelpaa. Kopioi koko koodi alusta loppuun.';return;}
-    if(!confirm('Tämä korvaa tämän laitteen pelin (pisteet, aseet, tallennukset). Jatketaanko?'))return;
+    if(!confirm(trF('Tämä korvaa tämän laitteen pelin (pisteet, aseet, tallennukset). Jatketaanko?')))return;
     try{window.XFER=true;K.forEach(k=>{if(typeof o[k]==='string'){JSON.parse(o[k]);localStorage.setItem(k,o[k]);}});}catch(e){g('xferMsg').textContent='Koodi on vioittunut.';return;}
     g('xferMsg').textContent='Peli tuotu. Ladataan uudelleen…';setTimeout(()=>location.reload(),600);});
 })();
