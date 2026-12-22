@@ -224,7 +224,7 @@ body.bc #hud,body.bc .btn,body.bc #zoomBar,body.bc #btnReload,body.bc #hint,body
 #life.limg #lifeScene{display:block}
 #lifeScene{padding:0}
 #lifeScene .bgk{position:absolute;inset:-6%;background-size:cover;background-position:center;filter:blur(16px) brightness(.5) saturate(1.1)}
-#lifeScene .ss{animation-duration:26s}#lifePic{display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;animation:lpz 7s ease-out both}#life.lpic #lifePic{display:block}#life.lpic .sw{display:none}@keyframes lpz{from{transform:scale(1)}to{transform:scale(1.045)}}
+#lifeScene .ss{animation-duration:26s}#lifePic{display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;animation:lpz 7s ease-out both}#life.lpic #lifePic{display:block}#life.lpic .sw{display:none}body:has(#life.lpic:not(.hidden)) #toast{top:10px;left:10px;transform:none;font-size:13px;padding:6px 12px;max-width:34vw}@keyframes lpz{from{transform:scale(1)}to{transform:scale(1.045)}}
 #lifeScene .sq{cursor:default}
 .up .tx{flex:1;min-width:0;overflow-wrap:anywhere;hyphens:auto}
 @media (max-width:480px){.up .ic.ph{width:84px}.up .cimg{width:84px;height:46px}.ov .up button{min-width:84px;padding:8px}}
@@ -3374,7 +3374,7 @@ function renderProp(){$('propPts').textContent=fmt(SAVE.pts);const n=OWN2.filter
   $('propList').innerHTML=rdBanner()+h;{const g=$('rdGo');if(g)g.onclick=e=>{e.stopPropagation();SAVE.rnd=rdNext();saveSave();$('prop').classList.add('hidden');renderCards();toast('🏆 '+RDN[SAVE.rnd],2200);};}$('propList').querySelectorAll('button[data-i]').forEach(b=>b.onclick=e=>{e.stopPropagation();buyOwn(+b.dataset.i);});$('propList').querySelectorAll('.up[data-o]').forEach(d=>d.onclick=()=>srOpen(+d.dataset.o));drawProp();}
 window.OWN2=OWN2;/* ta-watch-cards.js tarvitsee tämän (OWN2 on muuten tämän skriptin sisäinen) */
 function sellOwn(o){SAVE.pts+=Math.round(o.c*0.8);SAVE.own[o.k]=0;saveSave();snd.click();refreshShopBtn();renderProp();renderCards();toast(o.ic+' '+trF('{} myyty: +{}',o.n,fmt(Math.round(o.c*0.8))),1800);}
-function buyOwn(i){const o=OWN2[i];initAudio();if(o&&SAVE.own[o.k]){if(M&&M.state==='play'){toast('Myy tauolla tai tulosruudulla',1600);return;}if(confirm(trF('Myydäänkö {} 80 % hinnasta?',o.n)))sellOwn(o);return;}if(!o||SAVE.pts<o.c)return;SAVE.pts-=o.c;SAVE.own[o.k]=1;saveSave();snd.buy();refreshShopBtn();renderProp();renderCards();toast(o.ic+' '+trF('{} on nyt sinun!',o.n),1800);}
+function buyOwn(i){const o=OWN2[i];initAudio();if(o&&SAVE.own[o.k]){if(M&&M.state==='play'){toast('Myy tauolla tai tulosruudulla',1600);return;}if(confirm(trF('Myydäänkö {} 80 % hinnasta?',o.n)))sellOwn(o);return;}if(!o||SAVE.pts<o.c)return;SAVE.pts-=o.c;SAVE.own[o.k]=1;saveSave();snd.buy();refreshShopBtn();renderProp();renderCards();toast(o.ic+' '+trF('{} on nyt sinun!',o.n),1800);if(o.k==='island')islandRest();}
 function worth(){return SAVE.pts+OWN2.reduce((a,o)=>a+(SAVE.own[o.k]?o.c:0),0);}
 function nextOwn(){return OWN2.filter(o=>!SAVE.own[o.k]).sort((a,b)=>a.c-b.c)[0];}
 
@@ -4637,15 +4637,22 @@ function showLifeImg(k,done){const G=LIFEIMG[k],S=SRSCN[k],ov=$('life'),sc=$('li
     $('lifeT').textContent=G.t;ov.classList.remove('hidden');ov.onclick=fin;const t0=performance.now();
     const fr=now=>{if(end)return;const t=(now-t0)/1000;$('lifeFade').style.opacity=Math.max(0,1-t*1.6,(t-6.2)*3.3);if(t>6.6)fin();else requestAnimationFrame(fr);};requestAnimationFrame(fr);
   }catch(e){console.warn(e);fin();}}
-function showLifePic(k,done){const G=LIFEIMG[k],ov=$('life');let end=false;
+function showLifePic(k,done){const G=LIFEIMG[k],ov=$('life'),src=G.pl&&innerWidth>innerHeight?G.pl:G.p;let end=false;
   const fin=()=>{if(end)return;end=true;ov.classList.add('hidden');ov.classList.remove('limg','lpic');ov.onclick=null;$('lifeFade').style.opacity=0;done();};
   try{SAVE.lifeSeen=SAVE.lifeSeen||{};SAVE.lifeSeen[k]=1;saveSave();
-    ov.classList.remove('l3');ov.classList.add('limg','lpic');const pic=$('lifePic');pic.style.animation='none';void pic.offsetWidth;pic.style.animation='';pic.src=G.p;
-    ov.querySelector('.bgk').style.backgroundImage='url('+G.p+')';
+    ov.classList.remove('l3');ov.classList.add('limg','lpic');const pic=$('lifePic');pic.style.animation='none';void pic.offsetWidth;pic.style.animation='';pic.src=src;pic.style.objectFit=src===G.pl?'cover':'';pic.style.objectPosition=src===G.pl?'50% 30%':'';
+    ov.querySelector('.bgk').style.backgroundImage='url('+src+')';
     $('lifeT').textContent=G.t;ov.classList.remove('hidden');ov.onclick=fin;const t0=performance.now();
     const fr=now=>{if(end)return;const t=(now-t0)/1000;$('lifeFade').style.opacity=Math.max(0,1-t*1.6,(t-6.2)*3.3);if(t>6.6)fin();else requestAnimationFrame(fr);};requestAnimationFrame(fr);
   }catch(e){console.warn(e);fin();}}
-function lifePick(){const keys=[...new Set([...((chInit()&&T.SkinnedMesh)?Object.keys(LS):Object.keys(LIFE)),...Object.keys(LIFEIMG)])];const own=keys.filter(k=>SAVE.own[k]);if(!own.length)return null;
+/* Oman saaren osto: palkintokohtaus heti ostohetkellä, kerran tallennusta kohden. Kuva ladataan ensin, joten hidas verkko ei näytä tyhjää ruutua */
+Object.assign(LIFEIMG,{islandRest:{t:'Oma saari. Nyt levätään.',p:'kuvat/tarkkaampuja/elama-saari-lepo.webp',pl:'kuvat/tarkkaampuja/elama-saari-lepo-vaaka.webp'}});
+function islandRest(){if((SAVE.lifeSeen||{}).islandRest||(M&&M.state==='play'))return;
+  const G=LIFEIMG.islandRest,im=new Image(),t0=performance.now();
+  im.onload=()=>{if(performance.now()-t0>4000||!SAVE.own.island||(M&&M.state==='play')||!$('life').classList.contains('hidden')||($('prop').classList.contains('hidden')&&$('show').classList.contains('hidden')))return;
+    showLife('islandRest',()=>{});const ov=$('life'),f=ov.onclick;ov.onclick=null;setTimeout(()=>{if(!ov.classList.contains('hidden')&&!ov.onclick)ov.onclick=f;},700);};
+  im.src=innerWidth>innerHeight?G.pl:G.p;}
+function lifePick(){const keys=[...new Set([...((chInit()&&T.SkinnedMesh)?Object.keys(LS):Object.keys(LIFE)),...Object.keys(LIFEIMG)])];const own=keys.filter(k=>SAVE.own[k==='islandRest'?'island':k]);if(!own.length)return null;
   SAVE.lifeSeen=SAVE.lifeSeen||{};const fresh=own.filter(k=>!SAVE.lifeSeen[k]);if(fresh.length)return pick(fresh);return Math.random()<0.4?pick(own):null;}
 function showLife(k,done){
   if(LIFEIMG[k]&&LIFEIMG[k].p)return showLifePic(k,done);
@@ -4774,6 +4781,10 @@ function thumb(id){if(!THUMB)THUMB={};if(THUMB[id])return THUMB[id];
   for(let i=0;i<900;i++){g.fillStyle='rgba(255,255,255,'+Math.random()*0.05+')';g.fillRect(Math.random()*W,Math.random()*H,1,1);}
   return THUMB[id]=c.toDataURL('image/jpeg',0.82);}
 /* ---------- Uudet kierrokset (Kokenut, Ammattilainen, Mestari): sama peli, vaikeampi. Avautuvat Oma pieni valtio -ostoksesta ---------- */
+Object.assign(TRD,{"Oma saari. Nyt levätään.":["Your own island. Time to rest.","Din egen ö. Nu vilar vi.","Deine eigene Insel. Jetzt wird geruht.","Ton île à toi. Place au repos.","Tu propia isla. Hora de descansar."],
+"Tarkka-ampuja kävelee oman saarensa rannalla.":["The sharpshooter walks along the beach of his own island.","Prickskytten promenerar på sin egen ös strand.","Der Scharfschütze spaziert am Strand seiner eigenen Insel.","Le tireur d'élite se promène sur la plage de son île.","El francotirador pasea por la playa de su propia isla."],
+"Tarkka-ampuja nojaa mökin kuistilla, ja sauna lämpenee.":["The sharpshooter leans on the cabin porch while the sauna heats up.","Prickskytten lutar sig mot stugans veranda medan bastun värms.","Der Scharfschütze lehnt auf der Hüttenveranda, während die Sauna warm wird.","Le tireur d'élite s'appuie sur la véranda du chalet pendant que le sauna chauffe.","El francotirador se apoya en el porche de la cabaña mientras se calienta la sauna."],
+"Tarkka-ampuja seisoo superjahtinsa kannella.":["The sharpshooter stands on the deck of his superyacht.","Prickskytten står på däcket till sin superyacht.","Der Scharfschütze steht auf dem Deck seiner Superjacht.","Le tireur d'élite se tient sur le pont de son superyacht.","El francotirador está en la cubierta de su superyate."]});
 Object.assign(TRD,{"Palmusaari. Tuottaa 5 000 pistettä päivässä, kun avaat pelin": ["A palm island. Earns 5,000 points a day when you open the game", "En palmö. Ger 5 000 poäng per dag när du öppnar spelet", "Eine Palmeninsel. Bringt 5.000 Punkte pro Tag, wenn du das Spiel öffnest", "Une île aux palmiers. Rapporte 5 000 points par jour à l'ouverture du jeu", "Una isla de palmeras. Da 5.000 puntos al día cuando abres el juego"], "Oma lippu ja rauha. Simo nyökkää, mutta ei sano mitään": ["Own flag and peace. Simo nods, but says nothing", "Egen flagga och frid. Simo nickar, men säger ingenting", "Eigene Flagge und Frieden. Simo nickt, sagt aber nichts", "Son drapeau et la paix. Simo hoche la tête, mais ne dit rien", "Bandera propia y paz. Simo asiente, pero no dice nada"], "🏝️ Saaren päivätulo +5 000": ["🏝️ Island daily income +5,000", "🏝️ Öns dagsinkomst +5 000", "🏝️ Tageseinnahme der Insel +5.000", "🏝️ Revenu quotidien de l'île +5 000", "🏝️ Ingreso diario de la isla +5.000"], "Tarkka-ampuja": ["Sharpshooter", "Prickskytt", "Scharfschütze", "Tireur d'élite", "Francotirador"], "Veteraani": ["Veteran", "Veteran", "Veteran", "Vétéran", "Veterano"], "Eliittiampuja": ["Elite sniper", "Elitskytt", "Elite-Schütze", "Sniper d'élite", "Francotirador de élite"], "Mestariampuja": ["Master sniper", "Mästarskytt", "Meisterschütze", "Maître tireur", "Maestro francotirador"]});
 var RDN=['Peruskierros','Kokenut','Ammattilainen','Mestari'],RDA=[1,1.3,1.7,2.2],RDD=[1,1.1,1.25,1.4],RDM=[1,1.5,2,3];
 /* testikierros 17.12.: Osan 4, Loputtoman ja muiden uusien tekstien käännökset (lisätään vain puuttuvat) */
