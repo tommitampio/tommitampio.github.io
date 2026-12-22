@@ -4318,7 +4318,7 @@ function smugCrew(s,dt){const B=s.sb,g=s.g,cp=camera.position;s.moving=0;
   if(s.on){const w=B.v.g.localToWorld(new T.Vector3(s.seat[0],s.seat[1],s.seat[2]));g.position.copy(w);s.v=0;
     const drive=s.drv&&B.v.go,a=drive?B.v.g.rotation.y+Math.PI/2:Math.atan2(cp.x-w.x,cp.z-w.z);g.rotation.y=drive?a:g.rotation.y+clamp(angDiff(a,g.rotation.y),-5*dt,5*dt);
     const d=Math.hypot(cp.x-w.x,cp.z-w.z);
-    if(!drive&&M.state==='play'&&d<170){s.shT-=dt;if(s.shT<=0){s.shT=rnd(1.5,2.7);enemyShoot(s);}}
+    if(!drive&&M.state==='play'&&d<170){s.shT-=dt;if(s.shT<=0){s.shT=rnd(1.9,3.3);enemyShoot(s);}}
     animSoldier(s,dt,!drive&&d<190);return true;}
   /* maissa: juoksee lastin kanssa viidakkoon */
   if(s.hop>0){s.hop-=dt;const k=clamp(1-s.hop/0.6,0,1);g.position.x=s.h0[0]+(s.h1[0]-s.h0[0])*k;g.position.z=s.h0[2]+(s.h1[1]-s.h0[2])*k;g.position.y=s.h0[1]+(H(s.h1[0],s.h1[1])-s.h0[1])*k+0.9*Math.sin(Math.PI*k);animSoldier(s,dt,false);return true;}
