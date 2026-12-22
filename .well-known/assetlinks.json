@@ -1,8 +1,17 @@
-[{
-  "relation": ["delegate_permission/common.handle_all_urls"],
-  "target": {
-    "namespace": "android_app",
-    "package_name": "io.github.tommitampio.tarkkaampuja",
-    "sha256_cert_fingerprints": ["F9:31:75:1D:86:42:28:33:AE:75:7E:1A:AB:04:89:CD:E6:49:55:95:24:36:4C:35:25:62:E9:49:44:0A:3D:37"]
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.github.tommitampio.tarkkaampuja",
+      "sha256_cert_fingerprints": [
+        "F9:31:75:1D:86:42:28:33:AE:75:7E:1A:AB:04:89:CD:E6:49:55:95:24:36:4C:35:25:62:E9:49:44:0A:3D:37",
+        "F3:C5:D5:44:93:39:6A:59:70:6D:E3:BD:AD:1A:BF:FA:65:57:80:09:92:CB:1C:38:41:CD:C6:CF:6D:52:1E:5C",
+        "1F:6E:30:F4:9B:BF:82:98:C9:2E:51:47:8C:12:41:D1:17:70:27:DF:14:93:5F:96:60:29:61:A4:89:71:BC:41",
+        "4F:4D:8A:AD:33:DA:81:DA:06:23:42:6F:18:50:8D:4D:74:E4:53:C2:0F:EE:47:C2:80:7F:0B:9A:29:14:68:80"
+      ]
+    }
   }
-}]
+]
