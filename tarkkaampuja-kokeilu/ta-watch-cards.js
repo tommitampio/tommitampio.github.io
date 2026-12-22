@@ -33,24 +33,27 @@
       #propList .ta-watch .ic {flex-shrink:0}
       #propList .ta-watch .ta-watch-spec {font-size:12px;color:#edc27f;opacity:1;margin:4px 0}
       #propList.ta-watches-only > :not(.ta-watch) {display:none!important}
+      #propList.ta-art-only > :not(.ta-art) {display:none!important}
     `;
     document.head.appendChild(style);
     const tools = document.createElement('div');
     tools.id = 'taWatchTools';
     tools.setAttribute('aria-label','Omaisuuden suodatus');
-    tools.innerHTML = '<button type="button" aria-pressed="true" data-watch-view="all">Kaikki</button><button type="button" aria-pressed="false" data-watch-view="watches">⌚ Kellot</button>';
+    tools.innerHTML = '<button type="button" aria-pressed="true" data-watch-view="all">Kaikki</button><button type="button" aria-pressed="false" data-watch-view="watches">⌚ Kellot</button><button type="button" aria-pressed="false" data-watch-view="art" hidden>🖼️ Taide ja kirjat</button>';
     list.before(tools);
     tools.addEventListener('click', e => {
       const button = e.target.closest('button[data-watch-view]');
       if (!button) return;
       e.stopPropagation();
-      const only = button.dataset.watchView === 'watches';
-      list.classList.toggle('ta-watches-only',only);
+      const view = button.dataset.watchView;
+      list.classList.toggle('ta-watches-only',view === 'watches');
+      list.classList.toggle('ta-art-only',view === 'art');
       tools.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed',String(b === button)));
     });
     function decorate() {
       list.querySelectorAll('.up[data-o]').forEach(card => {
         const item = OWN2[Number(card.dataset.o)];
+        if (item && item.cat === 'Taide ja kirjat') card.classList.add('ta-art');
         if (!item || !watches[item.k] || card.classList.contains('ta-watch')) return;
         card.classList.add('ta-watch');
         const tx = card.querySelector('.tx');
@@ -63,6 +66,7 @@
         const img = card.querySelector('img.cimg');
         if (img) img.alt = item.n;
       });
+      tools.querySelector('[data-watch-view="art"]').hidden = !list.querySelector('.ta-art');
     }
     new MutationObserver(decorate).observe(list,{childList:true});
     decorate();
