@@ -2318,7 +2318,7 @@ function explode(p,R,power,noPts){
   const sc=new T.Mesh(new T.CircleGeometry(R*0.35,16),new T.MeshBasicMaterial({color:0x111111,transparent:true,opacity:0.55,depthWrite:false}));sc.rotation.x=-Math.PI/2;sc.position.set(p.x,H(p.x,p.z)+0.06,p.z);scene.add(sc);
   let multi=0;
   for(const s of M.soldiers)if(s.alive){const d=Math.hypot(s.g.position.x-p.x,s.g.position.z-p.z);if(d<R){killSoldier(s,false,null,p,noPts);multi++;}}
-  let ch=0;for(const c of M.civs)if(c.alive){const d=Math.hypot(c.g.position.x-p.x,c.g.position.z-p.z);if(d<R){killSoldier(c,false,null,p,true);if(!noPts&&M.guard&&c.kind!=='vip'&&c.kind!=='guard'){M.civHits++;M.score-=500;ch++;}}}
+  let ch=0;for(const c of M.civs)if(c.alive){const d=Math.hypot(c.g.position.x-p.x,c.g.position.z-p.z);if(d<R){killSoldier(c,false,null,p,true);if(!noPts&&(M.guard||M.hst)&&c.kind!=='vip'&&c.kind!=='guard'){M.civHits++;M.score-=500;ch++;}}}
   if(ch&&M.civHits>=2){const m0=M;setTimeout(()=>{if(M===m0&&M.state==='play')endMission(false,'Liian monta sivullista');},1000);}
   if(multi>=2)sub(multi+' kerralla!',1500);
   for(const b of M.barrels)if(!b.done&&b.pending==null){const d=Math.hypot(b.pos.x-p.x,b.pos.z-p.z);if(d<R*0.8)b.pending=rnd(0.12,0.35);}
@@ -2533,7 +2533,7 @@ function updHud(){
   if(M.guard&&M.guard.parade)o='Uhkia '+aliveCount()+'/'+M.total+' · Sivullisiin osuttu '+M.civHits+'/2\n💼 salkku · 📱 puhelin · 🧥 paksu takki · 🎯 katolla';
   else if(M.guard)o='Terroristeja '+aliveCount()+'/'+M.total+' · Sivullisiin osuttu '+M.civHits+'/2\n💼 salkku · 📱 puhelin korvalla · 🧨 pommivyö';
   if(M.def.id==='snow'){const big=M.barrels.filter(b=>b.power>=3);o+=' · Säiliöt '+big.filter(b=>b.done).length+'/'+big.length;}
-  if(M.def.id==='hostage'&&M.hs)o='Vartijoita '+aliveCount()+'/'+M.total+' · Panttivankeja turvassa '+M.hs.ok+'/'+M.hs.N+' · Panttivankeihin osuttu '+M.civHits+'/2\n🟢 vihreä nuoli = panttivanki, älä ammu';
+  if(M.def.id==='hostage'&&M.hst)o='Vartijoita '+aliveCount()+'/'+M.total+' · Panttivankeja turvassa '+M.hst.ok+'/'+M.hst.N+' · Panttivankeihin osuttu '+M.civHits+'/2\n🟢 vihreä nuoli = panttivanki, älä ammu';
   if(M.def.id==='rescue'&&M.resc)o='Pelastettu '+M.resc.ok+'/'+M.resc.N+' · Loukkaantuneita '+M.resc.hurt+'/2';
   if(M.def.id==='coast'&&M.co)o='Torjuttu '+(M.co.ok||0)+'/'+M.co.N+' · Osumia satamaan '+M.co.hits+'/'+COAST.MAXH+(M.civHits?'\nSivullisiin osuttu '+M.civHits+'/2':'');
   if(M.def.id==='boat'&&M.vf)o=M.vf.st==='strait'?'Avomerelle '+Math.max(0,Math.round((VF.L-70+M.vf.z)/10)*10)+' m':'Tykkiveneen miehistö '+M.vf.gun.crew.filter(x=>x.alive).length+'/3';
@@ -2611,7 +2611,7 @@ function checkWin(){
 function endMission0(win,reason){
 {const a=document.getElementById('mzA');if(a)a.style.opacity=0;}  try{bombHudHide();}catch(e){}
   if(M&&M.state!=='over'&&M.state!=='menu'&&M.def&&M.def.id!=='endless'){SAVE.fails=SAVE.fails||{};SAVE.fails[M.def.id]=win?0:(SAVE.fails[M.def.id]||0)+1;setTimeout(hintBtn,50);}
-  if(M.state!=='play')return;M.state='over';M.zt=1;if(win&&M.pt)ptWon();
+  if(M.state!=='play')return;if(win&&M.hst)hostFree();M.state='over';M.zt=1;if(win&&M.pt)ptWon();
   ['btnFire','btnZoom','hint','zoomBar','btnReload','btnMG','btnRkt','btnTh','vfPad'].forEach(id=>$(id).classList.add('hidden'));
   const TR=isTR(M.def.id),acc=M.shots?Math.min(100,Math.round(M.hitsN/M.shots*100)):0,hb=(win&&!TR)?Math.round(M.health*5):0;
   const gb=win&&M.guard?1000:0,pb=win&&M.hard?(M.p3||M.p4?4000:1500):0;M.score+=hb+gb+pb;if(TR){const fk=M.def.id==='police'?'policeDone':'trainDone',bn=M.def.id==='police'?300:400;if(SAVE[fk])M.score=0;else if(win){M.trb=bn;M.score+=bn;SAVE[fk]=1;}}M.base=M.score;M.dsb=0;M.dsSeen=!TR&&M.def.id===dsId()&&!dsOpen();if(win&&!TR&&!M.helped&&M.def.id!=='endless'&&M.def.id===dsId()&&dsOpen()){M.dsb=M.score;M.score+=M.dsb;SAVE.dsDay=today();}SAVE.pts=Math.max(0,SAVE.pts+M.score-(M.banked||0));M.banked=M.score;saveSave();refreshShopBtn();
@@ -4267,30 +4267,41 @@ const HINTS={
    Sama satama kuin Satamassa. Kolmea panttivankia (vihreä nuoli) pitää vartija. Jos vartijaa ei kaadeta ajoissa, hän alkaa viedä panttivankia laiturille.
    Panttivankiin osuminen kahdesti = tehtävä epäonnistuu. Jos vartija pääsee panttivangin kanssa laiturille, tehtävä epäonnistuu. Kaikki viholliset ovat ammuttavissa ilman Simoa.
    Poistaminen: poista tämä lohko, MISSIONS-rivi 'hostage' ja rivit joissa lukee 'hostage'. */
-const HOST={pts:[[-40,-91],[-10,-91],[20,-91]],dock:[[52,-91],[52,-100]],t0:30,gap:7,aT:12};
+const HOST={pts:[[-40,-91],[-17,-91],[20,-91]],dock:[[52,-91],[52,-100]],t0:30,gap:7,aT:12};
+/* vapautettu juoksee lähimmän kontin suojaan suoraa reittiä, joka ei kulje toisen kontin läpi */
+function hostSafe(p){let b=null,bd=1e9;const box=M.covers.filter(c=>c.r===3.2),free=(x,z)=>{const n=Math.ceil(Math.hypot(x-p.x,z-p.z)/0.8);for(let i=1;i<=n;i++){const X=p.x+(x-p.x)*i/n,Z=p.z+(z-p.z)*i/n;for(const c of box)if(Math.hypot(X-c.x,Z-c.z)<(i>n-3?2.0:3.3))return false;}return true;};
+  for(const c of box)for(const q of [[c.x-4.0,c.z],[c.x+4.0,c.z],[c.x,c.z+3.0]]){const d=Math.hypot(q[0]-p.x,q[1]-p.z);if(d>5&&d<bd&&q[1]>-90&&free(q[0],q[1])){b=q;bd=d;}}
+  return b||[p.x+(p.x<0?-9:9),p.z+5];}
 function hostCaptor(s,dt){const h=s.host;if(!s.drag||!h||!h.alive)return false;
   const g=s.g,p=g.position,w=HOST.dock[s.dk||0];
+  /* hälytyksessä suojaan juossut vartija hakee panttivangin ensin */
+  if(!s.got){if(Math.hypot(h.g.position.x-p.x,h.g.position.z-p.z)>2.6){moveTo(s,h.g.position.x+1.4,h.g.position.z,3.4,dt);animSoldier(s,dt,false);p.y=H(p.x,p.z);return true;}s.got=true;h.mode='drag';}
   if(moveTo(s,w[0],w[1],1.1,dt)){if((s.dk||0)<HOST.dock.length-1)s.dk=(s.dk||0)+1;else if(M.state==='play'){M.failAt=new T.Vector3(p.x,p.y+1.3,p.z);endMission(false,'Panttivanki vietiin veneeseen');}}
   animSoldier(s,dt,false);p.y=H(p.x,p.z);return true;}
 function hostageSetup(){
   const crew={vest:0x2a2f36,helm:0x2a2d33,pack:0x22262c};
-  M.hs={N:HOST.pts.length,ok:0,list:[]};
+  M.hst={N:HOST.pts.length,ok:0,list:[]};/* ei M.hs: se on pääosumaputken laskuri (hsStreak), ja sama nimi pysäytti kentän ensimmäiseen osumaan */
   HOST.pts.forEach((q,i)=>{
-    const h=makePerson(q[0],q[1],{kind:'civ',mode:'idle',ry:-Math.PI/2});h.noArrow=true;h.faceTo=-Math.PI/2;
-    const c=makeSoldier(q[0]+2.4,q[1],Object.assign({extra:{wps:[[q[0]+2.4,q[1]]]}},crew));c.custom=hostCaptor;c.host=h;h.cap=c;c.g.rotation.y=Math.PI/2;
+    const h=makePerson(q[0],q[1],{kind:'civ',mode:'cower',ry:-Math.PI/2});h.noArrow=true;h.faceTo=-Math.PI/2;
+    const c=makeSoldier(q[0]+2.4,q[1],Object.assign({extra:{wps:[[q[0]+5.4,q[1]+0.8],[q[0]+1.9,q[1]+0.3]]}},crew));c.wait=1+i*1.3;c.custom=hostCaptor;c.host=h;h.cap=c;c.g.rotation.y=Math.PI/2;
     const ar=new T.Sprite(new T.SpriteMaterial({map:coastArrow('f'),sizeAttenuation:false,depthTest:false,fog:false,transparent:true}));ar.renderOrder=10;scene.add(ar);
-    M.hs.list.push({h,c,ar,i,warned:false,rs:false});});
+    M.hst.list.push({h,c,ar,i,warned:false,rs:false});});
+  /* pomo kävelee laiturilla venettä odottaen, ja konttien päällä olevat vartijat kävelevät edestakaisin */
+  const b=M.boss;if(b){b.wps=[[49.4,-90.4],[42.5,-87.6],[46.4,-92.6]];b.wait=1.5;}
+  for(const t of M.soldiers)if(t.tower){const x=t.g.position.x,z=t.g.position.z,r=z<-100?3.2:0.95;t.wps=[[x-r,z],[x+r,z]];t.wait=rnd(0.5,3);}
   M.goal='Kaada vartijat, mutta älä osu panttivankeihin (vihreä nuoli). Vartija vie panttivankia veneelle, jos viivyttelet.';
   M.upd=updHostage;}
+/* vartija kaatui: panttivanki on vapaa ja juoksee suojaan. Kutsutaan myös voitossa, koska viimeinen osuma voi päättää kentän luotikameraan */
+function hostFree(){if(!M.hst||M.state==='over')return;for(const e of M.hst.list){const h=e.h;if(h.alive&&!e.c.alive&&!e.rs){e.rs=true;h.mode='flee';h.dst=hostSafe(h.g.position);h.spd2=3.8;M.hst.ok++;M.score+=300;pop('+300','#7cf29a');msg('Panttivanki vapautui! '+M.hst.ok+'/'+M.hst.N,1800);updHud();}}}
 function updHostage(dt){
   if(M.water){M.water.offset.x+=dt*0.012;M.water.offset.y+=dt*0.007;}
   const arS=0.05*Math.tan(camera.fov*Math.PI/360)/Math.tan(30*Math.PI/180);
-  for(const e of M.hs.list){const h=e.h,c=e.c;
+  for(const e of M.hst.list){const h=e.h,c=e.c;
     e.ar.visible=h.alive&&!M.bc;if(h.alive){e.ar.position.set(h.g.position.x,h.g.position.y+2.5+Math.sin(time*4)*0.12,h.g.position.z);e.ar.scale.set(arS,arS,1);}
-    if(M.state!=='play')continue;
-    if(h.alive&&c.alive&&!c.drag){const at=M.alert?Math.min(HOST.t0+e.i*HOST.gap,M.alertT+HOST.aT+e.i*HOST.gap*0.6):HOST.t0+e.i*HOST.gap;
-      if(M.time>at){c.drag=true;c.dk=0;h.mode='drag';if(!e.warned){e.warned=true;msg('Vartija vie panttivankia kohti venettä!',2200);snd.alarm();}}}
-    if(h.alive&&!c.alive&&!e.rs){e.rs=true;h.mode='idle';M.hs.ok++;M.score+=300;pop('+300','#7cf29a');msg('Panttivanki vapautui! '+M.hs.ok+'/'+M.hs.N,1800);updHud();}}}
+    if(M.state==='play'&&h.alive&&c.alive&&!c.drag){const at=M.alert?Math.min(HOST.t0+e.i*HOST.gap,M.alertT+HOST.aT+e.i*HOST.gap*0.6):HOST.t0+e.i*HOST.gap;
+      if(M.time>at){c.drag=true;c.dk=0;c.got=false;c.mode='patrol';c.alertDelay=null;if(!e.warned){e.warned=true;msg('Vartija vie panttivankia kohti venettä!',2200);snd.alarm();}}}
+  }
+  hostFree();}
 HINTS.hostage='Kolmea panttivankia (vihreä nuoli) pitää vartija, joka seisoo heidän vieressään. Älä osu panttivankiin: kaksi osumaa päättää tehtävän. Jos viivyttelet, vartija alkaa viedä panttivankia laiturille oikealle. Kaada hänet ennen kuin hän pääsee perille. Ensimmäinen lähtee noin 30 sekunnin kohdalla, tai aiemmin hälytyksen jälkeen.';
 HINTS.rescue='Kauppias putoaa markiisille vain, jos katkaiset köyden oikeaan aikaan. Kun köysi hohtaa vihreänä, putoamispaikka on markiisin vihreällä alueella. Zoomaa kiikarilla, jotta osut köyteen. Kaksi loukkaantumista päättää tehtävän.';
 /* ===== Salakuljettajat (Oma valtio -kenttä, bonus): veneet tulevat yöllä mereltä saaren rantaan =====
