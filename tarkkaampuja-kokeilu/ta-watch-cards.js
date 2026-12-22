@@ -8,7 +8,9 @@
     w_aqua: ['Sukeltajamalli', 'Vankka kotelo · selkeät indeksit'],
     w_gold: ['Luksus', 'Kultakello · päivä- ja päivämääränäyttö'],
     w_set: ['Kokoelma', 'Kuuden kellon kokoelma omassa laatikossa'],
-    l_watch: ['Luksus', 'Aurelian Lady · helmiäistaulu ja päivämäärä']
+    l_watch: ['Luksus', 'Aurelian Lady · helmiäistaulu ja päivämäärä'],
+    i_watch: ['Automaatti', 'Saaren kello · sininen taulu ja teräsranneke'],
+    i_diver: ['Sukeltajamalli', 'Saaren kello · 500 metriä ja kirkkaat merkit']
   };
   function install() {
     if (typeof OWN2 === 'undefined' || !Array.isArray(OWN2)) return false;
