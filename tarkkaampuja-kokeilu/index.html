@@ -224,7 +224,13 @@ body.bc #hud,body.bc .btn,body.bc #zoomBar,body.bc #btnReload,body.bc #hint,body
 #life.limg #lifeScene{display:block}
 #lifeScene{padding:0}
 #lifeScene .bgk{position:absolute;inset:-6%;background-size:cover;background-position:center;filter:blur(16px) brightness(.5) saturate(1.1)}
-#lifeScene .ss{animation-duration:26s}#lifePic{display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;animation:lpz 7s ease-out both}#life.lpic #lifePic{display:block}#natDlg{position:fixed;inset:0;z-index:60;background:rgba(3,6,14,.72);display:flex;align-items:center;justify-content:center;padding:18px;box-sizing:border-box}#natDlg .nb{background:linear-gradient(#16233c,#0d1526);border:2px solid #ff9a2a;border-radius:16px;max-width:400px;width:100%;padding:20px;color:#eef3fb;text-align:center;box-shadow:0 12px 50px rgba(0,0,0,.6)}#natDlg .nh{color:#ffb35a;font-weight:800;letter-spacing:1px;font-size:15px}#natDlg p{font-size:18px;line-height:1.4;font-weight:600;margin:12px 0 16px}#natDlg button{display:block;width:100%;min-height:50px;margin:10px 0 0;border:0;border-radius:12px;background:linear-gradient(#ff9a2a,#e86a0a);color:#fff;font-family:inherit;font-weight:800;font-size:17px;cursor:pointer}#natDlg button.alt{background:#26324a;color:#dbe4f2}#life.lpic .sw{display:none}body:has(#life.lpic:not(.hidden)) #toast{top:10px;left:10px;transform:none;font-size:13px;padding:6px 12px;max-width:34vw}@keyframes lpz{from{transform:scale(1)}to{transform:scale(1.045)}}
+#lifeScene .ss{animation-duration:26s}#lifePic{display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;animation:lpz 7s ease-out both}#life.lpic #lifePic{display:block}#natMap{position:fixed;inset:0;z-index:30;background:#00275a;color:#fff}#natMap .nw{position:absolute;inset:0;overflow:auto;display:flex;-webkit-overflow-scrolling:touch}#natMap .ni{position:relative;flex:none;margin:auto;width:max(100vw,min(150vh,1536px));aspect-ratio:3/2}#natMap .ni img{display:block;width:100%;height:100%;-webkit-user-drag:none;user-select:none}
+@media (orientation:landscape){#natMap .ni{width:min(100vw,150vh)}}
+@media (orientation:portrait){#natMap .ni{width:112vh}}
+#natMap button{border:0;font-family:inherit;font-weight:800;color:#fff;cursor:pointer}#natMap .np{position:absolute;width:52px;height:52px;margin:-26px 0 0 -26px;padding:0;border-radius:50%;background:linear-gradient(#ff9a2a,#e0600a);border:3px solid #fff;box-shadow:0 3px 12px rgba(0,0,0,.55);font-size:24px;line-height:1}#natMap .np em{font-style:normal}#natMap .np:before{content:'';position:absolute;inset:-3px;border-radius:50%;border:3px solid #ffb35a;animation:natp 1.8s ease-out infinite}#natMap .np.dn{background:linear-gradient(#3fae5a,#247a3c)}#natMap .np.dn:before{animation:none;opacity:0}#natMap .np u{position:absolute;right:-7px;top:-7px;width:21px;height:21px;border-radius:50%;background:#fff;color:#1f7a38;font:800 14px/21px sans-serif;text-decoration:none}@keyframes natp{from{transform:scale(1);opacity:.95}to{transform:scale(1.9);opacity:0}}@media (prefers-reduced-motion:reduce){#natMap .np:before{animation:none}}
+#natMap .nt{position:absolute;left:12px;top:12px;background:rgba(4,14,34,.78);border-radius:12px;padding:9px 14px;font-weight:800;font-size:16px;pointer-events:none}#natMap #natX{position:absolute;right:12px;top:12px;min-height:44px;padding:0 18px;border-radius:12px;background:rgba(4,14,34,.86);font-size:15px}
+#natMap .ns{position:absolute;left:12px;bottom:12px;width:min(330px,calc(100vw - 24px));box-sizing:border-box;background:rgba(6,16,38,.93);border:1px solid rgba(255,154,42,.75);border-radius:14px;padding:12px 14px;text-align:left}#natMap .nd b{font-size:18px}#natMap .nd span{display:block;font-size:14px;line-height:1.35;color:#d3deef;margin:3px 0 10px}#natMap .sts{display:inline-block;margin-left:8px}#natMap .sts i{font-style:normal;color:#55647e;font-size:16px}#natMap .sts i.on{color:#ffc53a}#natMap #natStart{width:100%;min-height:48px;border-radius:12px;background:linear-gradient(#ff9a2a,#e86a0a);font-size:17px}
+#natDlg{position:fixed;inset:0;z-index:60;background:rgba(3,6,14,.72);display:flex;align-items:center;justify-content:center;padding:18px;box-sizing:border-box}#natDlg .nb{background:linear-gradient(#16233c,#0d1526);border:2px solid #ff9a2a;border-radius:16px;max-width:400px;width:100%;padding:20px;color:#eef3fb;text-align:center;box-shadow:0 12px 50px rgba(0,0,0,.6)}#natDlg .nh{color:#ffb35a;font-weight:800;letter-spacing:1px;font-size:15px}#natDlg p{font-size:18px;line-height:1.4;font-weight:600;margin:12px 0 16px}#natDlg button{display:block;width:100%;min-height:50px;margin:10px 0 0;border:0;border-radius:12px;background:linear-gradient(#ff9a2a,#e86a0a);color:#fff;font-family:inherit;font-weight:800;font-size:17px;cursor:pointer}#natDlg button.alt{background:#26324a;color:#dbe4f2}#life.lpic .sw{display:none}body:has(#life.lpic:not(.hidden)) #toast{top:10px;left:10px;transform:none;font-size:13px;padding:6px 12px;max-width:34vw}@keyframes lpz{from{transform:scale(1)}to{transform:scale(1.045)}}
 #lifeScene .sq{cursor:default}
 .up .tx{flex:1;min-width:0;overflow-wrap:anywhere;hyphens:auto}
 @media (max-width:480px){.up .ic.ph{width:84px}.up .cimg{width:84px;height:46px}.ov .up button{min-width:84px;padding:8px}}
@@ -3281,7 +3287,7 @@ var OWN2=[
   {k:'lighthouse',cat:'Kodit',ic:'🗼',n:'Majakka',c:400000,d:'Vanha majakka kalliolla',img:'kuvat/tarkkaampuja/majakka.webp',imgs:['kuvat/tarkkaampuja/majakka.webp','kuvat/tarkkaampuja/lighthouse-sivu.webp?v=2','kuvat/tarkkaampuja/lighthouse-lisa.webp']},
   {k:'castle',cat:'Kodit',ic:'🏰',n:'Linna',c:6000000,d:'Kivilinna mäen päällä',img:'kuvat/tarkkaampuja/linna.webp',imgs:['kuvat/tarkkaampuja/linna.webp','kuvat/tarkkaampuja/castle-sivu.webp?v=2','kuvat/tarkkaampuja/castle-lisa.webp?v=2']},
   {k:'block',cat:'Kodit',ic:'🏢',n:'Kerrostalo',c:750000,d:'Koko talo, jokainen asunto sinun',img:'kuvat/tarkkaampuja/kerrostalo.webp',imgs:['kuvat/tarkkaampuja/kerrostalo.webp','kuvat/tarkkaampuja/block-sivu.webp?v=2','kuvat/tarkkaampuja/block-lisa.webp?v=2']},
-  {k:'nation',cat:'Kodit',ic:'👑',n:'Oma pieni valtio',c:30000000,d:'Oma lippu ja rauha. Simo nyökkää, mutta ei sano mitään',img:'kuvat/tarkkaampuja/kruunu.webp'},
+  {k:'nation',cat:'Kodit',ic:'👑',n:'Oma pieni valtio',c:30000000,d:'Oma lippu ja rauha. Simo nyökkää, mutta ei sano mitään',img:'kuvat/tarkkaampuja/kruunu.webp',imgs:['kuvat/tarkkaampuja/kruunu.webp','kuvat/tarkkaampuja/valtio-kartta.webp']},
   {k:'guitar',cat:'Vapaa-aika',ic:'🎸',n:'Kitara',c:800,d:'Iltasoitot nuotiolla',img:'kuvat/tarkkaampuja/kitara.webp',imgs:['kuvat/tarkkaampuja/kitara.webp','kuvat/tarkkaampuja/guitar-sivu.webp?v=2','kuvat/tarkkaampuja/guitar-lisa.webp']},
   {k:'stereo',cat:'Vapaa-aika',ic:'📻',n:'CD-soitin',c:1500,d:'Lempilevyt laiturilla',img:'kuvat/tarkkaampuja/cd-soitin.webp',imgs:['kuvat/tarkkaampuja/cd-soitin.webp','kuvat/tarkkaampuja/stereo-sivu.webp?v=2','kuvat/tarkkaampuja/stereo-lisa.webp?v=2']},
   {k:'telescope',cat:'Vapaa-aika',ic:'🔭',n:'Kaukoputki',c:3000,d:'Tähtien katseluun terassilla',img:'kuvat/tarkkaampuja/kaukoputki.webp',imgs:['kuvat/tarkkaampuja/kaukoputki.webp','kuvat/tarkkaampuja/telescope-sivu.webp?v=2','kuvat/tarkkaampuja/telescope-lisa.webp?v=2']},
@@ -4361,13 +4367,32 @@ function updSmug(dt){const R=M.sm;if(!R)return;
   R.ok=ok;}
 /* Oma valtio -osio valikossa: näkyy vasta, kun valtio on ostettu */
 function natOwn(){return !!(SAVE.own&&SAVE.own.nation)||!!SAVE.god;}
-function natCol(box){if(!natOwn())return;const i=MISSIONS.findIndex(m=>m.id==='smug');if(i<0)return;const m=MISSIONS[i],st=dn('smug'),col=document.createElement('div');col.className='part';col.id='natCol';
-  col.innerHTML='<div class="ph"><span class="pn">OMA VALTIO</span><span class="pl">puolusta rannikkoa</span><span class="pr">'+(st?1:0)+' / 1</span></div>';
-  const d=document.createElement('div');d.className='card mc'+(st?' dn':'');let stars='';for(let k=0;k<3;k++)stars+='<i class="'+(k<st?'on':'')+'">★</i>';
-  d.innerHTML='<div class="art" style="background-image:url('+thumb('smug')+')"></div><div class="tx"><div class="no">👑</div><b>'+m.name+'</b><span>'+m.desc+'</span><div class="sts">'+stars+'</div></div>'+(st?'<svg class="ck" viewBox="0 0 60 60"><circle cx="30" cy="30" r="25"/><path d="M17 31 L27 41 L44 20"/></svg>':'<div class="nx">🆕 Uusi tehtävä</div>');
-  let last=0,tx=0,ty=0;d.addEventListener('touchstart',e=>{const t=e.touches[0];tx=t.clientX;ty=t.clientY;},{passive:true});
-  const go=e=>{if(e.type==='touchend'){const t=e.changedTouches[0];if(Math.hypot(t.clientX-tx,t.clientY-ty)>12)return;}if(e.cancelable)e.preventDefault();if(Date.now()-last<500)return;last=Date.now();if(!window.THREE)return;initAudio();startMission(i);};
-  d.addEventListener('click',go);d.addEventListener('touchend',go,{passive:false});col.appendChild(d);box.appendChild(col);}
+/* tehtävien paikat valtion kartalla (prosentteina kuvasta). Uusi kenttä = uusi rivi */
+function natPins(){return [{id:'smug',x:92.6,y:58.5,ic:'🚤'}];}
+function natIdx(id){return MISSIONS.findIndex(m=>m.id===id);}
+function natStars(st){let h='';for(let k=0;k<3;k++)h+='<i class="'+(k<st?'on':'')+'">★</i>';return h;}
+function natTap(el,fn){let last=0,tx=0,ty=0;el.addEventListener('touchstart',e=>{const t=e.touches[0];tx=t.clientX;ty=t.clientY;},{passive:true});
+  const go=e=>{if(e.type==='touchend'){const t=e.changedTouches[0];if(Math.hypot(t.clientX-tx,t.clientY-ty)>12)return;}if(e.cancelable)e.preventDefault();if(Date.now()-last<500)return;last=Date.now();fn();};
+  el.addEventListener('click',go);el.addEventListener('touchend',go,{passive:false});}
+function natCol(box){if(!natOwn())return;const ok=natPins().filter(q=>natIdx(q.id)>=0),dn_=ok.filter(q=>dn(q.id)>0).length,col=document.createElement('div');col.className='part';col.id='natCol';
+  col.innerHTML='<div class="ph"><span class="pn">OMA VALTIO</span><span class="pl">puolusta rannikkoa</span><span class="pr">'+dn_+' / '+ok.length+'</span></div>';
+  const d=document.createElement('div');d.className='card mc';
+  d.innerHTML='<div class="art" style="background-image:url(kuvat/tarkkaampuja/valtio-kartta-pieni.webp)"></div><div class="tx"><div class="no">👑</div><b>Valtion kartta</b><span>Avaa kartta ja valitse, mitä puolustat.</span></div>'+(dn_<ok.length?'<div class="nx">🆕 Uusi tehtävä</div>':'');
+  natTap(d,()=>{initAudio();natMap();});col.appendChild(d);box.appendChild(col);}
+/* Valtion kartta koko ruudulla: merkki -> tehtävän tiedot -> aloitus */
+function natMapClose(){const e=$('natMap');if(e)e.remove();}
+function natMap(){natMapClose();const e=document.createElement('div');e.id='natMap';
+  e.innerHTML='<div class="nw"><div class="ni"><img src="kuvat/tarkkaampuja/valtio-kartta.webp" alt=""></div></div><div class="nt">👑 <span>Oma pieni valtio</span></div><button class="nx0 alt" id="natX">Takaisin</button><div class="ns" id="natS"></div>';
+  document.body.appendChild(e);const ni=e.querySelector('.ni'),sh=$('natS');
+  const show=q=>{const i=natIdx(q.id),m=MISSIONS[i];e.querySelectorAll('.np').forEach(x=>x.classList.toggle('on',x.dataset.k===q.id));
+    sh.innerHTML='<div class="nd"><b>'+m.name+'</b><div class="sts">'+natStars(dn(q.id))+'</div><span>'+m.desc+'</span></div><button id="natStart">Aloita</button>';sh.classList.add('on');
+    natTap($('natStart'),()=>{if(!window.THREE)return;initAudio();natMapClose();startMission(i);});};
+  for(const q of natPins()){if(natIdx(q.id)<0)continue;const st=dn(q.id),b=document.createElement('button');b.className='np'+(st?' dn':'');b.dataset.k=q.id;b.style.left=q.x+'%';b.style.top=q.y+'%';b.innerHTML='<em>'+q.ic+'</em>'+(st?'<u>✓</u>':'');b.setAttribute('aria-label',MISSIONS[natIdx(q.id)].name);
+    natTap(b,()=>{try{snd.click();}catch(x){}show(q);});ni.appendChild(b);}
+  natTap($('natX'),()=>{natMapClose();renderCards();});
+  const first=natPins().find(q=>natIdx(q.id)>=0&&!dn(q.id))||natPins()[0],w=e.querySelector('.nw');show(first);
+  /* pystyssä kartta on ruutua leveämpi: vieritetään merkki näkyviin */
+  requestAnimationFrame(()=>{w.scrollLeft=ni.offsetWidth*first.x/100-w.clientWidth*0.62;w.scrollTop=ni.offsetHeight*first.y/100-w.clientHeight*0.45;});}
 /* Päämajan viesti: kerran, heti oston jälkeen tai seuraavan kerran valikossa */
 function natNews(){if(SAVE.natNews||!(SAVE.own&&SAVE.own.nation)||$('natDlg')||(M&&M.state==='play'))return;
   const vis=[...document.querySelectorAll('.ov')].filter(e=>!e.classList.contains('hidden')&&getComputedStyle(e).display!=='none').map(e=>e.id);
@@ -4396,6 +4421,7 @@ Object.assign(TRD,{
 "Pysäytetyt veneet":["Boats stopped","Stoppade båtar","Gestoppte Boote","Bateaux arrêtés","Lanchas detenidas"],
 "OMA VALTIO":["YOUR NATION","DIN NATION","DEIN STAAT","TON PAYS","TU NACIÓN"],"puolusta rannikkoa":["defend the coast","försvara kusten","verteidige die Küste","défends la côte","defiende la costa"],
 "Simo palvelee valtiotasi":["Simo serves your nation","Simo tjänar din nation","Simo dient deinem Staat","Simo sert ton pays","Simo sirve a tu nación"],"päivän ilmainen":["free today","dagens gratis","heute gratis","gratuit aujourd'hui","gratis hoy"],
+"Uusi tehtävä":["New mission","Nytt uppdrag","Neue Mission","Nouvelle mission","Nueva misión"],"Valtion kartta":["Map of your nation","Karta över din nation","Karte deines Staates","Carte de ton pays","Mapa de tu nación"],"Avaa kartta ja valitse, mitä puolustat.":["Open the map and choose what to defend.","Öppna kartan och välj vad du försvarar.","Öffne die Karte und wähle, was du verteidigst.","Ouvre la carte et choisis quoi défendre.","Abre el mapa y elige qué defender."],
 "Päämaja":["Headquarters","Högkvarteret","Hauptquartier","Quartier général","Cuartel general"],
 "Valtiollasi on nyt rannikko. Joku on jo huomannut sen.":["Your nation now has a coastline. Someone has already noticed.","Din nation har nu en kust. Någon har redan lagt märke till den.","Dein Staat hat jetzt eine Küste. Jemand hat es schon bemerkt.","Ton pays a maintenant une côte. Quelqu'un l'a déjà remarqué.","Tu nación ya tiene costa. Alguien ya se ha dado cuenta."],
 "Puolusta rannikkoa":["Defend the coast","Försvara kusten","Küste verteidigen","Défendre la côte","Defender la costa"],
