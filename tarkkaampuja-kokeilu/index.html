@@ -2353,7 +2353,7 @@ function fire(force){
   M.shots++;if(mg){snd.mg();M.kick=0.45;M.shake=Math.max(M.shake,0.1);}else shotSfx();M.flash=(isSup()&&!mg)?0.35:1;
   let h=null,h2=null,dir;
   if(force){h=force;dir=force.point.clone().sub(camera.position).normalize();}
-  else{const spread=mg?(M.zl>1.5?0.006:0.035):M.pistol?(M.zl>1.5?0.004:0.03):(M.zl>1.5?0:0.03);
+  else{const spread=mg?(M.zl>1.5?0.006:0.035):M.pistol?(M.zl>1.5?0.004:0.03):(M.zl>1.5||M.rs?0:0.03);
     ray.setFromCamera(new T.Vector2(rnd(-spread,spread),rnd(-spread,spread)),camera);ray.far=1200;
     if(M.wind){ray.ray.direction.x+=M.wind*M.windK;ray.ray.direction.normalize();}
     let pen=(isHeavy()&&!mg)?2:0;const xs=ray.intersectObjects(M.hitList,false);let hi=-1;for(let i=0;i<xs.length;i++){const x=xs[i],u=x.object.userData||{};if((u.sol&&!u.sol.alive)||(u.civ&&!u.civ.alive))continue;if(pen>0&&!u.sol&&!u.civ&&!u.barrel&&!u.charge&&!u.water&&!u.tgt&&thinObj(x.object)){pen--;penHit(x);continue;}h=x;hi=i;break;}
@@ -2362,6 +2362,7 @@ function fire(force){
     if(!(h&&h.object.userData&&h.object.userData.sol))h=hiddenAssist(h)||h;
     if(M.bomb&&!(h&&h.object.userData&&h.object.userData.wire))h=bombAssist(h)||h;
     if(M.resc&&!(h&&h.object.userData&&h.object.userData.rope))h=ropeAssist(h)||h;
+    if(M.rs&&!mg)h=restAssist(h)||h;
     dir=ray.ray.direction.clone();}
   resolveShot(h,dir);
   if(h2){if(M.bc&&M.bc.s===h.object.userData.sol)M.bc.second={h:h2,dir:dir.clone()};else pierceKill(h2,dir);}
@@ -5487,8 +5488,14 @@ function rsNext(dt){const R=M.rs,G=R.g||(R.g=R.o.filter(o=>o.k==='gong'));for(co
 function rsEnd(){const m=M,go=()=>{if(M!==m)return;m.paused=false;toMenu();natMap();};m.paused=true;
   if(!M.rs.imOk){sub('Aurinko laskee. Simo laski jo kiväärin.',2600);setTimeout(go,2600);return;}
   showLifePic('restEnd',go);const ov=$('life'),f=ov.onclick;ov.onclick=null;setTimeout(()=>{if(!ov.classList.contains('hidden')&&!ov.onclick)ov.onclick=f;},900);}
+/* seuraava oikea levy, myös silloin kun se ei vielä ehdi hehkua */
+function rsWant(){const R=M.rs;if(!R||R.e||R.k>=RSONG.length)return null;const G=R.g||(R.g=R.o.filter(o=>o.k==='gong'));return G[RSONG[R.k][0][0]]||null;}
+/* kivääri riittää: levyt ovat puhelimella pieniä, joten hehkuvan levyn viereen osunut laukaus lasketaan. Suora osuma toiseen levyyn on silti se toinen levy. */
+function restAssist(h){const it=M.rs.nx;if(!it||(h&&h.object.userData&&h.object.userData.rsx&&(h.object.userData.rsx.k==='gong')))return null;let m=null;it.g.traverse(o=>{if(!m&&o.isMesh&&o.userData&&o.userData.rsx===it)m=o;});if(!m)return null;
+  const o=ray.ray.origin,d=ray.ray.direction,p=it.g.localToWorld(new T.Vector3(0,-1.75,0)),t=p.clone().sub(o).dot(d);if(t<=0||(h&&h.distance<t-1.5))return null;
+  return o.clone().addScaledVector(d,t).distanceTo(p)<(M.zl>1.5?0.8:0.95)?{object:m,point:p,distance:t}:null;}
 function restHit(it,pt){const R=M.rs;if(!R||it.off)return;M.hitsN++;R.n++;marker('#ffd08a');
-  if(it.k==='gong'){if(it===R.nx)rsBar();else{rsBell(it.f);it.va+=5.2;it.gl=1;}}
+  if(it.k==='gong'){if(it===rsWant())rsBar();else{rsBell(it.f);it.va+=5.2;it.gl=1;}}
   else if(it.k==='helm'){rsBell(130.81,1);rsBell(196,0.5);it.va+=2.4;}
   else if(it.k==='buoy'){rsBell(it.f,0.7);it.va+=1.6;splash(it.g.position.clone().setY(0.2));}
   else if(it.k==='btl'){it.off=6;it.g.visible=false;if(ac){const t=ac.currentTime,inp=chan(t,-0.3,0.8,0.4);nb(inp,t,0.22,'highpass',3800,0.7,0.22,0.001);for(let i=0;i<4;i++)osc(inp,t+i*0.035,rnd(2600,4600),rnd(2400,4000),0.12,0.03,'sine',0.001);}for(let i=0;i<9;i++){const m=new T.Mesh(new T.BoxGeometry(0.07,0.09,0.02),mat(it.c));m.position.copy(pt||it.g.position);scene.add(m);M.debris=M.debris||[];M.debris.push({m,v:new T.Vector3(rnd(-2,2),rnd(1.5,4),rnd(-2.4,0.6)),t:0,s:rnd(5,11)});}}
