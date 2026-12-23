@@ -1167,8 +1167,8 @@ function makeBoat(x,z,ry){const v={type:'boat',dead:false,hp:4,size:3.2,wheels:[
   return v;}
 function buildHarbor(){
   H=(x,z)=>(z>=-96.5||(Math.abs(x-52)<1.8&&z>-113.5))?0:-3;
-  baseScene({fog:0xb4c6d3,fogN:110,fogF:620,top:0x5a8cc0,bot:0xd2e0ea,sun:[0.55,0.5,-0.65],sunCol:0xfff0c8,hemiS:0xdce8f2,hemiG:0x6a6a62,hemiI:0.78,dirC:0xfff2de,dirI:0.9,focusZ:-75});
-  clouds(12,0xf2f5f8,210);
+  baseScene({fog:0xc2d6e4,fogN:150,fogF:900,top:0x3580cc,bot:0xe2edf2,sun:[-0.52,0.58,0.52],sunCol:0xfff0cc,hemiS:0xe4eef8,hemiG:0x80796c,hemiI:0.72,dirC:0xffe8c2,dirI:0.92,focusZ:-75});
+  clouds(12,0xffffff,230);
   const conc=new T.MeshLambertMaterial({map:tile(realTex('conc','#a6a49c',256,[152,150,144],20,(c,w,h)=>{c.strokeStyle='rgba(70,70,70,.35)';c.lineWidth=2;c.strokeRect(1,1,w-2,h-2);}),90,32)});
   add(new T.BoxGeometry(900,3,320),0,0,-1.5,63.5,{mat:conc,cast:false});
   add(new T.BoxGeometry(900,0.04,0.5),0xe0b81e,0,0.02,-95.9,{cast:false,hit:false});
@@ -1422,15 +1422,12 @@ function palm(x,z,s){const y=H(x,z);let px=x,py=y;const lean=rnd(-0.25,0.25);
   for(let i=0;i<7;i++){const a=i/7*TAU;const l=add(new T.BoxGeometry(2.6*s,0.05,0.5*s),0x3f7a2e,px+Math.cos(a)*1.2*s,py+0.1,z-Math.sin(a)*1.2*s,{ry:a,cast:false});l.rotation.z=-0.35;}}
 function buildDesert(){
   H=(x,z)=>{let h=2.4*Math.sin(x*0.022+0.7)*Math.cos(z*0.026)+1.3*Math.sin(x*0.055)*Math.sin(z*0.045+1);
-    h+=7*Math.exp(-(x*x+(z-6)*(z-6))/600);h+=Math.max(0,-z-210)*0.25*(1+0.4*Math.sin(x*0.02));h+=Math.max(0,Math.abs(x)-160)*0.3;
+    h+=7*Math.exp(-(x*x+(z-6)*(z-6))/600);h+=Math.max(0,-z-215)*0.045+Math.max(0,Math.abs(x)-160)*0.07+7*rvS(195,290,Math.hypot(x*0.8,z+40))*Math.abs(Math.sin(x*0.019+z*0.028+Math.sin(x*0.011)));
     const k=Math.exp(-(x*x+(z+92)*(z+92))/2400);return h*(1-k);};
-  baseScene({fog:0xe6d8bc,fogN:130,fogF:640,top:0x3d83cf,bot:0xeee0c4,sun:[0.35,0.72,-0.5],sunCol:0xfff6dc,hemiS:0xfff0d8,hemiG:0x9a7a50,hemiI:0.82,dirC:0xfff2d6,dirI:1.0,focusZ:-92});
+  baseScene({fog:0xead9c0,fogN:170,fogF:980,top:0x2a74c4,bot:0xf0e4cf,sun:[-0.55,0.56,0.48],sunCol:0xfff0cc,hemiS:0xeaf0f8,hemiG:0xb09878,hemiI:0.68,dirC:0xfff0d8,dirI:0.88,focusZ:-92});
   clouds(5,0xffffff,260);
-  terrain(H,(c,x,y,z)=>{const n=0.5+0.5*Math.sin(x*0.35)*Math.cos(z*0.3);c.setRGB(0.86+0.05*n,0.72+0.05*n,0.5+0.04*n);
-    const k=Math.exp(-(x*x+(z+92)*(z+92))/1300);c.lerp(new T.Color(0xb39a74),k*0.55);},1000,140,tile(noiseTex(256,[238,234,226],30),110,110));
+  terrain(H,g2DesertCol,1000,210,tile(noiseTex(256,[240,236,230],26),110,110));
   for(const [x,z,s] of [[-3.4,1.4,1.2],[3.7,1.8,1.0],[0.4,1.0,0.7]])rock(x,z,s,0x9a7a58,false);
-  for(let i=0;i<9;i++){const a=rnd(-1.1,1.1),d=rnd(330,470),x=Math.sin(a)*d,z=-Math.cos(a)*d,r=rnd(25,55),h=rnd(25,55);
-    add(new T.CylinderGeometry(r*0.8,r,h,8),pick([0xc08a5e,0xb87a50,0xc99a6a]),x,H(x,z)+h/2-2,z,{cast:false,hit:false});}
   // kopterikenttä ja helikopteri
   const padT=canvasTex(128,128,(c,w,h)=>{c.fillStyle='#8c867a';c.fillRect(0,0,w,h);c.strokeStyle='#e8c020';c.lineWidth=7;c.beginPath();c.arc(64,64,50,0,TAU);c.stroke();c.fillStyle='#f2f2f2';c.fillRect(40,32,12,64);c.fillRect(76,32,12,64);c.fillRect(40,58,48,12);});
   add(new T.CylinderGeometry(8,8,0.3,28),0,8,H(8,-92)+0.12,-92,{mat:new T.MeshLambertMaterial({map:padT}),cast:false});
@@ -1666,7 +1663,7 @@ function buildMission(i,preview){
   M.rd=isTR(id)?0:(SAVE.rnd||0);M.mult*=RDM[M.rd];
   if(id==='chopper'||id==='chase'||id==='convoy'||id==='armored'||id==='copter'||id==='prison'||id==='bomb'||id==='rescue')buildCity(id);else if(id==='maze'||id==='maze2')buildMaze(id);else if(id==='forest')buildForest();else if(id==='rail')buildRail();else if(id==='city')buildCity();else if(id==='field')buildField();else if(id==='guard')buildCity('guard');else if(id==='harbor')buildHarbor();else if(id==='night')buildCity('night');else if(id==='parade')buildCity('parade');else if(id==='heli')buildDesert();else if(id==='bank')buildCity('bank');else if(id==='storm'){buildSnow();stormExtras();}else if(id==='harbor2'){buildHarbor();harborNight();}else if(id==='hostage'){buildHarbor();hostageSetup();}else if(id==='summit')buildCity('summit');else if(id==='train')buildTrain();else if(id==='police')buildPolice();else if(id==='bridge')buildBridge();else if(id==='smug')buildSmug();else if(id==='coast')buildCoast();else if(id==='river')buildRiver();else if(id==='raid')buildRaid();else if(id==='cove')buildCove();else if(id==='beacon')buildBeacon();else if(id==='base')buildBase();else if(id==='duel')buildDuel();else if(id==='rest')buildRest();else if(id==='patrol')buildPatrol();else if(id==='boat')buildVf();else if(id==='endless')buildEndless();else buildSnow();
   if(id==='field')grass(5000,[0x93b04e,0xa6c05a,0x82a044,0xb8bc62],0.50,(x,z)=>Math.hypot(x,z+85)>30);
-  if(id==='heli')grass(1400,[0xb8a060,0xa89050,0xc8b070],0.45,(x,z)=>Math.hypot(x-8,z+92)>14&&Math.hypot(x,z+92)>25);
+  if(id==='heli')grass(1100,[0xc4ad74,0xb09a62,0xd2bd86],0.40,(x,z)=>Math.hypot(x-8,z+92)>14&&Math.hypot(x,z+92)>25);
   g2Apply(id);
   facadeFlush();if(M.sea){const wm=waterMat(!!M.dark);if(wm)M.sea.material=wm;}if(id==='night'||id==='harbor2')rainStart(1400);if(id==='heli')M.dust=0.1;
   ppGrade(id);
@@ -5775,6 +5772,7 @@ function duEnd(dt,play){const R=M.du,s=R.s,n=R.nz[R.n];if(!play)return;R.t+=dt;c
    - päiväkaupunki: aurinko paistaa julkisivuihin (ennen talot olivat varjossa), vaaleat rapatut talot, kaupat kadun varrella, matalammat takarivit ja kellotorni, tori, istutukset
    - mätäs: ruoho saa valon oikein (ennen tupot näkyivät mustina), tilkkupellot, tie, lato, tuulimylly, heinäpaalit, kukat ja vuoret
    - lumivuori: kalliot, vuorijono, tiheämpi metsä ja matala talviaurinko
+   - satama ja aavikko: g2Harbor ja g2Desert
    Poistaminen: poista tämä lohko ja rivit joissa lukee g2 */
 function g2Day(){return {fog:0xc3d6e4,fogN:130,fogF:680,top:0x3b82cc,bot:0xe4edf0,sun:[-0.56,0.60,0.54],sunCol:0xfff0c8,hemiS:0xe6eff8,hemiG:0x94846c,hemiI:0.70,dirC:0xffe6bc,dirI:0.92,focusZ:-72};}
 /* rapattu julkisivu, 12 m x 12 m: neljä kerrosta ja neljä ikkunaa */
@@ -5824,10 +5822,10 @@ function g2City(kind){const B=(M.bl||[]).filter(b=>b.z<-83&&b.z>-97&&Math.abs(b.
   g2Birds(0,44,-95,34,11);}
 function g2Inst(geo,col,L,sy){const im=new T.InstancedMesh(geo,new T.MeshLambertMaterial({color:col}),L.length),o=new T.Object3D(),c=new T.Color();L.forEach((p,i)=>{o.position.set(p[0],p[1],p[2]);o.scale.set(p[3],p[3]*sy,p[3]);o.rotation.set(0,i*1.7,0);o.updateMatrix();im.setMatrixAt(i,o.matrix);im.setColorAt(i,c.setScalar(rnd(0.82,1.12)));});im.frustumCulled=false;im.castShadow=true;im.receiveShadow=true;scene.add(im);return im;}
 /* lintuparvi kiertää kaukana */
-function g2Birds(x,y,z,r,n){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([0,0,0.2, 0,0,-0.2, -0.8,0.22,-0.05, 0,0,0.2, 0,0,-0.2, 0.8,0.22,-0.05],3));const m=new T.MeshBasicMaterial({color:0x2a3036,side:T.DoubleSide}),L=[];for(let i=0;i<n;i++){const b=new T.Mesh(g,m);b.frustumCulled=false;scene.add(b);L.push([b,rnd(-0.5,0.5),rnd(-4,4),rnd(-3,3),rnd(0,6)]);}
+function g2Birds(x,y,z,r,n,col){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([0,0,0.2, 0,0,-0.2, -0.8,0.22,-0.05, 0,0,0.2, 0,0,-0.2, 0.8,0.22,-0.05],3));const m=new T.MeshBasicMaterial({color:col||0x2a3036,side:T.DoubleSide}),L=[];for(let i=0;i<n;i++){const b=new T.Mesh(g,m);b.frustumCulled=false;scene.add(b);L.push([b,rnd(-0.5,0.5),rnd(-4,4),rnd(-3,3),rnd(0,6)]);}
   (M.g2u||(M.g2u=[])).push(()=>{for(const [b,a,q,h,p] of L){const w=time*0.16+a;b.position.set(x+Math.cos(w)*(r+q),y+h+Math.sin(time*0.5+p),z+Math.sin(w)*(r+q)*0.6);b.rotation.y=-w;b.scale.y=0.4+1.6*Math.sin(time*9+p);}});}
 /* vuorijono taustalla: [etäisyys, korkeus, vaihtelu, väri, siemen, lumiraja 0-1 tai 0] */
-function g2Ridges(L,cz,haze){const rows=[0,0.30,0.55,0.76,0.90,1];for(const [r,h0,am,col,s,sn] of L){const P=[],C=[],I=[],n=190,R=rows.length,c1=new T.Color(col),hz=new T.Color(haze),cs=new T.Color(0xf6f9fd),cb=new T.Color(0xc3d2e6),c=new T.Color(),hh=a=>h0+am*(0.55*Math.sin(a*3.1+s)+0.30*Math.sin(a*7.3+s*2)+0.17*Math.sin(a*17+s)+0.11*Math.sin(a*37+s*3)+0.05*Math.sin(a*83+s));
+function g2Ridges(L,cz,haze){const rows=[0,0.30,0.55,0.76,0.90,1];for(const [r,h0,am,col,s,sn,gc,gw] of L){const P=[],C=[],I=[],n=190,R=rows.length,c1=new T.Color(col),hz=new T.Color(haze),cs=new T.Color(0xf6f9fd),cb=new T.Color(0xc3d2e6),c=new T.Color(),hh=a=>(gw?rvS(gw*0.5,gw,Math.abs(a-gc)):1)*(h0+am*(0.55*Math.sin(a*3.1+s)+0.30*Math.sin(a*7.3+s*2)+0.17*Math.sin(a*17+s)+0.11*Math.sin(a*37+s*3)+0.05*Math.sin(a*83+s)));
     for(let i=0;i<=n;i++)for(let k=0;k<R;k++){const j=k===R-1?0:0.42*Math.sin(i*2.3+k*4.1+s),a=-2.2+4.4*(i+j)/n,q=hh(a),t=rows[k],y=-12+(q+12)*t,f=t*t*34,x=Math.sin(a),z=-Math.cos(a);P.push(x*(r+f),y,cz+z*(r+f));
       const sl=clamp((hh(a+0.012)-hh(a-0.012))/(am*0.16),-1,1),u=Math.sin(a*61+k*2.7+s)*Math.sin(a*23-k*1.9),lit=clamp(0.5+0.40*sl+0.28*u,0,1),line=0.62+0.14*Math.sin(a*47+s)+0.08*Math.sin(a*113);
       if(sn&&t>=line)c.copy(cb).lerp(cs,lit);else c.copy(c1).multiplyScalar(0.80+0.34*lit);c.lerp(hz,0.62*Math.pow(1-t,1.5));C.push(c.r,c.g,c.b);if(i<n&&k<R-1){const b=i*R+k;I.push(b,b+R,b+1,b+1,b+R,b+R+1);}}
@@ -5864,7 +5862,50 @@ function g2Snow(){g2Ridges([[330,92,46,0x8b9fb6,2.2,1],[460,150,80,0x9fb3ca,5.1,
   for(let i=0,n=0;i<900&&n<84;i++){const a=rnd(-1.9,1.9),d=rnd(75,250),x=Math.sin(a)*d,z=-95-Math.cos(a)*d;if(Math.hypot(x,z+95)<58||z>-60&&Math.abs(x)<60)continue;n++;TAPlant(T,scene,x,H(x,z)-0.3,z,rnd(1,1.9),'snow');}
   /* kalliopaljastumat, joiden päällä on lunta */
   { const A=[],B=[];for(let i=0;i<700&&A.length<70;i++){const a=rnd(-1.7,1.7),d=rnd(95,240),x=Math.sin(a)*d,z=-95-Math.cos(a)*d,y=H(x,z);if(y<9||z>-70&&Math.abs(x)<80)continue;const s=rnd(1.6,5);A.push([x,y+s*0.10,z,s]);B.push([x-0.12*s,y+s*0.52,z-0.10*s,s*0.86]);}g2Inst(new T.DodecahedronGeometry(1,0),0x7c828c,A,0.62);g2Inst(new T.DodecahedronGeometry(1,0),0xf6f9fd,B,0.34);}}
-function g2Apply(id){try{if(id==='city')g2City(null);else if(['guard','parade','bank','summit','prison','bomb','rescue','chopper','chase'].includes(id))g2City(id);else if(id==='field')g2Field();else if(id==='snow')g2Snow();}catch(e){console.warn('ulkoasu',e);}}
+/* ---------- satama: päivänvalo laivan kylkeen, laivan yksityiskohdat, kentän merkinnät, saaristo ja purjeveneet ---------- */
+function g2Harbor(id){const night=id==='harbor2',Z=(geo,c,x,y,z,o)=>add(geo,c,x,y,z,Object.assign({hit:false,cast:false},o||{}));
+  if(night)g2Ridges([[620,20,16,0x0b1626,1.7,0],[860,48,34,0x101d33,4.6,0]],-60,0x0a1424);
+  else g2Ridges([[640,20,20,0x64876f,1.7,0,0.30,0.42],[860,52,40,0x86a3b0,4.6,0,0.22,0.24],[1150,86,60,0xacc3d3,7.9,0]],-60,0xdbe7ee);
+  /* laivan kylki: ikkunat, nimi, raita ja pelastusveneet */
+  { const w=canvasTex(256,256,(g,W,H_)=>{g.fillStyle='#f4f3ec';g.fillRect(0,0,W,H_);for(let r=0;r<5;r++){g.fillStyle='rgba(0,0,0,.14)';g.fillRect(0,r*51+47,W,3);for(let i=0;i<7;i++){g.fillStyle=Math.random()<(night?0.6:0.12)?'#f6d68a':'#33475a';g.fillRect(12+i*35,r*51+14,20,17);g.fillStyle='rgba(255,255,255,.3)';g.fillRect(12+i*35,r*51+14,7,17);}}});
+    const m=new T.MeshLambertMaterial({map:w}),p=Z(new T.PlaneGeometry(9.9,11.8),0,-70,12,-99.2,{mat:m});const e=Z(new T.PlaneGeometry(12.3,11.8),0,-64.95,12,-105.5,{mat:m});e.rotation.y=Math.PI/2;
+    const nt=canvasTex(512,96,(g,W,h)=>{g.clearRect(0,0,W,h);g.fillStyle='#f2f4f4';g.font='700 66px Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('SAN LUMO',W/2,h/2);});Z(new T.PlaneGeometry(17,3.2),0,5,3.5,-98.42,{mat:new T.MeshLambertMaterial({map:nt,transparent:true})});
+    Z(new T.BoxGeometry(98,0.35,0.06),0xf2f0e6,-29,5.3,-98.42);for(const x of [-61.5,-56.5]){Z(new T.SphereGeometry(1,12,8),0xe8772a,x-15,14.5+(x+61.5)*0.35,-98.6).scale.set(1.9,0.75,0.8);}
+    const R=[];for(let x=-78;x<18;x+=2.4)R.push([x,6.55,-98.7,1]);const g=new T.CylinderGeometry(0.035,0.035,1.1,5);g2Inst(g,0xe8e8e0,R,1);Z(new T.BoxGeometry(98,0.06,0.05),0xe8e8e0,-29,7.05,-98.7);}
+  /* maalaukset kentällä */
+  { const L=[],Y=[];for(let x=-66;x<=66;x+=6)for(const z of [-51.5,-66])L.push([x,z,3,0.2,0]);for(let i=0;i<17;i++)Y.push([-56+i*7,-89,4.6,0.16,0.7]);for(const [x,z] of [[-52,-36],[-22,-36],[8,-36],[-56,-75],[16,-75]])for(const [dx,dz,a,b] of [[0,-1.9,7.6,0.14],[0,1.9,7.6,0.14],[-3.8,0,0.14,3.8],[3.8,0,0.14,3.8]])Y.push([x+dx,z+dz,a,b,0]);
+    const mk=(q,c)=>{const im=new T.InstancedMesh(new T.BoxGeometry(1,0.02,1),new T.MeshLambertMaterial({color:c}),q.length),o=new T.Object3D();q.forEach((p,i)=>{o.position.set(p[0],0.025,p[1]);o.scale.set(p[2],1,p[3]);o.rotation.y=p[4];o.updateMatrix();im.setMatrixAt(i,o.matrix);});im.frustumCulled=false;im.receiveShadow=true;scene.add(im);};mk(L,0xe9e7dc);mk(Y,0xe2b52c);
+    const st=new T.MeshBasicMaterial({map:tex.smoke,color:0x2c2a26,transparent:true,opacity:0.20,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});for(let i=0;i<16;i++){const m=Z(new T.PlaneGeometry(rnd(4,13),rnd(3,8)),0,rnd(-60,60),0.045,-rnd(32,88),{mat:st});m.rotation.x=-Math.PI/2;}}
+  /* saari ja majakka ulapalla */
+  { const G=new T.Group();G.position.set(150,-1.5,-430);scene.add(G);const P=(g,c,x,y,z)=>Z(g,c,x,y,z,{parent:G});const s=P(new T.SphereGeometry(1,20,10),night?0x142030:0x6d8a58,0,0,0);s.scale.set(58,15,26);const r=P(new T.SphereGeometry(1,18,8),night?0x1a2433:0x9a9484,6,-1,8);r.scale.set(66,6,30);
+    P(new T.CylinderGeometry(2.4,3.4,22,14),0xf4f1e8,10,24,4);for(const y of [19,27])P(new T.CylinderGeometry(3.0-(y-19)*0.045,3.15-(y-19)*0.045,3.2,14),0xc23a2c,10,y,4);P(new T.CylinderGeometry(1.9,1.9,3,12),night?0xffe9a8:0x9fc4d8,10,36.6,4);P(new T.ConeGeometry(2.6,2.4,12),0xc23a2c,10,39.2,4);if(night){const q=sprite(tex.star,0xfff0c0,new T.Vector3(160,35,-425),34,0.9,true);(M.g2u||(M.g2u=[])).push(()=>{q.material.opacity=0.12+0.88*Math.pow(Math.max(0,Math.sin(time*0.8)),12);});}}
+  if(night){const n=150,a=new Float32Array(n*3);for(let i=0;i<n;i++){const t=rnd(-1.5,1.5);a[i*3]=Math.sin(t)*600;a[i*3+1]=rnd(1,13);a[i*3+2]=-60-Math.cos(t)*600;}const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(a,3));const q=new T.Points(g,new T.PointsMaterial({color:0xffcf86,size:10,map:tex.smoke,transparent:true,opacity:0.9,depthWrite:false,fog:false,blending:T.AdditiveBlending}));q.frustumCulled=false;scene.add(q);return;}
+  /* purjeveneet liukuvat hiljaa */
+  const B=[];for(const [x,z,s,c] of [[-150,-260,1.4,0xffffff],[-60,-330,1.5,0xf4e6cc],[70,-250,1.2,0xffffff],[105,-300,1.5,0xe86a4a],[-230,-380,1.8,0xffffff]]){const G=new T.Group();G.position.set(x,-0.9,z);G.scale.setScalar(s);scene.add(G);const h=Z(new T.SphereGeometry(1,14,8,0,TAU,Math.PI/2,Math.PI/2),0xf6f4ee,0,0.9,0,{parent:G});h.scale.set(4.2,1.1,1.2);Z(new T.CylinderGeometry(0.06,0.08,10,6),0xb89a70,0.3,5.6,0,{parent:G});
+    const t=(p)=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.computeVertexNormals();Z(g,0,0,0,0,{parent:G,mat:new T.MeshLambertMaterial({color:c,side:T.DoubleSide,emissive:0x3a3833})});};t([0.1,1.6,0.05, 0.1,10.2,0.05, -3.8,1.6,0.5]);t([0.6,1.5,0.05, 0.5,8.8,0.05, 4.0,1.3,0.4]);B.push([G,x,rnd(0,6)]);}
+  (M.g2u||(M.g2u=[])).push(()=>{for(const [G,x,p] of B){G.position.x=x+((time*1.1+p*9)%90);G.rotation.x=0.05*Math.sin(time*0.7+p);}});
+  g2Birds(-20,30,-112,30,12,0xf6f7f8);}
+/* ---------- aavikko: kerrokselliset pöytävuoret, dyynit, keidas ja savikylä ---------- */
+function g2DesertCol(c,x,y,z){const n=0.5+0.5*Math.sin(x*0.35)*Math.cos(z*0.3),w=0.5+0.5*Math.sin(x*0.055+z*0.12+2*Math.sin(x*0.02)),k=Math.exp(-(x*x+(z+92)*(z+92))/1300),o=Math.hypot(x+52,z+58);c.setRGB(0.80+0.05*n,0.67+0.05*n,0.50+0.04*n);c.lerp(g2c(0.90,0.78,0.61),0.55*w);c.lerp(g2c(0.62,0.50,0.36),k*0.55);c.lerp(g2c(0.36,0.46,0.20),0.8*rvS(15,8.5,o+1.5*n));
+  const rx=-6+16*Math.sin((z+92)*0.026);if(z<-14&&z>-92)c.lerp(g2c(0.60,0.47,0.33),0.6*rvS(4.2,2.2,Math.abs(x-rx)));}
+function g2Mesa(x,z,r,h,s){const n=26,rows=[[0,1.32,0],[0.30,1.12,1],[0.34,1.03,2],[0.55,1.00,0],[0.60,0.96,2],[0.82,0.94,1],[0.90,0.92,3],[1,0.90,3]],C=[[0.66,0.37,0.24],[0.74,0.46,0.30],[0.56,0.29,0.19],[0.80,0.56,0.38]],P=[],K=[],I=[],R=rows.length,y0=-14;
+  for(let k=0;k<R;k++)for(let i=0;i<=n;i++){const a=(i%n)/n*TAU,j=1+0.15*Math.sin(a*3+s)+0.08*Math.sin(a*7+s*2)+(k<R-1?0.035*Math.sin(a*13+k*1.7+s):0),q=r*rows[k][1]*j,v=0.92+0.14*Math.sin(i*2.7+k*1.9+s),c=C[rows[k][2]];P.push(Math.cos(a)*q,rows[k][0]*(h-y0)+y0,Math.sin(a)*q*0.8);K.push(c[0]*v,c[1]*v,c[2]*v);if(i<n&&k<R-1){const b=k*(n+1)+i;I.push(b,b+n+1,b+1,b+1,b+n+1,b+n+2);}}
+  const t=P.length/3;P.push(0,h+0.5,0);K.push(0.80,0.58,0.40);for(let i=0;i<n;i++){const b=(R-1)*(n+1)+i;I.push(b,t,b+1);}
+  let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('color',new T.Float32BufferAttribute(K,3));g.setIndex(I);g=g.toNonIndexed();g.computeVertexNormals();const m=new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));m.position.set(x,0,z);scene.add(m);}
+function g2Desert(){const Z=(geo,c,x,y,z,o)=>add(geo,c,x,y,z,Object.assign({hit:false,cast:true},o||{}));
+  g2Ridges([[700,46,34,0xb98a6c,2.4,0],[930,92,58,0xc9a68c,5.8,0]],-60,0xf0e2cc);
+  for(const [x,z,r,h,s] of [[-150,-330,46,58,1],[-62,-420,58,74,2.4],[52,-360,34,66,3.1],[128,-300,40,48,4.2],[215,-380,62,70,5.5],[-265,-300,56,62,6.6],[92,-440,48,88,7.3]])g2Mesa(x,z,r,h,s);
+  for(const [x,z,h,s] of [[-104,-285,34,1.2],[10,-318,40,2.2],[172,-265,30,3.6]])g2Mesa(x,z,7,h,s);
+  /* savikylä leirin takana */
+  { const wt=canvasTex(256,128,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);for(let i=0;i<140;i++){g.fillStyle='rgba(120,80,40,'+rnd(0.02,0.08)+')';g.fillRect(Math.random()*w,Math.random()*h,rnd(4,40),rnd(1,5));}g.fillStyle='#4a2f1e';g.fillRect(104,62,36,66);g.fillStyle='#2f7f8c';g.fillRect(109,67,26,61);for(const x of [28,184]){g.fillStyle='#4a2f1e';g.fillRect(x,44,30,30);g.fillStyle='#6a4428';g.fillRect(x+13,44,4,30);}g.fillStyle='#7a5434';for(let x=8;x<w;x+=26)g.fillRect(x,12,7,7);}),ms=[0xd9b185,0xe6c79c,0xc99a6e,0xefdcbc].map(c=>new T.MeshLambertMaterial({map:wt,color:c}));
+    let i=0;for(const [x,z,w,h,d] of [[-78,-176,11,5,8],[-64,-182,9,7,8],[-51,-175,10,4.4,8],[-38,-184,8,6.4,8],[-24,-178,12,5,9],[-8,-186,9,8.2,8],[6,-179,10,5,8],[20,-187,11,6.6,9],[35,-178,9,4.6,8],[48,-184,10,7,8],[63,-177,11,5,9]]){const y=H(x,z)-0.4,ry=0.25*Math.sin(x),m=ms[i%4];Z(new T.BoxGeometry(w,h,d),0,x,y+h/2,z,{mat:m,ry});Z(new T.BoxGeometry(w+0.3,0.5,d+0.3),0xcaa079,x,y+h+0.2,z,{ry});if(i%3===1)Z(new T.BoxGeometry(w*0.5,2.6,d*0.55),0,x+1,y+h+1.5,z,{mat:m,ry});if(i%4===2)Z(new T.BoxGeometry(w*0.7,0.08,2.6),[0xb8432f,0x2f7f8c,0xe0a83a][i%3],x,y+3,z+d/2+1.2,{ry,rx:0.2});i++;}
+    /* vanha linnake: tornit ja sakarat */
+    const x=-1,z=-196,y=H(x,z)-0.4,fm=new T.MeshLambertMaterial({color:0xdcbb8e,map:tile(noiseTex(128,[244,236,222],22),3,2)});Z(new T.BoxGeometry(24,7,10),0,x,y+3.5,z,{mat:fm});for(const [a,h] of [[-12,11],[12,11],[3,14.5]]){Z(new T.CylinderGeometry(2.3,2.9,h,10),0,x+a,y+h/2,z+2,{mat:fm});Z(new T.CylinderGeometry(2.8,2.5,0.9,10),0xcaa079,x+a,y+h+0.3,z+2);}const cr=[];for(let k=0;k<13;k++)cr.push([x-12+k*2,y+7.5,z+4.8,0.8]);g2Inst(new T.BoxGeometry(1,1,1),0xd2b083,cr,1.2);Z(new T.BoxGeometry(3,4.4,0.2),0x4a2f1e,x-4.5,y+2.2,z+5.05);}
+  /* keidas: ranta, ruoho ja lisää palmuja leirin sivussa */
+  { const y=H(-52,-58)+0.09,m=Z(new T.CircleGeometry(8.4,28),0x4fb0b8,-52,y,-58,{cast:false});m.rotation.x=-Math.PI/2;m.scale.set(1.12,0.86,1);const m2=Z(new T.CircleGeometry(5.6,24),0x2b8296,-52,y+0.02,-58,{cast:false});m2.rotation.x=-Math.PI/2;m2.scale.set(1.12,0.86,1);
+    for(const [x,z] of [[-62,-60],[-60,-50],[-65,-55],[-51,-48.5],[-43,-52],[-61,-67],[-50,-68]])palm(x,z,rnd(0.9,1.35));const L=[],F=[];for(let i=0;i<90;i++){const a=rnd(0,TAU),r=rnd(9.3,12.5),x=-52+Math.cos(a)*r*1.1,z=-58+Math.sin(a)*r*0.88;L.push([x,H(x,z)+0.18,z,rnd(0.3,0.75)]);if(i%2)F.push([x+rnd(-1,1),H(x,z)+0.55,z+rnd(-1,1),rnd(0.06,0.10)]);}g2Inst(new T.IcosahedronGeometry(1,1),0x5f8c38,L,0.62);g2Inst(new T.IcosahedronGeometry(1,0),0xe85a78,F,1);}
+  g2Birds(30,62,-170,44,6);}
+function g2Apply(id){try{if(id==='city')g2City(null);else if(['guard','parade','bank','summit','prison','bomb','rescue','chopper','chase'].includes(id))g2City(id);else if(id==='field')g2Field();else if(id==='snow')g2Snow();else if(id==='harbor'||id==='hostage'||id==='harbor2')g2Harbor(id);else if(id==='heli')g2Desert();}catch(e){console.warn('ulkoasu',e);}}
 CAMO.duel=[0x9a9468,0x847e54,0xaaa078,0x6f6a48];REV.duel=REV.field||REV.harbor;GRADE.duel={s:1.10,c:1.05,t:[1.01,1.0,0.98],l:[0.002,0.004,0.006],b:0.2,thr:0.92};
 HINTS.duel='Älä katso kallioita vaan vettä. Kun järvessä välähtää, hän on suoraan sen yläpuolella pensaan takana, ja pensaan läpi saa ampua. Kun hän vaihtaa paikkaa, linnut lähtevät vanhasta paikasta ja kivi putoaa veteen uuden alla. Hattu pensaan päällä voi olla kepissä: katso vedestä, onko sen alla ketään.';
 Object.assign(TRD,{
@@ -6644,7 +6685,7 @@ const WATER_FS='precision highp float;uniform vec3 cameraPosition;uniform float 
 ' float sp=pow(max(dot(r,uSun),0.0),180.0)*3.0+pow(max(dot(r,uSun),0.0),18.0)*0.15;col+=uSunC*sp;\n'+
 ' float d=length(cameraPosition-vW);float f=clamp((d-uFogN)/(uFogF-uFogN),0.0,1.0);gl_FragColor=vec4(mix(col,uFog,f),1.0);}';
 function waterMat(night){if(!gfxHigh()||!T.RawShaderMaterial)return null;try{const sd=(M.sunDir||new T.Vector3(0.5,0.5,-0.6)).clone().normalize(),fg=scene.fog;
-  const m=new T.RawShaderMaterial({vertexShader:WATER_VS,fragmentShader:WATER_FS,uniforms:{uT:{value:0},uDeep:{value:new T.Color(night?0x04101c:0x0f3a58)},uSky:{value:new T.Color(night?0x0a1424:0x6a9ccc)},
+  const m=new T.RawShaderMaterial({vertexShader:WATER_VS,fragmentShader:/^harbor|^hostage/.test(M.def.id)?WATER_FS.replace(' vec3 n=normalize(',' g*=1.0/(1.0+max(0.0,length(cameraPosition-vW)-70.0)*0.018);vec3 n=normalize('):WATER_FS,uniforms:{uT:{value:0},uDeep:{value:new T.Color(night?0x04101c:0x0f3a58)},uSky:{value:new T.Color(night?0x0a1424:0x6a9ccc)},
     uHor:{value:new T.Color(night?0x182640:0xc8d8e4)},uSun:{value:sd},uSunC:{value:new T.Color(night?0x8aa0c8:0xfff0d0)},uFog:{value:fg?fg.color.clone():new T.Color(0xb4c6d3)},uFogN:{value:fg?fg.near:110},uFogF:{value:fg?fg.far:620}}});
   M.waterM=m;return m;}catch(e){console.warn(e);return null;}}
 
