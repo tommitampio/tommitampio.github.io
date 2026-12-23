@@ -1182,7 +1182,7 @@ function buildHarbor(){
   const crew={vest:0x2a2f36,helm:0x2a2d33,pack:0x22262c};
   const W=[[[-36,-48],[-20,-48]],[[10,-48],[26,-47]],[[-40,-62],[-22,-63]],[[14,-62],[34,-63]],[[-18,-76],[0,-77]],[[22,-77],[44,-78]],[[-60,-86],[-44,-88]],[[30,-92],[16,-93]]];
   for(const w of W)makeSoldier(w[0][0],w[0][1],Object.assign({extra:{wps:w}},crew));
-  for(const [x,z,y] of [[-14,-41,5.18],[34,-40,5.18],[30,-105.5,6.0]]){const t=makeSoldier(x,z,Object.assign({extra:{wps:[[x,z]],tower:true}},crew));t.g.position.y=y;}
+  for(const [x,z,y] of [[-14,-41,5.18],[34,-40,5.18],[26,-105.5,6.0]]){const t=makeSoldier(x,z,Object.assign({extra:{wps:[[x,z]],tower:true}},crew));t.g.position.y=y;}
   const boss=makeBoss(44,-88,{vest:0x7a1a1a,helm:0xf2f2f2,pack:0x2a2a2a},'Pomo');
   boss.ride=bt;boss.via=[52,-95];boss.door=[-0.5,-2.1];boss.seat=[-0.6,0.75,0];boss.seatRy=Math.PI/2;boss.show=true;
   boss.onBoard=()=>{boss.boarded=true;boss.baseY=2.85;if(M.state==='play')msg('Pomo hyppäsi veneeseen!',1500);};

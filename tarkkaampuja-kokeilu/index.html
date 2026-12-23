@@ -390,6 +390,7 @@ body.coaching #hint{display:none!important}
 <script src="ta-photo-rail.js?v=5"></script>
 <script src="ta-scenery-v5.js?v=5"></script>
 <script src="ta-photo-air.js"></script>
+<script src="ta-ships.js?v=1"></script>
 </head>
 <body><div id="testBadge" style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99999;background:#1f9d55;color:#fff;font:bold 12px sans-serif;padding:3px 10px;border-radius:0 0 8px 8px;pointer-events:none">TESTIVERSIO</div>
 <div id="vig"></div>
@@ -1161,6 +1162,12 @@ function bossFlee(s,dt){if(s.mode!=='escape')return false;const g=s.g,v=s.ride;
 function bossOut(b,v){b.inside=false;b.mode='run';b.g.visible=true;const d=v.g.localToWorld(new T.Vector3(b.door[0],0,b.door[1]));b.g.position.set(d.x,H(d.x,d.z),d.z);b.dest=coverFor(b);}
 
 /* ---------- 5. Satama ---------- */
+/* rahtilaiva laiturissa: tarkka malli piirretään, ja luoti osuu näkymättömiin laatikoihin (runko, keulakansi, kansirakennus, konttipinot).
+   Köydet kiinnittyvät laiturin pollareihin, joita on 14 m välein (b0 = jokin pollarin x) */
+function dockShip(cx,z,o){const S=TAShips.cargo(T,scene,Object.assign({b0:-140-cx},o)),G=S.g,hid=TASceneryHidden(T),B=(w,h,d,x,y,zz)=>add(new T.BoxGeometry(w,h,d),0,x,y,zz,{parent:G,mat:hid,cast:false});G.position.set(cx,-0.9,z);
+  B(104,9.8,14,-10,1.9,0);B(9,12.1,10.4,47.2,3.05,0);B(9,12.1,5.4,56,3.05,0);const h=S.house;B(h[1],h[3]+3,h[2],h[0],S.D+(h[3]+3)/2,0);B(4,8,3.4,h[0]-3.6,S.top+4,0);for(const [x,n,zz] of S.stacks)B(S.LEN,n*2.61+1.1,2.5,x,S.D+(n*2.61+1.1)/2,zz);
+  if(o&&o.night)for(const [x,y,zz,k] of [[h[0]+6.6,S.top-5.5,7.4,3.2],[h[0]-4,S.top-8,7.4,2.6],[60.2,S.FC+7.4,0,2.2],[h[0],S.top+8.6,0,2.2],[-10.6,S.D+6.4,6.4,2.4],[15.8,S.D+6.4,6.4,2.4],[41,S.D+6.4,6.4,2.4]]){const q=sprite(tex.smoke,0xffe0a2,new T.Vector3(x,y,zz),k,0.8,true);scene.remove(q);G.add(q);}
+  return S;}
 function boatGeo(){if(boatGeo.c)return boatGeo.c;
   const N=18,xs=[],hw=[],yd=[],yk=[];
   for(let i=0;i<=N;i++){const t=i/N,u=Math.max(0,(t-0.5)/0.5);xs.push(-3.4+7*t);hw.push(1.15*Math.pow(Math.max(0,1-Math.pow(u,1.7)),0.6));yd.push(0.70+0.30*Math.pow(Math.max(0,(t-0.4)/0.6),1.8));yk.push(-0.45+0.62*Math.pow(t,3.2));}
@@ -1181,7 +1188,7 @@ function boatGeo(){if(boatGeo.c)return boatGeo.c;
   const edge=(()=>{const p=[],ix=[];for(let i=0;i<=N;i++)for(const sd of [-1,1]){p.push(xs[i],yd[i]+0.012,sd*hw[i]*0.995,xs[i],yd[i]+0.012,sd*hw[i]*0.9);}
     for(let i=0;i<N;i++)for(const sd of [0,2]){const a=i*4+sd,b=a+1,c=a+5,d=a+4;ix.push(a,b,c,a,c,d);}return mk(p,ix);})();
   return boatGeo.c={hull,deck:deckG(0,0),fore:deckG(10,0.014),stripe,pin,edge};}
-function makeBoat(x,z,ry){const v={type:'boat',dead:false,hp:4,size:3.2,wheels:[],smokeT:0,spd:0,hd:ry,pts:300,hitTxt:'Osuma veneeseen',killMsg:'Vene tuhottu!'};
+function makeBoat(x,z,ry,kind,opt){const v={type:'boat',dead:false,hp:4,size:3.2,wheels:[],smokeT:0,spd:0,hd:ry,pts:300,hitTxt:'Osuma veneeseen',killMsg:'Vene tuhottu!'};
   const g=new T.Group();v.g=g;const ud={veh:v},P=(geo,m,px,py,pz,o)=>vpart(g,ud,geo,m,px,py,pz,o);
   const BG=boatGeo(),HM=new T.MeshPhongMaterial({color:0xf6f7f4,shininess:90,specular:0x999999,side:T.DoubleSide}),
     DM=new T.MeshPhongMaterial({color:0xb98d58,shininess:25,specular:0x222222,side:T.DoubleSide}),
@@ -1212,7 +1219,7 @@ function makeBoat(x,z,ry){const v={type:'boat',dead:false,hp:4,size:3.2,wheels:[
   // perän kaiteet
   for(const zz of [-0.95,0.95])P(new T.BoxGeometry(0.05,0.55,0.05),CH,-3.05,1.0,zz);
   P(new T.BoxGeometry(0.04,0.04,1.95),CH,-3.05,1.29,0);
-  TAFinishBoat(T,g);TAFinishWater(T,g);TARefineHarborBoat(T,g);g.position.set(x,-0.9,z);g.rotation.y=ry;scene.add(g);v.pos=g.position;M.vehicles.push(v);
+  TAShips.boat(T,g,kind||'sport',opt,true);g.position.set(x,-0.9,z);g.rotation.y=ry;scene.add(g);v.pos=g.position;M.vehicles.push(v);
   v.onDisable=()=>{v.go=false;const b=M.boss;if(b&&b.alive&&b.inside&&b.ride===v){b.seat=[-2.5,0.78,0];b.seatRy=0;b.g.visible=true;msg('Moottori sammui! Pomo jäi veneeseen – ammu hänet tai upota vene',2600);}else msg('Veneen moottori sammui!',1500);};
   v.onDestroy=()=>{explode(v.pos.clone().setY(v.pos.y+1.4),6,1.5,true);const b=M.boss;if(b&&b.alive&&b.inside&&b.ride===v)killSoldier(b,false,null,v.pos.clone());};
   return v;}
@@ -1230,16 +1237,9 @@ function buildHarbor(){
   const wt=tile(noiseTex(256,[44,96,128],34),70,70);M.water=wt;
   const sea=new T.Mesh(new T.PlaneGeometry(3200,3200),new T.MeshPhongMaterial({color:0x5a8fb0,map:wt,shininess:70,specular:0x8aa8bb}));
   sea.rotation.x=-Math.PI/2;sea.position.set(0,-0.9,-96.5-1600);sea.receiveShadow=true;sea.userData={water:true};scene.add(sea);M.hitList.push(sea);M.sea=sea;
-  // rahtilaiva laiturissa
-  const hs=new T.Shape();[[-48,-7],[50,-7],[64,0],[50,7],[-48,7],[-50,0]].forEach((p,i)=>i?hs.lineTo(p[0],p[1]):hs.moveTo(p[0],p[1]));
-  const hg=new T.ExtrudeGeometry(hs,{depth:9.5,bevelEnabled:false});hg.rotateX(-Math.PI/2);add(hg,0x1f3048,-30,-3.6,-105.5);
-  const bg=new T.ExtrudeGeometry(hs,{depth:1.2,bevelEnabled:false});bg.rotateX(-Math.PI/2);bg.scale(1.004,1,1.02);add(bg,0x8a2a1e,-30,-1.5,-105.5,{cast:false});
-  const dg=new T.ExtrudeGeometry(hs,{depth:0.15,bevelEnabled:false});dg.rotateX(-Math.PI/2);add(dg,0x7a3a2a,-30,5.85,-105.5,{cast:false});
-  add(new T.BoxGeometry(10,12,12.5),0xf0f0ea,-70,12,-105.5);add(new T.BoxGeometry(10.2,1.2,12.7),0x1e2a36,-70,16.6,-105.5,{cast:false});
-  add(new T.BoxGeometry(4,1,17),0xf0f0ea,-66,17.8,-105.5);add(new T.BoxGeometry(3.4,6,3.4),0xb8322a,-74,21,-105.5);add(new T.BoxGeometry(3.5,1.2,3.5),0x111111,-74,24.4,-105.5,{cast:false});
-  add(new T.CylinderGeometry(0.1,0.1,7,6),0x888888,-67,21.5,-105.5,{cast:false,hit:false});
+  // rahtilaiva laiturissa: malli tiedostossa ta-ships.js, osumapinnat dockShipissä
+  dockShip(-19.5,-105.5,{name:'SAN LUMO',line2:'NORDSEA',seed:5,night:M.def.id==='harbor2'});
   const CC=['#b8452f','#2f5f8a','#3f7f4a','#c9a227','#7a3a6a','#d0d0c8','#2a6a6a','#8a5a2a'],cmC={},cmat=c=>cmC[c]||(cmC[c]=new T.MeshLambertMaterial({map:corrTex(c)}));
-  for(let x=-56;x<=22;x+=6.6)for(const zc of [-108.6,-102.4]){const h=1+Math.floor(Math.random()*3);add(new T.BoxGeometry(6.06,2.59*h,6),0,x,6+1.295*h,zc,{mat:cmat(pick(CC))});}
   // nosturit
   const crane=(cx,col)=>{for(const lx of [-5.5,5.5]){for(const lz of [-83.5,-95])add(new T.BoxGeometry(0.9,28,0.9),col,cx+lx,14,lz);add(new T.BoxGeometry(0.8,0.8,11.5),col,cx+lx,9,-89.25,{cast:false});}
     for(const lz of [-83.5,-95])add(new T.BoxGeometry(12,1.3,1.3),col,cx,27.6,lz);
@@ -1265,7 +1265,7 @@ function buildHarbor(){
   const crew={vest:0x2a2f36,helm:0x2a2d33,pack:0x22262c};
   const W=[[[-36,-48],[-20,-48]],[[10,-48],[26,-47]],[[-40,-62],[-22,-63]],[[14,-62],[34,-63]],[[-18,-76],[0,-77]],[[22,-77],[44,-78]],[[-60,-86],[-44,-88]],[[30,-92],[16,-93]]];
   for(const w of W)makeSoldier(w[0][0],w[0][1],Object.assign({extra:{wps:w}},crew));
-  for(const [x,z,y] of [[-14,-41,5.18],[34,-40,5.18],[30,-105.5,6.0]]){const t=makeSoldier(x,z,Object.assign({extra:{wps:[[x,z]],tower:true}},crew));t.g.position.y=y;}
+  for(const [x,z,y] of [[-14,-41,5.18],[34,-40,5.18],[32.5,-105.5,8.22]]){const t=makeSoldier(x,z,Object.assign({extra:{wps:[[x,z]],tower:true}},crew));t.g.position.y=y;}
   const boss=makeBoss(44,-88,{vest:0x7a1a1a,helm:0xf2f2f2,pack:0x2a2a2a},'Pomo');
   boss.ride=bt;boss.via=[52,-95];boss.door=[-0.5,-2.1];boss.seat=[-0.6,0.75,0];boss.seatRy=Math.PI/2;boss.show=true;
   boss.onBoard=()=>{boss.boarded=true;boss.baseY=2.85;if(M.state==='play')msg('Pomo hyppäsi veneeseen!',1500);};
@@ -1923,15 +1923,9 @@ function buildHarborRoad(){
   const sea=new T.Mesh(new T.PlaneGeometry(3200,3200),new T.MeshPhongMaterial({color:0x5a8fb0,map:wt,shininess:70,specular:0x8aa8bb}));
   sea.rotation.x=-Math.PI/2;sea.position.set(0,-0.9,-96.5-1600);sea.receiveShadow=true;sea.userData={water:true};scene.add(sea);M.hitList.push(sea);M.sea=sea;
   // rahtilaivat laiturissa
-  const hs=new T.Shape();[[-48,-7],[50,-7],[64,0],[50,7],[-48,7],[-50,0]].forEach((q,i)=>i?hs.lineTo(q[0],q[1]):hs.moveTo(q[0],q[1]));
-  for(const [sx,col] of [[-150,0x1f3048],[135,0x3a2a2a]]){
-    const hg=new T.ExtrudeGeometry(hs,{depth:9.5,bevelEnabled:false});hg.rotateX(-Math.PI/2);add(hg,col,sx,-3.6,-110.5);
-    const bg=new T.ExtrudeGeometry(hs,{depth:1.2,bevelEnabled:false});bg.rotateX(-Math.PI/2);bg.scale(1.004,1,1.02);add(bg,0x8a2a1e,sx,-1.5,-110.5,{cast:false});
-    const dg=new T.ExtrudeGeometry(hs,{depth:0.15,bevelEnabled:false});dg.rotateX(-Math.PI/2);add(dg,0x7a3a2a,sx,5.85,-110.5,{cast:false});
-    add(new T.BoxGeometry(10,12,12.5),0xf0f0ea,sx-40,12,-110.5);add(new T.BoxGeometry(10.2,1.2,12.7),0x1e2a36,sx-40,16.6,-110.5,{cast:false});
-    add(new T.BoxGeometry(3.4,6,3.4),0xb8322a,sx-44,21,-110.5);}
+  dockShip(-139.6,-105.5,{name:'SAN LUMO',line2:'NORDSEA',seed:5,b0:-300+139.6});
+  dockShip(145.4,-105.5,{name:'AURELIA',line2:'CORALLA',seed:23,b0:-300-145.4,pal:{c0:'#7c2f28',c1:'#5c231f',boot:'#23292e'},funnel:[0x23292e,0xe9e6da]});
   const CC=['#b8452f','#2f5f8a','#3f7f4a','#c9a227','#7a3a6a','#d0d0c8','#2a6a6a','#8a5a2a'],cmC={},cmat=c=>cmC[c]||(cmC[c]=new T.MeshLambertMaterial({map:corrTex(c)}));
-  for(const sx of [-150,135])for(let x=sx-24;x<=sx+36;x+=6.6)for(const zc of [-113,-107]){const h=1+Math.floor(Math.random()*3);add(new T.BoxGeometry(6.06,2.59*h,6),0,x,6+1.295*h,zc,{mat:cmat(pick(CC))});}
   // nosturit
   const crane=(cx,col)=>{for(const lx of [-5.5,5.5]){for(const lz of [-86,-95])add(new T.BoxGeometry(0.9,28,0.9),col,cx+lx,14,lz);add(new T.BoxGeometry(0.8,0.8,9.5),col,cx+lx,9,-90.5,{cast:false});}
     for(const lz of [-86,-95])add(new T.BoxGeometry(12,1.3,1.3),col,cx,27.6,lz);
@@ -4406,23 +4400,28 @@ function smugShip(x,z,ry){const G=new T.Group();G.position.set(x,0,z);G.rotation
   const N=44,LV=[-2.5,0.9,3.2,6.4,9.6],L=122,pos=[],uv=[],ix=[],dk=[],dix=[];
   const sheer=t=>9.6+2.4*Math.pow(Math.max(0,(t-0.72)/0.28),1.6)+0.8*Math.pow(Math.max(0,(0.12-t)/0.12),1.5);
   for(let i=0;i<=N;i++){const t=i/N;for(const sd of [-1,1])for(let j=0;j<5;j++){const v=j/4,bow=Math.max(0,(t-0.70)/0.30),st=Math.max(0,(0.10-t)/0.10),w=8.6*Math.pow(Math.max(0,1-Math.pow(bow,2.1-0.7*v)),0.62-0.12*v)*(1-0.34*st*(1-v)),yy=j===4?sheer(t):LV[j]*(1+(sheer(t)/9.6-1)*v),xx=-L/2+L*t+bow*bow*(v*5.5-1.2)-st*v*1.6;
-      pos.push(xx,yy,sd*w);uv.push(t,v);if(j===4)dk.push([xx,yy-1.1,w*0.985]);}}
+      pos.push(xx,yy,sd*w);uv.push(t,(yy+2.5)/14.8);if(j===4)dk.push([xx,yy-1.1,w*0.985]);}}
   for(let i=0;i<N;i++)for(let k=0;k<2;k++)for(let j=0;j<4;j++){const a=i*10+k*5+j,b=a+1,c=a+11,d=a+10;ix.push(a,b,c,a,c,d);}
   for(let j=0;j<4;j++)ix.push(j,j+1,j+6,j,j+6,j+5);
   const hg=new T.BufferGeometry();hg.setAttribute('position',new T.Float32BufferAttribute(pos,3));hg.setAttribute('uv',new T.Float32BufferAttribute(uv,2));hg.setIndex(ix);hg.computeVertexNormals();
-  const ht=canvasTex(1024,256,(g,w,h)=>{const q=g.createLinearGradient(0,0,0,h);q.addColorStop(0,'#3d5d82');q.addColorStop(0.55,'#304c6e');q.addColorStop(1,'#263c58');g.fillStyle=q;g.fillRect(0,0,w,h);
-    g.fillStyle='#8c2f26';g.fillRect(0,h*0.74,w,h*0.26);g.fillStyle='#d8dce2';g.fillRect(0,h*0.725,w,4);g.fillStyle='#c9ced6';g.fillRect(0,5,w,5);
-    g.strokeStyle='rgba(8,14,24,.45)';g.lineWidth=1;for(let i=1;i<34;i++){g.beginPath();g.moveTo(i*30,0);g.lineTo(i*30,h);g.stroke();}for(const y of [52,98,146]){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke();}
-    for(let i=0;i<120;i++){const X=Math.random()*w,Y=Math.random()*h*0.7,l=rnd(14,90);const r=g.createLinearGradient(0,Y,0,Y+l);r.addColorStop(0,'rgba(150,78,36,'+rnd(0.35,0.75)+')');r.addColorStop(1,'rgba(150,78,36,0)');g.fillStyle=r;g.fillRect(X,Y,rnd(1.5,5),l);}
-    for(let i=0;i<26;i++){g.fillStyle='rgba(120,60,34,.32)';g.beginPath();g.ellipse(Math.random()*w,h*rnd(0.66,0.8),rnd(8,34),rnd(3,8),0,0,TAU);g.fill();}
-    g.fillStyle='#0a0f18';g.beginPath();g.arc(w*0.905,h*0.3,7,0,TAU);g.fill();g.strokeStyle='#9aa4b2';g.lineWidth=4;g.beginPath();g.moveTo(w*0.905,h*0.33);g.lineTo(w*0.905,h*0.46);g.moveTo(w*0.893,h*0.43);g.quadraticCurveTo(w*0.905,h*0.5,w*0.917,h*0.43);g.stroke();
-    g.fillStyle='rgba(240,244,250,.85)';g.font='bold 9px sans-serif';for(let i=0;i<6;i++){g.fillRect(w*0.955,h*(0.5+i*0.045),7,2);g.fillRect(w*0.03,h*(0.5+i*0.045),7,2);}});
-  G.add(new T.Mesh(hg,em(ht,0.7)));
+  /* ruosteinen musta runko: sama kylkikuva kuin sataman laivoissa, mutta huonosti pidetty */
+  const ht=TAShips.hullTex(T,{seed:77,rust:4.2,wl:3.4/14.8,dk:12.1/14.8,c0:'#4d5256',c1:'#34383b',boot:'#6e2a22',line:'rgba(196,196,186,.75)',patch:'rgba(120,128,130,.16)',name:'CALA NEGRA',nameX:0.81,nameY:0.70,nameS:26});
+  G.add(new T.Mesh(hg,em(ht,0.42)));
   const dp=[],di=[];dk.forEach((q,i)=>dp.push(q[0],q[1],i%2?q[2]:-q[2]));for(let i=0;i<N;i++){const a=i*2;di.push(a,a+1,a+3,a,a+3,a+2);}const dg=new T.BufferGeometry();dg.setAttribute('position',new T.Float32BufferAttribute(dp,3));dg.setIndex(di);dg.computeVertexNormals();G.add(new T.Mesh(dg,pl(0x6a3a30,0.25)));
   /* kontit riveissä: viisi väriä, vajaita pinoja */
-  const cols=['#a8452f','#2f5f8a','#3f7f4a','#c9962a','#8a8f94'],M4=new T.Matrix4(),bx=new T.BoxGeometry(11.6,2.6,2.45),by=cols.map(()=>[]);
-  for(const [cx,mx] of [[-21,4],[-8.6,5],[12.4,5],[24.8,4],[37.2,2]])for(let r=0;r<6;r++){const h=Math.max(1,mx-(Math.random()<0.45?1:0)-(Math.random()<0.2?1:0));for(let k=0;k<h;k++)by[Math.floor(Math.random()*5)].push([cx+rnd(-0.08,0.08),10.1+k*2.66,(r-2.5)*2.58]);}
-  by.forEach((L_,k)=>{if(!L_.length)return;const im=new T.InstancedMesh(bx,em(corrTex(cols[k]),0.24,{side:T.FrontSide}),L_.length);im.frustumCulled=false;L_.forEach((q,i)=>{M4.makeTranslation(q[0],q[1],q[2]);im.setMatrixAt(i,M4);});G.add(im);});
+  const by=[];
+  for(const [cx,mx] of [[-21,4],[-8.6,5],[12.4,5],[24.8,4],[37.2,2]])for(let r=0;r<6;r++){const h=Math.max(1,mx-(Math.random()<0.45?1:0)-(Math.random()<0.2?1:0));for(let k=0;k<h;k++)by.push([cx+rnd(-0.08,0.08),10.1+k*2.66,(r-2.5)*2.58,pick(TAShips.PAL)]);}
+  TAShips.boxes(T,G,by,11.6,1.15);
+  /* lastiluukkujen reunat, sidontasillat, keulan vinssit, ankkurit, kupu ja pollarit yhtenä verkkona */
+  TAShips.put(T,G,'emalaiva'+(M.def.id==='raid'),K=>{const w=(x,v)=>raHull(x,v);K.on('paint');for(const c of [-21,-8.6,12.4,24.8,37.2])K.box(0x5c6264,c,9.05,0,11.9,0.7,Math.min(15.4,2*w(c+5,1)-1.0));
+    for(const x of [-27.2,-14.8,-2.4,6.2,18.6,31.0]){for(const z of [-7.0,-3.5,0,3.5,7.0])K.box(0x8d9390,x,11.6,z,0.26,5.4,0.2);for(const y of [11.4,14.2])K.box(0x7d8481,x,y,0,0.7,0.14,14.4);for(const s of [-1,1])K.rail(0xa9afab,[[x,14.27,s*7.1],[x,14.27,s*3.5],[x,14.27,s*0.02]],0.95,2,0.06);}
+    if(M.def.id!=='raid')for(const s of [-1,1]){const p=[];for(let x=-59;x<=46;x+=2.6)p.push([x,8.55+0.95,s*(w(x,1)-0.15)]);K.rail(0xb2b8b4,p,1.0,3,0.06);}
+    for(const s of [-1,1]){K.loft(0x4e5a48,[[[51.5,11.0,s*1.5],1.1,0.7,0.15],[[51.5,11.8,s*1.5],0.95,0.6,0.15]],'y');K.cyl(0x434e3e,51.5,12.3,s*1.5,0.62,0.62,1.1,14,{rx:Math.PI/2});for(const d of [-0.6,0.6])K.cyl(0x5f6c58,51.5,12.3,s*1.5+d,0.85,0.85,0.1,16,{rx:Math.PI/2});K.rod(0x231f1c,[52.4,12,s*1.5],[56.5,11.3,s*1.1],0.24);
+      const ax=50.5,az=s*(w(ax,0.62)+0.12);K.cyl(0x1b2024,ax,7.6,az,0.75,0.75,0.24,16,{rx:Math.PI/2});K.rod(0x15181b,[ax,8.0,az+s*0.1],[ax,5.6,az+s*0.06],0.32);K.box(0x15181b,ax,5.5,az+s*0.06,2.1,0.34,0.36);for(const d of [-0.95,0.95])K.box(0x15181b,ax+d,5.95,az+s*0.08,0.3,1.0,0.32,{rz:-d*0.35});
+      for(const x of [-57,-36,44,48.5])for(const d of [-0.4,0.4])K.cyl(0x22282c,x+d,x>43?11.3:9.1,s*Math.max(0.9,w(x,1)-0.9),0.2,0.22,0.8,9);}
+    K.ball(0xd5d7d2,-46.5,25.6,-4.2,1.05);K.cyl(0xb9bdb8,-46.5,24.6,-4.2,0.5,0.7,1.0,12);for(const z of [-6.5,6.5]){K.cyl(0x3a4146,-38.4,24.6,z,0.10,0.14,0.8,8);K.ball(0x3a4146,-38.3,25.2,z,0.36);}
+    for(let i=0;i<4;i++){const y=11.95+i*3;const d=i%2?1:-1;K.rod(0x9aa09c,[-44+4.4*d,y-1.5,7.75],[-44+0.6*d,y+1.45,7.75],0.3);}
+  },false);
   /* kansirakennus perässä: kerrokset, komentosilta siipineen, savupiippu, masto */
   const wt=(n,lit)=>canvasTex(256,64,(g,w,h)=>{g.fillStyle='#6f7a88';g.fillRect(0,0,w,h);for(let i=0;i<18;i++){g.fillStyle='rgba(150,90,50,'+rnd(0.1,0.3)+')';g.fillRect(Math.random()*w,rnd(0,30),2,rnd(8,34));}g.fillStyle='#4e5866';g.fillRect(0,h-5,w,5);const s=w/n;for(let i=0;i<n;i++){g.fillStyle='#2a323c';g.fillRect(i*s+s*0.24,18,s*0.52,24);g.fillStyle=Math.random()<lit?pick(['#ffdf9a','#ffcf78','#fff0c8']):'#18222e';g.fillRect(i*s+s*0.29,20,s*0.42,20);}});
   const tier=(w,h,d,X,Y,n,lit)=>{const m=em(wt(n,lit),0.5),e=em(wt(5,lit),0.5),r=pl(0xb8bec6,0.3);P(new T.BoxGeometry(w,h,d),[e,e,r,r,m,m],X,Y,0);P(new T.BoxGeometry(w+0.9,0.22,d+0.9),pl(0xe4e7ea,0.35),X,Y+h/2,0);for(const s of [-1,1])P(new T.BoxGeometry(w+0.9,0.09,0.09),pl(0xf0f2f4,0.4),X,Y+h/2+1.0,s*(d/2+0.4));};
@@ -4491,11 +4490,11 @@ function buildSmug(){
   if(M.ptl)return;
   /* veneet ja miehistöt luodaan valmiiksi piiloon */
   const R=M.sm={N:SMUG.boats.length,boats:[],esc:0,wave:-1,wT:SMUG.gap[0],k:1-0.05*Math.min(4,failsOf('smug'))};
-  SMUG.boats.forEach((d,i)=>{const v=makeBoat(d[1],-900,0),B={i,v,wv:d[0],dl:d[3],st:'wait',x0:d[1],z0:-236,x1:d[2],s:0,spd:0,A:d[4],w:d[5],ph:i*1.3,crew:[],esc:false,done:false,wk:0};
+  SMUG.boats.forEach((d,i)=>{const v=makeBoat(d[1],-900,0,'panga'),B={i,v,wv:d[0],dl:d[3],st:'wait',x0:d[1],z0:-236,x1:d[2],s:0,spd:0,A:d[4],w:d[5],ph:i*1.3,crew:[],esc:false,done:false,wk:0};
     B.z1=smugShore(B.x1)-1.2;const dx=B.x1-B.x0,dz=B.z1-B.z0;B.L=Math.hypot(dx,dz);B.ux=dx/B.L;B.uz=dz/B.L;v.sm=B;v.g.visible=false;v.g.position.set(0,-300,-900);v.pts=200;
     v.onDisable=()=>{if(M.state==='play')msg('Veneen moottori sammui!',1500);};
     v.onDestroy=()=>{const p=v.g.position.clone();for(const s of B.crew)if(s.alive&&s.on)killSoldier(s,false,null,{x:p.x,z:p.z});explode(p.setY(1.4),6,1.5,true);B.sink=0.01;};
-    const ud={veh:v},cr=(x,y,z,s,c)=>vpart(v.g,ud,new T.BoxGeometry(s,s*0.8,s),c,x,y,z,{ry:0.1*(i%3-1)});cr(-1.75,1.42,0.45,0.8,0x7a5c38);cr(-1.75,1.42,-0.5,0.74,0x6a4e30);cr(-1.7,2.02,0.02,0.7,0x84643e);
+    const ud={veh:v},cr=(x,y,z,s,c)=>vpart(v.g,ud,new T.BoxGeometry(s,s*0.8,s),TAShips.crate(T,c),x,y,z,{ry:0.1*(i%3-1)});cr(-1.75,1.42,0.45,0.8,0x7a5c38);cr(-1.75,1.42,-0.5,0.74,0x6a4e30);cr(-1.7,2.02,0.02,0.7,0x84643e);
     v.lamp=[];for(const [z,c] of [[-0.6,0xff3a2a],[0.6,0x40ff80]]){const sp=sprite(tex.smoke,c,new T.Vector3(2.75,0.95,z*1.1),0.36,0.8,true);v.g.add(sp);v.lamp.push(sp);}
     {const sp=sprite(tex.smoke,0xfff0d0,new T.Vector3(-1.2,2.35,0),0.34,0.8,true);v.g.add(sp);v.lamp.push(sp);}
     [[-0.5,0.76,-0.1,1],[2.05,0.9,0.34,0]].forEach(([x,y,z,drv])=>{const s=makeSoldier(0,-900,{vest:drv?0x6a2a22:0x2a2f36,helm:drv?0x7a2a20:0x23262c,pack:0x22262c,cap:!!drv,extra:{wps:[[0,-900]],noAlert:true}});
@@ -4700,7 +4699,8 @@ function coastFisher(i,d){const g=new T.Group(),v={type:'fish',friend:true,dead:
   const hm=new T.MeshPhongMaterial({color:i%2?0x2f8f86:0x2a6fb5,shininess:40,side:T.DoubleSide});P(BG.hull,hm,0,0,0,{sh:true});P(BG.deck,0xb98d58,0,0,0);P(BG.edge,0xf4f2ea,0,0,0);P(BG.stripe,0xf4f2ea,0,0,0);
   P(new T.BoxGeometry(1.5,1.35,1.3),0xf6f3ea,-1.1,1.35,0,{sh:true});P(new T.BoxGeometry(1.7,0.12,1.5),0xd8542e,-1.1,2.08,0);P(new T.BoxGeometry(0.05,0.5,1.0),mats().glass,-0.33,1.62,0);for(const z of [-0.66,0.66])P(new T.BoxGeometry(0.7,0.45,0.04),mats().glass,-1.05,1.62,z);
   P(new T.CylinderGeometry(0.05,0.07,3.6,6),0x6a4c30,0.7,2.4,0);P(new T.CylinderGeometry(0.035,0.035,2.6,5),0x6a4c30,1.5,3.1,0,{rz:0.95});P(new T.BoxGeometry(1.2,0.35,1.0),0x3c7a58,1.6,1.05,0);
-  const f=new T.Mesh(new T.PlaneGeometry(0.9,0.55),new T.MeshBasicMaterial({color:0x35d06c,side:T.DoubleSide}));f.position.set(0.2,3.9,0);g.add(f);
+  TAShips.boat(T,g,'fisher',{paint:i%2?0x2f8f86:0x2a6fb5},true);
+  const f=new T.Mesh(new T.PlaneGeometry(0.9,0.55),new T.MeshBasicMaterial({color:0x35d06c,side:T.DoubleSide}));f.position.set(0.08,3.95,0);g.add(f);
   const ar=new T.Sprite(new T.SpriteMaterial({map:coastArrow('f'),sizeAttenuation:false,depthTest:false,fog:false,transparent:true}));ar.renderOrder=10;ar.visible=false;scene.add(ar);
   g.visible=false;g.position.set(0,-300,-900);scene.add(g);v.pos=g.position;M.vehicles.push(v);const F={v,wv:d[0],p0:[d[1],d[2]],p1:[d[3],d[4]],spd:d[5],dl:d[6],ar,st:'wait',s:0,L:Math.hypot(d[3]-d[1],d[4]-d[2]),i};
   v.onDestroy=()=>{F.sink=0.01;F.st='lost';ar.visible=false;coastCiv('Kalavene tuhoutui!');};return F;}
@@ -4735,13 +4735,10 @@ function buildCoast(){
     Z(new T.CylinderGeometry(1.95,1.95,0.25,18),0x2b2f36,15,12.35,-82);Z(new T.CylinderGeometry(0.95,0.95,1.6,14),0xfff0b8,15,13.2,-82);Z(new T.ConeGeometry(1.35,1.2,16),0xa63024,15,14.6,-82);sprite(tex.smoke,0xffe6a8,new T.Vector3(15,13.2,-80.9),3.6,0.7,true);}
   /* lautta aallonmurtajan ulkopuolella */
   { const G=new T.Group();G.position.set(50,0,-91);G.rotation.y=-0.06;scene.add(G);const P=(geo,c,x,y,z,o)=>Z(geo,c,x,y,z,Object.assign({parent:G},o||{}));
-    const hs=new T.Shape();[[-14,-3.4],[11,-3.4],[17,0],[11,3.4],[-14,3.4]].forEach((p,i)=>i?hs.lineTo(p[0],p[1]):hs.moveTo(p[0],p[1]));
-    const hu=(h,c,y,s)=>{const q=new T.ExtrudeGeometry(hs,{depth:h,bevelEnabled:false});q.rotateX(-Math.PI/2);if(s)q.scale(s,1,s);P(q,c,0,y,0,{cast:true});};hu(1.1,0x9e2f26,-0.6,1.004);hu(2.7,0x1f4a7c,0.5);hu(0.2,0xf6f3ea,3.2,1.02);
-    P(new T.BoxGeometry(20,2.4,5.6),0xf8f5ee,-2.5,4.6,0,{cast:true});P(new T.BoxGeometry(14,2.1,4.8),0xf8f5ee,-1.5,6.85,0);P(new T.BoxGeometry(3.4,1.9,4.4),0xf8f5ee,3.6,8.8,0);P(new T.CylinderGeometry(1,1.15,2.8,14),0xe08a2a,-4.5,9.2,0);P(new T.CylinderGeometry(1.03,1.06,0.7,14),0x1f2a38,-4.5,10.3,0);
-    for(const z of [-2.83,2.83])for(let i=0;i<11;i++)P(new T.BoxGeometry(1.1,0.8,0.05),i%3?0x31465c:0xffd890,-11.3+i*1.75,4.8,z);for(const z of [-2.43,2.43])for(let i=0;i<8;i++)P(new T.BoxGeometry(1.0,0.75,0.05),0x31465c,-7.4+i*1.65,7,z);P(new T.BoxGeometry(0.05,0.8,3.8),0x31465c,5.33,9,0);}
+    TAShips.ferry(T,G,{});}
   /* pienveneet laiturissa */
   { const BG=boatGeo(),cols=[0xf4f1e8,0x2a6fb5,0xd8542e,0x2f8f86,0xe8b53a];[[-20,-28],[-12,-28],[-4,-28.5],[5,-28],[13,-28.5],[22,-28],[31,-28.5],[42,-28],[-26,-38],[-26,-47]].forEach(([x,z],i)=>{const G=new T.Group();G.position.set(x,0.02,z);G.rotation.y=z>-30?-Math.PI/2+rnd(-0.08,0.08):Math.PI+rnd(-0.06,0.06);const s=rnd(0.72,0.95);G.scale.set(s,s,s);scene.add(G);
-      const P=(geo,c,X,Y,Zz,o)=>Z(geo,c,X,Y,Zz,Object.assign({parent:G},o||{}));P(BG.hull,0,0,0,0,{mat:new T.MeshLambertMaterial({color:cols[i%5],side:T.DoubleSide})});P(BG.deck,0xb98d58,0,0,0);P(new T.BoxGeometry(1.5,0.9,1.3),0xf8f5ee,-0.4,1.2,0);if(i%2)P(new T.CylinderGeometry(0.05,0.06,6.5,6),0xe8e2d4,0.6,4,0);M.cRock=(M.cRock||[]).concat([{g:G,p:rnd(0,6)}]);});}
+      TAShips.boat(T,G,['cabin','fisher','skiff','cabin','skiff'][i%5],[{},{paint:0x2f8f86},{paint:0xb8502e},{paint:0x2c4a6a,stripe:0xe8b53a,tarp:0x8a3a2a},{paint:0xe8b53a,stripe2:0x2a6fb5}][i%5]);M.cRock=(M.cRock||[]).concat([{g:G,p:rnd(0,6)}]);});}
   /* kaupunki: talorivit rinteillä ja rannan päissä */
   const hs=[];const put=(x,z,w,h,d,ry)=>{if(hs.some(q=>Math.hypot(q[0]-x,q[1]-z)<(q[2]+w)*0.52))return;hs.push([x,z,w,h,d,ry]);};
   for(const sd of [-1,1])for(let r=0;r<6;r++)for(let i=0;i<9;i++){const x=sd*(66+i*7.6+rnd(-1.2,1.2)),z=coastShore(x)+9+r*9.5+rnd(-1.5,1.5);if(z>24||Math.random()<0.2)continue;put(x,z,rnd(5,7.2),rnd(4.4,7.4),rnd(4.6,6),sd*-0.25+rnd(-0.2,0.2));}
@@ -4755,10 +4752,9 @@ function buildCoast(){
   if(M.ptl)return;
   /* hyökkääjät luodaan valmiiksi piiloon */
   const R=M.co={N:COAST.boats.length,boats:[],fish:[],hits:0,wave:-1,wT:COAST.gap[0],k:1-0.05*Math.min(4,failsOf('coast')),fires:[]};
-  COAST.boats.forEach((d,i)=>{const E=d[1]==='E',v=makeBoat(i*30-150,-900,0),fr=COAST.from[d[2]],tg=COAST.tgt[d[3]],hd=E?[tg.x,tg.z]:COAST.hold[d[2]];
+  COAST.boats.forEach((d,i)=>{const E=d[1]==='E',v=makeBoat(i*30-150,-900,0,'panga',E?{paint:0x93302a,stripe:0x3a1512,trim:0x4a4038,inner:0x6e5a4a,con:0x3c3834}:{paint:0x5a666e,stripe:0x2b3339,trim:0x39444b,inner:0x515c63,con:0x30383e}),fr=COAST.from[d[2]],tg=COAST.tgt[d[3]],hd=E?[tg.x,tg.z]:COAST.hold[d[2]];
     const B={i,v,E,wv:d[0],tg:d[3],dl:d[4],st:'wait',x0:fr[0]+d[7],z0:fr[1],x1:hd[0]+(E?0:d[7]*0.4),z1:hd[1],s:0,spd:0,A:d[5],w:d[6],ph:i*1.7,crew:[],wk:0,gT:0};
     const dx=B.x1-B.x0,dz=B.z1-B.z0;B.L=Math.hypot(dx,dz);B.ux=dx/B.L;B.uz=dz/B.L;v.co=B;v.g.visible=false;v.g.position.set(i*30-150,-300,-900);v.pts=E?125:200;v.hp=E?3:5;
-    v.g.traverse(o=>{if(o.isMesh&&o.material&&o.material.color&&o.material.color.getHex()===0xe0e4df)o.material.color.setHex(E?0x9c2a20:0x3c444c);});
     v.onDisable=()=>{if(M.state==='play')msg('Veneen moottori sammui!',1500);};
     v.onDestroy=()=>{if(E)coastBoom(B);else{const p=v.g.position.clone();for(const s of B.crew)if(s.alive&&s.on)killSoldier(s,false,null,{x:p.x,z:p.z});explode(p.setY(1.4),6,1.5,true);B.sink=0.01;}};
     const ud={veh:v};
@@ -5299,7 +5295,7 @@ function buildCove(){
   COVE.men.forEach((d,i)=>{const p=d.p||d.w[0],s=mk(p[0],p[1]);s.d=d;s.li=0;s.lt=(d.l?d.l[0][2]:0)-(d.t0||0)-rnd(0,1.2);s.wi=1;s.wait=0;s.rct=0;s.seenT=0;s.py=d.y||0;s.tower=!!d.y;s.boss=true;s.arrow.material.map=smugArrowTex();s.shT=rnd(0.8,2.4);if(d.l)s.g.rotation.y=Math.atan2(d.l[0][0]-p[0],d.l[0][1]-p[1]);if(d.y)s.g.position.y=d.y;R.men.push(s);});
   COVE.res.forEach((q,i)=>{const s=mk(0,-900);s.rs=q;s.rst='wait';s.mzHide=true;s.noArrow=true;s.shT=rnd(1.5,3);s.g.visible=false;s.g.position.set(0,-300,-900);R.res.push(s);});
   { const s=R.lead=mk(0,-900,{vest:0x7a1f1c,helm:0xe8e2d2,cap:true,pack:0x2a1a16});s.rst='wait';s.lead=true;s.boss=true;s.arrow.material.map=smugArrowTex();s.mzHide=true;s.noArrow=true;s.g.visible=false;s.g.position.set(0,-300,-900);}
-  { const v=R.boat=makeBoat(-17.4,-63,Math.PI/2);v.g.position.y=0;v.go=false;v.pts=200;v.onDisable=()=>{v.go=false;if(M.state==='play')msg('Veneen moottori sammui!',1500);};v.onDestroy=()=>{v.go=false;R.sink=0.01;explode(v.g.position.clone().setY(1.4),6,1.6,true);const s=R.lead;if(s.alive&&s.rst==='boat')killSoldier(s,false,null,v.g.position.clone());cvAlarm();};}
+  { const v=R.boat=makeBoat(-17.4,-63,Math.PI/2,'sport',{paint:0x2c333a,stripe:0xa83226,stripe2:0xd8d4c8});v.g.position.y=0;v.go=false;v.pts=200;v.onDisable=()=>{v.go=false;if(M.state==='play')msg('Veneen moottori sammui!',1500);};v.onDestroy=()=>{v.go=false;R.sink=0.01;explode(v.g.position.clone().setY(1.4),6,1.6,true);const s=R.lead;if(s.alive&&s.rst==='boat')killSoldier(s,false,null,v.g.position.clone());cvAlarm();};}
   M.alert=true;M.yaw0=0;M.pitch0=-0.24;M.yawLim=1.15;
   M.goal='Keltainen nuoli = kukaan ei katso häntä. Silmä = joku näkee hänet, odota.';
   M.upd=updCove;}
@@ -5378,11 +5374,7 @@ function lhH(x,z){const d=(1-Math.hypot(x/78,(z+40)/62))*62,n=Math.sin(x*0.09+0.
   const m=Math.min(x-122-12*Math.sin(z*0.03+1),z+186);return Math.max(h,m<0?Math.max(-6,m*0.35):Math.min(m,14)*0.15+Math.min(34,m*0.3)+Math.min(1,m/20)*1.5*n,-6);}
 /* onko paikka juuri nyt valokeilassa */
 function lhLit(x,z){const R=M.lh;if(!R||R.out>0)return false;const a=Math.atan2(x,LH.zc-z);for(let j=0;j<3;j++)if(Math.abs(angDiff(a,R.a+j*TAU/3))<LH.half)return true;return false;}
-function lhFerry(){const G=new T.Group();scene.add(G);const P=(geo,c,x,y,z,o)=>add(geo,c,x,y,z,Object.assign({hit:false,cast:false,parent:G},o||{})),win=new T.MeshBasicMaterial({color:0xffd890,fog:false}),hs=new T.Shape();
-  [[-14,-3.4],[11,-3.4],[17,0],[11,3.4],[-14,3.4]].forEach((p,i)=>i?hs.lineTo(p[0],p[1]):hs.moveTo(p[0],p[1]));const hu=(h,c,y,s)=>{const q=new T.ExtrudeGeometry(hs,{depth:h,bevelEnabled:false});q.rotateX(-Math.PI/2);if(s)q.scale(s,1,s);P(q,c,0,y,0);};
-  hu(1.1,0x9e2f26,-0.6,1.004);hu(2.7,0x1f4a7c,0.5);hu(0.2,0xf6f3ea,3.2,1.02);P(new T.BoxGeometry(20,2.4,5.6),0xf8f5ee,-2.5,4.6,0);P(new T.BoxGeometry(14,2.1,4.8),0xf8f5ee,-1.5,6.85,0);P(new T.BoxGeometry(3.4,1.9,4.4),0xf8f5ee,3.6,8.8,0);
-  P(new T.CylinderGeometry(1,1.15,2.8,14),0xe08a2a,-4.5,9.2,0);P(new T.CylinderGeometry(1.03,1.06,0.7,14),0x1f2a38,-4.5,10.3,0);
-  for(let i=0;i<11;i++)P(new T.BoxGeometry(1.1,0.9,0.05),0,-11.3+i*1.75,4.8,2.84,{mat:win});for(let i=0;i<8;i++)P(new T.BoxGeometry(1.0,0.85,0.05),0,-7.4+i*1.65,7,2.44,{mat:win});P(new T.BoxGeometry(3,0.8,0.05),0,3.6,9.1,2.24,{mat:win});
+function lhFerry(){const G=new T.Group();scene.add(G);TAShips.ferry(T,G,{night:true});
   for(const [x,y,s,o] of [[-6,5.6,24,0.42],[4,6.2,18,0.36]]){const q=sprite(tex.smoke,0xffc878,new T.Vector3(x,y,3.4),s,o,true);scene.remove(q);G.add(q);}
   const top=sprite(tex.smoke,0xffffff,new T.Vector3(3.6,12.4,0),2.6,0.9,true);scene.remove(top);G.add(top);G.scale.setScalar(1.6);return G;}
 function lhHorn(p){if(!ac)return;try{const t=ac.currentTime;for(const f of [131,165,196])osc(chan(t,p||0.25,1,0.7),t,f,f*0.985,0.16,2.1,'triangle',0.18);osc(chan(t,p||0.25,0.6,0.6),t,65.5,65,0.2,2.1,'sine',0.2);}catch(e){}}
@@ -5409,7 +5401,7 @@ function buildBeacon(){
     const G=R.beam=new T.Group();G.position.set(0,LH.lampY,LH.zc);scene.add(G);for(let j=0;j<3;j++){const h=new T.Group();h.rotation.y=-j*TAU/3;G.add(h);for(const k of [1,0.55]){const cg=new T.ConeGeometry(Math.tan(LH.half)*len*k,len,28,1,true);cg.translate(0,-len/2,0);cg.rotateX(Math.PI/2);const m=new T.Mesh(cg,bm);m.rotation.x=-0.235;m.renderOrder=5;h.add(m);}}
   }
   /* veneet rannoilla, matalat kivet rantaviivalla ja ampujien kivet */
-  { const BG=boatGeo();for(const [k,ry] of [['L',2.2],['C',1.5],['R',0.9]])for(const o of [-3.4,3.4]){const p=LH.from[k][0],x=p[0]*1.05+o,z=p[1]-4.2+Math.abs(o)*0.2,G=new T.Group();G.position.set(x,Math.max(0,lhH(x,z))+0.12,z);G.rotation.y=ry+o*0.05;G.scale.setScalar(0.62);scene.add(G);Z(BG.hull,0,0,0,0,{mat:new T.MeshLambertMaterial({color:0x39424c,side:T.DoubleSide}),parent:G});Z(BG.deck,0x5a4a34,0,0,0,{parent:G});}
+  { const BG=boatGeo();for(const [k,ry] of [['L',2.2],['C',1.5],['R',0.9]])for(const o of [-3.4,3.4]){const p=LH.from[k][0],x=p[0]*1.05+o,z=p[1]-4.2+Math.abs(o)*0.2,G=new T.Group();G.position.set(x,Math.max(0,lhH(x,z))+0.12,z);G.rotation.y=ry+o*0.05;G.scale.setScalar(0.62);scene.add(G);TAShips.boat(T,G,'skiff',{paint:0x39424c,stripe2:0x7a2a22});}
     for(let i=0;i<90;i++){const a=rnd(-1.9,1.9),x=Math.sin(a)*rnd(76,82),z=-40-Math.cos(a)*rnd(60,66),s=rnd(0.5,1.3);if(Object.values(LH.from).some(p=>Math.hypot(p[0][0]-x,p[0][1]-z)<9))continue;rock(x,z,s,pick([0x6b6a60,0x5c5b52,0x77766c]),false);}
     for(const p of LH.posts){const y=lhH(p[0],p[1]),q=Z(new T.DodecahedronGeometry(1.5,0),0x6b6a60,p[0],y+0.05,p[1],{cast:true});q.scale.y=0.55;q.rotation.y=p[0];}
     for(let i=0,n=0;i<400&&n<70;i++){const x=rnd(-74,74),z=rnd(-100,-8),d=(1-Math.hypot(x/78,(z+40)/62))*62;if(d<5||Math.hypot(x-gx,z-gz)<6)continue;n++;const q=Z(new T.IcosahedronGeometry(rnd(0.25,0.5),0),pick([0x3c5230,0x46603a,0x34482a]),x,lhH(x,z)+0.1,z);q.scale.y=0.6;}}
@@ -5904,16 +5896,10 @@ function g2Snow(id){if(id==='forest')g2Ridges([[400,62,34,0x93a8c0,2.2,1],[600,1
   for(let i=0,n=0;i<900&&n<84;i++){const a=rnd(-1.9,1.9),d=rnd(75,250),x=Math.sin(a)*d,z=-95-Math.cos(a)*d;if(id==='forest'?(z>-228&&Math.abs(x)<92+(z>-60?60:0)):(Math.hypot(x,z+95)<58||z>-60&&Math.abs(x)<60))continue;n++;TAPlant(T,scene,x,H(x,z)-0.3,z,rnd(1,1.9),'snow');}
   /* kalliopaljastumat, joiden päällä on lunta */
   { const A=[],B=[];for(let i=0;i<700&&A.length<70;i++){const a=rnd(-1.7,1.7),d=rnd(95,240),x=Math.sin(a)*d,z=-95-Math.cos(a)*d,y=H(x,z);if((id==='forest'?(z>-226&&Math.abs(x)<104):y<(id==='snow'?9:14))||z>-70&&Math.abs(x)<80)continue;const s=rnd(1.6,5);A.push([x,y+s*0.10,z,s]);B.push([x-0.12*s,y+s*0.52,z-0.10*s,s*0.86]);}g2Inst(new T.DodecahedronGeometry(1,0),0x7c828c,A,0.62);g2Inst(new T.DodecahedronGeometry(1,0),0xf6f9fd,B,0.34);}}
-/* ---------- satama: päivänvalo laivan kylkeen, laivan yksityiskohdat, kentän merkinnät, saaristo ja purjeveneet ---------- */
+/* ---------- satama: kentän merkinnät, saaristo ja purjeveneet ---------- */
 function g2Harbor(id){const night=id==='harbor2',Z=(geo,c,x,y,z,o)=>add(geo,c,x,y,z,Object.assign({hit:false,cast:false},o||{}));
   if(night)g2Ridges([[620,20,16,0x0b1626,1.7,0],[860,48,34,0x101d33,4.6,0]],-60,0x0a1424);
   else g2Ridges([[640,20,20,0x64876f,1.7,0,0.30,0.42],[860,52,40,0x86a3b0,4.6,0,0.22,0.24],[1150,86,60,0xacc3d3,7.9,0]],-60,0xdbe7ee);
-  /* laivan kylki: ikkunat, nimi, raita ja pelastusveneet */
-  { const w=canvasTex(256,256,(g,W,H_)=>{g.fillStyle='#f4f3ec';g.fillRect(0,0,W,H_);for(let r=0;r<5;r++){g.fillStyle='rgba(0,0,0,.14)';g.fillRect(0,r*51+47,W,3);for(let i=0;i<7;i++){g.fillStyle=Math.random()<(night?0.6:0.12)?'#f6d68a':'#33475a';g.fillRect(12+i*35,r*51+14,20,17);g.fillStyle='rgba(255,255,255,.3)';g.fillRect(12+i*35,r*51+14,7,17);}}});
-    const m=new T.MeshLambertMaterial({map:w}),p=Z(new T.PlaneGeometry(9.9,11.8),0,-70,12,-99.2,{mat:m});const e=Z(new T.PlaneGeometry(12.3,11.8),0,-64.95,12,-105.5,{mat:m});e.rotation.y=Math.PI/2;
-    const nt=canvasTex(512,96,(g,W,h)=>{g.clearRect(0,0,W,h);g.fillStyle='#f2f4f4';g.font='700 66px Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('SAN LUMO',W/2,h/2);});Z(new T.PlaneGeometry(17,3.2),0,5,3.5,-98.42,{mat:new T.MeshLambertMaterial({map:nt,transparent:true})});
-    Z(new T.BoxGeometry(98,0.35,0.06),0xf2f0e6,-29,5.3,-98.42);for(const x of [-61.5,-56.5]){Z(new T.SphereGeometry(1,12,8),0xe8772a,x-15,14.5+(x+61.5)*0.35,-98.6).scale.set(1.9,0.75,0.8);}
-    const R=[];for(let x=-78;x<18;x+=2.4)R.push([x,6.55,-98.7,1]);const g=new T.CylinderGeometry(0.035,0.035,1.1,5);g2Inst(g,0xe8e8e0,R,1);Z(new T.BoxGeometry(98,0.06,0.05),0xe8e8e0,-29,7.05,-98.7);}
   /* maalaukset kentällä */
   { const L=[],Y=[];for(let x=-66;x<=66;x+=6)for(const z of [-51.5,-66])L.push([x,z,3,0.2,0]);for(let i=0;i<17;i++)Y.push([-56+i*7,-89,4.6,0.16,0.7]);for(const [x,z] of [[-52,-36],[-22,-36],[8,-36],[-56,-75],[16,-75]])for(const [dx,dz,a,b] of [[0,-1.9,7.6,0.14],[0,1.9,7.6,0.14],[-3.8,0,0.14,3.8],[3.8,0,0.14,3.8]])Y.push([x+dx,z+dz,a,b,0]);
     const mk=(q,c)=>{const im=new T.InstancedMesh(new T.BoxGeometry(1,0.02,1),new T.MeshLambertMaterial({color:c}),q.length),o=new T.Object3D();q.forEach((p,i)=>{o.position.set(p[0],0.025,p[1]);o.scale.set(p[2],1,p[3]);o.rotation.y=p[4];o.updateMatrix();im.setMatrixAt(i,o.matrix);});im.frustumCulled=false;im.receiveShadow=true;scene.add(im);};mk(L,0xe9e7dc);mk(Y,0xe2b52c);
@@ -5923,8 +5909,7 @@ function g2Harbor(id){const night=id==='harbor2',Z=(geo,c,x,y,z,o)=>add(geo,c,x,
     P(new T.CylinderGeometry(2.4,3.4,22,14),0xf4f1e8,10,24,4);for(const y of [19,27])P(new T.CylinderGeometry(3.0-(y-19)*0.045,3.15-(y-19)*0.045,3.2,14),0xc23a2c,10,y,4);P(new T.CylinderGeometry(1.9,1.9,3,12),night?0xffe9a8:0x9fc4d8,10,36.6,4);P(new T.ConeGeometry(2.6,2.4,12),0xc23a2c,10,39.2,4);if(night){const q=sprite(tex.star,0xfff0c0,new T.Vector3(160,35,-425),34,0.9,true);(M.g2u||(M.g2u=[])).push(()=>{q.material.opacity=0.12+0.88*Math.pow(Math.max(0,Math.sin(time*0.8)),12);});}}
   if(night){const n=150,a=new Float32Array(n*3);for(let i=0;i<n;i++){const t=rnd(-1.5,1.5);a[i*3]=Math.sin(t)*600;a[i*3+1]=rnd(1,13);a[i*3+2]=-60-Math.cos(t)*600;}const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(a,3));const q=new T.Points(g,new T.PointsMaterial({color:0xffcf86,size:10,map:tex.smoke,transparent:true,opacity:0.9,depthWrite:false,fog:false,blending:T.AdditiveBlending}));q.frustumCulled=false;scene.add(q);return;}
   /* purjeveneet liukuvat hiljaa */
-  const B=[];for(const [x,z,s,c] of [[-150,-260,1.4,0xffffff],[-60,-330,1.5,0xf4e6cc],[70,-250,1.2,0xffffff],[105,-300,1.5,0xe86a4a],[-230,-380,1.8,0xffffff]]){const G=new T.Group();G.position.set(x,-0.9,z);G.scale.setScalar(s);scene.add(G);const h=Z(new T.SphereGeometry(1,14,8,0,TAU,Math.PI/2,Math.PI/2),0xf6f4ee,0,0.9,0,{parent:G});h.scale.set(4.2,1.1,1.2);Z(new T.CylinderGeometry(0.06,0.08,10,6),0xb89a70,0.3,5.6,0,{parent:G});
-    const t=(p)=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.computeVertexNormals();Z(g,0,0,0,0,{parent:G,mat:new T.MeshLambertMaterial({color:c,side:T.DoubleSide,emissive:0x3a3833})});};t([0.1,1.6,0.05, 0.1,10.2,0.05, -3.8,1.6,0.5]);t([0.6,1.5,0.05, 0.5,8.8,0.05, 4.0,1.3,0.4]);B.push([G,x,rnd(0,6)]);}
+  const B=[];for(const [x,z,s,c] of [[-150,-260,1.4,0xffffff],[-60,-330,1.5,0xf4e6cc],[70,-250,1.2,0xffffff],[105,-300,1.5,0xe86a4a],[-230,-380,1.8,0xffffff]]){const G=new T.Group();G.position.set(x,-0.9,z);G.scale.setScalar(s);scene.add(G);TAShips.sail(T,G,c===0xffffff?{}:{jib:c});B.push([G,x,rnd(0,6)]);}
   (M.g2u||(M.g2u=[])).push(()=>{for(const [G,x,p] of B){G.position.x=x+((time*1.1+p*9)%90);G.rotation.x=0.05*Math.sin(time*0.7+p);}});
   g2Birds(-20,30,-112,30,12,0xf6f7f8);}
 /* ---------- aavikko: kerrokselliset pöytävuoret, dyynit, keidas ja savikylä ---------- */
@@ -6028,11 +6013,6 @@ function g7Street(){const LM={},lm=m=>LM[m.uuid]||(LM[m.uuid]=new T.MeshLambertM
   g7Gate(-420);g7Gate(420);g2Ridges([[620,46,26,0x8fae8c,2.7,0],[900,96,54,0x9fb6c6,5.9,0]],-60,0xdfe9ee,1);g2Birds(-120,38,-70,40,11);}
 /* ---------- 19. Panssarisaattue: satamatie ---------- */
 function g7Dock(){g2Ridges([[640,20,20,0x64876f,1.7,0],[880,58,40,0x86a3b0,4.6,0],[1150,96,60,0xacc3d3,7.9,0]],-60,0xdbe7ee,1);
-  /* laivojen kyljet: ikkunat, nimi, valkoinen raita, kaide ja pelastusveneet */
-  const w=canvasTex(256,256,(g,W,h)=>{g.fillStyle='#f4f3ec';g.fillRect(0,0,W,h);for(let r=0;r<5;r++){g.fillStyle='rgba(0,0,0,.14)';g.fillRect(0,r*51+47,W,3);for(let i=0;i<7;i++){g.fillStyle=Math.random()<0.12?'#f6d68a':'#33475a';g.fillRect(12+i*35,r*51+14,20,17);g.fillStyle='rgba(255,255,255,.3)';g.fillRect(12+i*35,r*51+14,7,17);}}}),wm=new T.MeshLambertMaterial({map:w});
-  for(const [sx,nm] of [[-150,'SAN LUMO'],[135,'AURELIA']]){G7Z(new T.PlaneGeometry(10,12),0,sx-40,12,-104.22,{mat:wm});for(const s of [-1,1]){const e=G7Z(new T.PlaneGeometry(12.4,12),0,sx-40+s*5.04,12,-110.5,{mat:wm});e.rotation.y=s*Math.PI/2;}
-    const nt=canvasTex(512,96,(g,W,h)=>{g.clearRect(0,0,W,h);g.fillStyle='#f2f4f4';g.font='700 66px Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(nm,W/2,h/2);});G7Z(new T.PlaneGeometry(17,3.2),0,sx+30,3.2,-103.42,{mat:new T.MeshLambertMaterial({map:nt,transparent:true})});
-    G7Z(new T.BoxGeometry(98,0.35,0.06),0xf2f0e6,sx+1,5.2,-103.44);G7Z(new T.BoxGeometry(98,0.06,0.05),0xe8e8e0,sx+1,7.05,-103.6);const R=[];for(let x=-48;x<50;x+=2.45)R.push([sx+x,6.5,-103.6,1]);g2Inst(new T.CylinderGeometry(0.035,0.035,1.1,5),0xe8e8e0,R,1);for(const k of [0,4.5])G7Z(new T.SphereGeometry(1,12,8),0xe8772a,sx-32+k,9.4,-103.7).scale.set(1.9,0.75,0.8);}
   /* varastojen julkisivut: tiiltä, ovia ja numeroita */
   const F=[['#a65a42','#8c4836'],['#c08a5a','#a27248'],['#6f8a94','#5c747e']].map(([a,b],k)=>sharpTex(canvasTex(1024,512,(g,W,h)=>{g.fillStyle=a;g.fillRect(0,0,W,h);for(let y=0;y<h;y+=12)for(let x=(y/12%2)*14;x<W;x+=28){g.fillStyle=Math.random()<0.3?b:'rgba(0,0,0,'+rnd(0,0.07)+')';g.fillRect(x,y,26,10);}g.fillStyle='rgba(255,246,228,.85)';g.fillRect(0,0,W,16);g.fillRect(0,196,W,8);
     for(let i=0;i<4;i++){const x=i*256;for(let j=0;j<3;j++){g.fillStyle='#efe6d2';g.fillRect(x+26+j*74,56,54,96);g.fillStyle='#4a6274';g.fillRect(x+31+j*74,62,44,84);g.fillStyle='rgba(255,255,255,.28)';g.fillRect(x+31+j*74,62,16,84);g.fillStyle='#efe6d2';g.fillRect(x+51+j*74,62,4,84);g.fillRect(x+31+j*74,101,44,4);}
@@ -6044,7 +6024,7 @@ function g7Dock(){g2Ridges([[640,20,20,0x64876f,1.7,0],[880,58,40,0x86a3b0,4.6,0
     const mk=(q,c)=>{const im=new T.InstancedMesh(new T.BoxGeometry(1,0.02,1),new T.MeshLambertMaterial({color:c}),q.length),o=new T.Object3D();q.forEach((p,i)=>{o.position.set(p[0],0.03,p[1]);o.scale.set(p[2],1,p[3]);o.rotation.y=p[4];o.updateMatrix();im.setMatrixAt(i,o.matrix);});im.frustumCulled=false;im.receiveShadow=true;scene.add(im);};mk(L,0xe9e7dc);mk(Y,0xe2b52c);
     const st=new T.MeshBasicMaterial({map:tex.smoke,color:0x2c2a26,transparent:true,opacity:0.16,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});for(let i=0;i<26;i++){const m=G7Z(new T.PlaneGeometry(rnd(5,16),rnd(3,7)),0,rnd(-260,260),0.05,pick([-1,1])*rnd(0,16)-72,{mat:st});m.rotation.x=-Math.PI/2;}}
   /* purjeveneet ulapalla */
-  const B=[];for(const [x,z,s,c] of [[-250,-260,1.5,0xffffff],[-60,-300,1.6,0xf4e6cc],[60,-230,1.3,0xffffff],[190,-330,1.8,0xe86a4a],[330,-280,1.6,0xffffff]]){const G=new T.Group();G.position.set(x,-0.9,z);G.scale.setScalar(s);scene.add(G);G7Z(new T.BoxGeometry(6,0.8,1.6),0xf6f4ee,0,0.4,0,{parent:G});const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([0.1,1.6,0,0.1,10.2,0,-3.8,1.6,0.5, 0.6,1.5,0,0.5,8.8,0,4,1.3,0.4],3));g.computeVertexNormals();G7Z(g,0,0,0,0,{parent:G,mat:new T.MeshBasicMaterial({color:c,side:T.DoubleSide})});B.push([G,x,rnd(0,6)]);}
+  const B=[];for(const [x,z,s,c] of [[-250,-260,1.5,0xffffff],[-60,-300,1.6,0xf4e6cc],[60,-230,1.3,0xffffff],[190,-330,1.8,0xe86a4a],[330,-280,1.6,0xffffff]]){const G=new T.Group();G.position.set(x,-0.9,z);G.scale.setScalar(s);scene.add(G);TAShips.sail(T,G,c===0xffffff?{}:{jib:c});B.push([G,x,rnd(0,6)]);}
   (M.g2u||(M.g2u=[])).push(()=>{for(const [G,x,p] of B){G.position.x=x+((time*1.1+p*9)%90);G.rotation.x=0.05*Math.sin(time*0.7+p);}});g2Birds(-40,30,-112,40,12,0xf6f7f8);}
 /* ---------- 22. Silta: rotko, vesiputous ja lumihuiput ---------- */
 function g7BridgeCol(c,x,y,z){const n=0.5+0.5*Math.sin(x*0.31)*Math.cos(z*0.27),m=0.5+0.5*Math.sin(x*0.037+2)*Math.sin(z*0.043+1),s=(Math.abs(H(x+3,z)-H(x-3,z))+Math.abs(H(x,z+3)-H(x,z-3)))/6;
@@ -6427,7 +6407,7 @@ function buildRest(){
   { const x=7.4,z=-13,y=rsH(x,z);Z(new T.BoxGeometry(0.9,0.09,1.9),0xf4efe2,x,y+0.42,z);Z(new T.BoxGeometry(0.9,0.09,1.0),0xf4efe2,x,y+0.78,z+1.25,{rx:-0.75});for(const a of [-0.38,0.38])for(const b of [-0.8,0.8])Z(new T.CylinderGeometry(0.035,0.035,0.42,6),0x8a6640,x+a,y+0.2,z+b);Z(new T.CylinderGeometry(0.035,0.04,2.9,8),0xe8e0d0,x+1.0,y+1.45,z+0.5);const u=Z(new T.ConeGeometry(1.75,0.6,16,1,true),0,x+1.0,y+2.9,z+0.5,{mat:new T.MeshLambertMaterial({map:canvasTex(128,16,(g,w,h)=>{for(let i=0;i<8;i++){g.fillStyle=i%2?'#f6f0e2':'#e07a3a';g.fillRect(i*16,0,16,h);}}),side:T.DoubleSide})});
     Z(new T.CylinderGeometry(0.34,0.34,0.05,16),0x8a6640,x-0.95,y+0.55,z+0.3);Z(new T.CylinderGeometry(0.04,0.05,0.55,7),0x8a6640,x-0.95,y+0.27,z+0.3);Z(new T.CylinderGeometry(0.07,0.05,0.2,12),0xffb040,x-0.95,y+0.68,z+0.3);}
   /* purjevene horisontissa */
-  { const g=M.rsS=new T.Group();g.position.set(-150,0,-330);scene.add(g);const tri=(p,c)=>{const q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(p,3));q.computeVertexNormals();g.add(new T.Mesh(q,new T.MeshBasicMaterial({color:c,side:T.DoubleSide})));};tri([-0.4,2,0,-0.4,17,0,-8,2.4,0],0xfff0dc);tri([0.5,2,0,0.5,15,0,6,2.2,0],0xf6dcc0);Z(new T.BoxGeometry(14,1.8,2.6),0x5a3a30,-0.6,0.8,0,{parent:g,cast:false});Z(new T.CylinderGeometry(0.12,0.16,17,6),0x4a3028,0,9,0,{parent:g,cast:false});}
+  { const g=M.rsS=new T.Group();g.position.set(-150,0,-330);scene.add(g);TAShips.sail(T,g,{hull:0x5a3a30,sail:0xfff0dc,jib:0xf6dcc0,stripe:0x3a2620}).scale.setScalar(1.62);}
   if(!M.ptl)try{camProps();}catch(e){console.warn('camProps',e);}
   M.camPos=new T.Vector3(0,rsH(0,0)+1.75,0);M.alert=true;M.yaw0=0;M.pitch0=0.0;M.yawLim=1.1;
   M.goal='Ammu hehkuvaa levyä, niin sävelmä jatkuu. Ilta päättyy, kun aurinko laskee.';M.upd=updRest;}
@@ -6548,16 +6528,16 @@ function ptFlag(v,ud,x,y,z,h){vpart(v.g,ud,new T.CylinderGeometry(0.03,0.04,h,6)
 /* avoin kalavene: katos tolppien päällä, masto ja keulassa verkot (kalastaja) tai laatikot (naamioitu) */
 function ptFisher(i,en){const v=en?{type:'boat',hp:4,hitTxt:'Osuma veneeseen',killMsg:'Vene tuhottu!',pts:200}:{type:'fish',friend:true,pts:0};Object.assign(v,{dead:false,size:3.2,wheels:[],smokeT:0,spd:0});
   const g=v.g=new T.Group(),ud={veh:v},P=(geo,m,x,y,z,o)=>vpart(g,ud,geo,m,x,y,z,o),thin=(...a)=>{P(...a);M.hitList.pop();},BG=boatGeo(),hc=[0x2a6fb5,0x2f8f86,0xb8502e,0x3a5a94][i%4];
-  P(BG.hull,new T.MeshPhongMaterial({color:hc,shininess:40,side:T.DoubleSide}),0,0,0,{sh:true});P(BG.deck,0xb98d58,0,0,0);P(BG.edge,0xf4f2ea,0,0,0);P(BG.stripe,0xf4f2ea,0,0,0);
+  P(BG.hull,new T.MeshPhongMaterial({color:hc,shininess:40,side:T.DoubleSide}),0,0,0,{sh:true});P(BG.deck,0xb98d58,0,0,0);P(BG.edge,0xf4f2ea,0,0,0);P(BG.stripe,0xf4f2ea,0,0,0);P(new T.BoxGeometry(0.5,0.6,0.42),0x23282e,-3.55,0.95,0);P(new T.BoxGeometry(0.2,0.9,0.18),0x555b62,-3.7,0.2,0);TAShips.boat(T,g,'skiff',{paint:hc,motor:1},true);
   for(const x of [-2.15,-0.45])for(const z of [-0.8,0.8])thin(new T.CylinderGeometry(0.035,0.035,2.15,6),0xe8e2d4,x,1.85,z);P(new T.BoxGeometry(2.1,0.08,1.9),0xf4efe0,-1.3,2.95,0,{sh:true});P(new T.BoxGeometry(2.14,0.03,0.34),0xd8542e,-1.3,3.0,0);
-  P(new T.BoxGeometry(0.4,0.75,1.0),0xf4f2ea,-0.45,1.05,0);P(new T.BoxGeometry(0.5,0.6,0.42),0x23282e,-3.55,0.95,0);P(new T.BoxGeometry(0.2,0.9,0.18),0x555b62,-3.7,0.2,0);
+  P(new T.BoxGeometry(0.4,0.75,1.0),0xf4f2ea,-0.45,1.05,0);
   /* ohut masto ja katoksen tolpat eivät pysäytä luotia: kukaan ei jää niiden taakse suojaan */
   thin(new T.CylinderGeometry(0.045,0.06,en?2.9:3.1,6),0x6a4c30,0.45,2.2,0);
-  if(en){const cr=(x,y,z,s,c)=>P(new T.BoxGeometry(s,s*0.8,s),c,x,y,z,{ry:0.12*(i%3-1),sh:true});cr(1.95,1.15,-0.42,0.78,0x7a5c38);cr(1.95,1.15,0.42,0.74,0x6a4e30);cr(1.9,1.76,0,0.72,0x84643e);cr(-2.75,1.1,0.1,0.7,0x6a4e30);}
+  if(en){const cr=(x,y,z,s,c)=>P(new T.BoxGeometry(s,s*0.8,s),TAShips.crate(T,c),x,y,z,{ry:0.12*(i%3-1),sh:true});cr(1.95,1.15,-0.42,0.78,0x7a5c38);cr(1.95,1.15,0.42,0.74,0x6a4e30);cr(1.9,1.76,0,0.72,0x84643e);cr(-2.75,1.1,0.1,0.7,0x6a4e30);}
   else{const n1=P(new T.SphereGeometry(0.62,12,8),0x3c8a62,1.95,0.95,-0.1,{sh:true});n1.scale.set(1.25,0.55,1.05);for(const [x,z] of [[1.4,0.5],[2.3,0.35],[1.8,-0.6],[2.5,-0.25]])P(new T.SphereGeometry(0.11,8,8),0xff8a2a,x,1.18,z);P(new T.BoxGeometry(0.7,0.34,0.5),0x8fc4dc,0.95,0.98,-0.5);P(new T.BoxGeometry(0.62,0.08,0.42),0xdfe9ee,0.95,1.17,-0.5);ptFlag(v,ud,0.45,3.7,0,1.0);}
   g.position.set(0,-300,-900);scene.add(g);v.pos=g.position;M.vehicles.push(v);return v;}
-function ptMotor(i,en){const v=makeBoat(i*30-90,-900,0),ud={veh:v},P=(geo,m,x,y,z,o)=>vpart(v.g,ud,geo,m,x,y,z,o);v.pts=200;
-  if(en){const cr=(x,y,z,s,c)=>P(new T.BoxGeometry(s,s*0.8,s),c,x,y,z,{ry:0.1*(i%3-1),sh:true});cr(-1.75,1.42,0.45,0.8,0x7a5c38);cr(-1.75,1.42,-0.5,0.74,0x6a4e30);cr(-1.7,2.02,0.02,0.7,0x84643e);}
+function ptMotor(i,en){const v=makeBoat(i*30-90,-900,0,'panga',{paint:0xe4e6e0,stripe:0x2a5a7c,trim:0xf0efe8,inner:0xc9ccc6,con:0xd4d6d0}),ud={veh:v},P=(geo,m,x,y,z,o)=>vpart(v.g,ud,geo,m,x,y,z,o);v.pts=200;
+  if(en){const cr=(x,y,z,s,c)=>P(new T.BoxGeometry(s,s*0.8,s),TAShips.crate(T,c),x,y,z,{ry:0.1*(i%3-1),sh:true});cr(-1.75,1.42,0.45,0.8,0x7a5c38);cr(-1.75,1.42,-0.5,0.74,0x6a4e30);cr(-1.7,2.02,0.02,0.7,0x84643e);}
   else{v.friend=true;v.hp=null;v.pts=0;v.killMsg='';v.type='fish';P(new T.BoxGeometry(2.0,0.06,1.9),0xf4efe0,-1.5,2.72,0,{sh:true});for(const z of [-0.62,0,0.62])P(new T.BoxGeometry(2.02,0.02,0.3),0x2f9fd0,-1.5,2.76,z);for(const x of [-2.4,-0.6])for(const z of [-0.88,0.88])P(new T.CylinderGeometry(0.03,0.03,1.85,6),0xe8e2d4,x,1.8,z);
     P(new T.BoxGeometry(0.62,0.42,0.44),0xe2533a,-1.8,1.28,0.55);P(new T.BoxGeometry(0.66,0.1,0.48),0xf6f3ea,-1.8,1.52,0.55);ptFlag(v,ud,-2.95,1.0,0,2.5);}
   return v;}
@@ -6737,6 +6717,8 @@ function vfGun(){const v={type:'gunboat',hp:10,dead:false,size:6,wheels:[],smoke
   P(new T.BoxGeometry(3.4,1.9,2.7),gm,1.7,2.55,0,{sh:true});P(new T.BoxGeometry(3.7,0.14,3.0),0x3f4a52,1.7,3.56,0);for(const z of [-1.36,1.36])for(const x of [0.7,1.7,2.7])P(new T.BoxGeometry(0.62,0.5,0.04),0x1c2a36,x,2.95,z);P(new T.BoxGeometry(0.04,0.55,2.0),0x1c2a36,3.42,2.95,0);P(new T.BoxGeometry(0.04,1.45,0.75),0x4c5962,-0.02,2.35,0.7);
   P(new T.CylinderGeometry(0.06,0.09,2.6,8),0x3f4a52,2.6,4.9,0);const rad=P(new T.BoxGeometry(0.16,0.2,1.5),0xc9d2d8,2.6,5.7,0);v.rad=rad;
   for(const z of [-1.9,1.9]){P(new T.BoxGeometry(10.6,0.05,0.05),0xc9d2d8,-2.2,2.3,z);for(let x=-7.2;x<=3;x+=1.7)P(new T.BoxGeometry(0.05,0.7,0.05),0xc9d2d8,x,1.95,z);}
+  /* näkyvä malli vanhojen osumapintojen päälle; pyörivä tutka jää näkyviin */
+  {const rm=rad.material;{const h=TASceneryHidden(T);g.traverse(m=>{if(m.isMesh)m.material=h;});}TAShips.gunboat(T,g);rad.material=rm;rad.position.set(2.55,6.0,0);}
   P(new T.CylinderGeometry(1.25,1.4,0.42,20),0x4c5962,-4.7,1.82,0,{sh:true});
   const tu=v.tu=new T.Group();tu.position.set(-4.7,2.02,0);g.add(tu);const Q=(geo,m,x,y,z,o)=>vpart(tu,ud,geo,m,x,y,z,o);
   /* suojakilpi peittää jalat, pää ja hartiat jäävät näkyviin */
@@ -6766,7 +6748,7 @@ function buildVf(){vfM=Math.random()<0.5?1:-1;H=vfH;
   VF.posts.forEach(([z,s0])=>{const s=s0*vfM,x=s*(vfW(z,s)-2.4),y=3.5,wd=0x7a5a3a;add(new T.BoxGeometry(3.8,0.2,3.6),wd,x,y,z,{cast:true});for(const a of [-1.6,1.6])for(const b of [-1.5,1.5]){Z(new T.CylinderGeometry(0.13,0.16,5.4,7),0x5a4028,x+a,0.9,z+b);Z(new T.CylinderGeometry(0.07,0.07,2.7,6),0x5a4028,x+a,y+1.35,z+b);}Z(new T.ConeGeometry(3.3,1.5,4),0x9a7a44,x,y+3.35,z,{ry:Math.PI/4,cast:true});Z(new T.BoxGeometry(5.5,0.16,1),wd,x+s*4.2,y-0.05,z);Z(new T.BoxGeometry(3.6,0.08,0.08),0x5a4028,x,y+0.75,z+1.6);
     const m=vfMan(false);m.po={x,y:y+0.1,z};R.posts.push(m);});
   /* vartioveneet */
-  VF.boats.forEach(([z,s0,h],i)=>{const v=makeBoat(i*30-60,-900,0),B={i,v,h,z0:z,s:s0*vfM,x:s0*vfM*26,z,spd:0,vx:0,hd:Math.PI/2,st:'wait',t:0,wk:0,ph:rnd(0,6),crew:[]};v.pts=200;v.g.visible=false;v.g.position.set(i*30-60,-300,-900);
+  VF.boats.forEach(([z,s0,h],i)=>{const v=makeBoat(i*30-60,-900,0,'rib'),B={i,v,h,z0:z,s:s0*vfM,x:s0*vfM*26,z,spd:0,vx:0,hd:Math.PI/2,st:'wait',t:0,wk:0,ph:rnd(0,6),crew:[]};v.pts=200;v.g.visible=false;v.g.position.set(i*30-60,-300,-900);
     v.onDisable=()=>{if(M.state==='play')msg('Veneen moottori sammui!',1400);};v.onDestroy=()=>{const p=v.g.position.clone();for(const s of B.crew)if(s.alive&&s.on)killSoldier(s,false,null,{x:p.x+rnd(-1,1),z:p.z-1});B.sink=0.01;M.timers.push({t:0.05,fn:()=>explode(p.setY(1.4),5,1.5,true)});};
     [[-0.5,0.76,-0.42,1],[-2.2,0.76,0.5,0]].forEach(([x,y,z_,d])=>{const m=vfMan(d,[x,y,z_]);m.sb=B;B.crew.push(m);});R.boats.push(B);});
   /* tykkivene avomerellä */
@@ -6779,9 +6761,7 @@ function buildVf(){vfM=Math.random()<0.5?1:-1;H=vfH;
   { const g=new T.PlaneGeometry(1,1);g.rotateX(-Math.PI/2);const mt=new T.MeshBasicMaterial({color:0xffffff,map:tex.smoke,transparent:true,opacity:0.42,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}),M4=new T.Matrix4(),Q=new T.Quaternion();R.fl=[];for(let c=0;c<3;c++){const im=new T.InstancedMesh(g,mt,70);for(let i=0;i<70;i++){const s=rnd(0.5,1.5);M4.compose(new T.Vector3(rnd(-34,34),0.06,-rnd(0,90)),Q,new T.Vector3(s*0.6,1,s*1.7));im.setMatrixAt(i,M4);}im.frustumCulled=false;im.position.z=-c*90+20;scene.add(im);R.fl.push(im);}}
   /* oma vene: keula näkyy ruudun alareunassa, ei osu omiin luoteihin */
   { const G=R.own=new T.Group(),h=new T.Group();h.rotation.y=Math.PI/2;h.scale.set(1.12,1,1.12);G.add(h);const BG=boatGeo(),P=(geo,m,x,y,z,o)=>{const q=new T.Mesh(geo,typeof m==='number'?mat(m):m);q.position.set(x,y,z);if(o)q.rotation.set(o[0]||0,o[1]||0,o[2]||0);h.add(q);return q;},ph=(c,s)=>new T.MeshPhongMaterial({color:c,shininess:s||60,specular:0x555555,side:T.DoubleSide});
-    P(BG.hull,ph(0xf2f4f2),0,0,0);P(BG.deck,ph(0xb98d58,25),0,0,0);P(BG.fore,ph(0xeef1f1),0,0,0);P(BG.edge,ph(0x17386e),0,0,0);P(BG.stripe,ph(0xff9a2a),0,0,0);
-    for(const s of [-1,1]){const c=new T.CatmullRomCurve3([[0.6,1.22,0.98*s],[1.6,1.36,0.88*s],[2.6,1.46,0.60*s],[3.35,1.5,0.12*s]].map(p=>new T.Vector3(...p)));P(new T.TubeGeometry(c,20,0.026,6,false),0xd8dde2,0,0,0);for(const [x,y,z] of [[1.6,1.1,0.88],[2.6,1.2,0.6]])P(new T.CylinderGeometry(0.018,0.018,0.5,6),0xd8dde2,x,y,z*s);}
-    P(new T.TorusGeometry(0.24,0.055,8,20),0xc9b48a,2.0,1.03,-0.25,[Math.PI/2]);P(new T.TorusGeometry(0.17,0.055,8,18),0xc9b48a,2.0,1.09,-0.25,[Math.PI/2]);P(new T.CylinderGeometry(0.018,0.024,0.95,6),0xd8dde2,3.3,1.45,0);
+    TAShips.boat(T,h,'sport',{stripe:0x17386e,stripe2:0xff9a2a});P(new T.TorusGeometry(0.24,0.055,8,20),0xc9b48a,2.0,1.03,-0.25,[Math.PI/2]);P(new T.TorusGeometry(0.17,0.055,8,18),0xc9b48a,2.0,1.09,-0.25,[Math.PI/2]);P(new T.CylinderGeometry(0.018,0.024,0.95,6),0xd8dde2,3.3,1.45,0);
     const fT=canvasTex(120,80,(g,w,hh)=>{g.fillStyle='#17386e';g.fillRect(0,0,w,hh);g.strokeStyle='#fff';g.lineWidth=5;g.strokeRect(2,2,w-4,hh-4);g.fillStyle='#ff9a2a';g.beginPath();g.arc(w/2,hh/2,17,0,TAU);g.fill();});const f=R.flag=P(new T.PlaneGeometry(0.52,0.34),new T.MeshLambertMaterial({map:fT,side:T.DoubleSide}),3.03,1.74,0);scene.add(G);}
   M.camPos=new T.Vector3(0,VF.camY,0);M.alert=true;M.yaw0=0;M.pitch0=-0.05;M.yawLim=1.5;
   M.goal='Väistä karit ja miinat: paina ◀ tai ▶';M.upd=updVf;vfPose(0);}
