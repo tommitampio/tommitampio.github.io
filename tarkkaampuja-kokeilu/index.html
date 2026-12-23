@@ -2668,7 +2668,7 @@ function endMission0(win,reason){
   if(win)M.lifeK=lifePick();
   M.recI=null;try{if(win&&!TR&&!M.helped&&M.def.id!=='endless'){SAVE.best=SAVE.best||{};const bk=M.def.id+(M.rd?':'+M.rd:''),old=SAVE.best[bk]||0;M.recI={old:old,sc:M.base,nw:M.base>old};if(M.base>old)SAVE.best[bk]=M.base;saveSave();}}catch(e){}
   M.stars3=win&&stars===3;recordStats(win);try{if(!TR)dailyProg(win);}catch(e){console.warn(e);}try{M.chest=(win&&!TR)?chDrop(stars):null;}catch(e){M.chest=null;}
-  setTimeout(()=>{
+  const MM=M;setTimeout(()=>{if(M!==MM)return; /* kenttä ehti jo vaihtua: tulosruutu ei saa tulla väärään kenttään */
     $('hud').classList.add('hidden');
     const t=$('resTitle');t.innerHTML=M.def.id==='endless'?'Aalto '+(M.wave||0)+' saavutettu<br><span style="font-size:.55em;font-weight:600">'+(M.kills||0)+' vihollista kaadettu</span>':win?'Tehtävä<br>suoritettu':'Tehtävä<br>epäonnistui';t.classList.toggle('fail',!win);
     $('resName').textContent=M.def.name;{const p=typeof NATPL!=='undefined'&&NATPL[M.def.id];if(p){$('resName').textContent=p[0]+' · '+trS(M.def.name);}}
