@@ -581,6 +581,7 @@ const MISSIONS=[
   {id:'cove',n:'👑',part:8,bonus:true,icon:'🤫',name:'Piilopaikka',tgt:'Päällikkö',desc:'Hiljainen isku salakuljettajien poukamaan. Kaada vartijat niin, ettei kukaan huomaa.'},
   {id:'beacon',n:'👑',part:8,bonus:true,icon:'🗼',name:'Majakan yö',tgt:'Kapinalliset',desc:'Viimeinen laiva tuo asukkaat kotiin. Vartioi majakkaa: valossa viholliset jähmettyvät, pimeässä he lähestyvät.'},
   {id:'base',n:'👑',part:8,bonus:true,icon:'⛺',name:'Tukikohta',tgt:'Kapinalliset',desc:'Kapinalliset yrittävät öisin huipun tukikohtaan. Pidä portti pystyssä ja rakenna öiden välissä lisää.'},
+  {id:'duel',n:'👑',part:8,bonus:true,icon:'🎩',name:'Viimeinen vartija',tgt:'Viimeinen vartija',desc:'Järvellä on mies, joka ei tiedä sodan loppuneen. Etsi hänet veden heijastuksesta ja ammu häneltä hattu, kiikari ja kivääri.'},
   {id:'rest',n:'👑',part:8,bonus:true,icon:'🏖️',name:'Rantapäivä',tgt:'Lepo',desc:'Rauhan palkinto: ei vihollisia eikä kelloa. Soita hehkuvilla levyillä sävelmä, kun aurinko laskee.'},
   {id:'patrol',n:'👑',part:8,bonus:true,icon:'❔',name:'Varmistusretki',tgt:'Salakuljettajat',desc:'Tuntemattomia veneitä lähestyy. Katso kiikarilla, kuka on kuka, ennen kuin ammut.'},
 ];
@@ -708,6 +709,7 @@ const snd={
     if(id==='city'||id==='guard'||id==='parade'||id==='night'||id==='bank'||id==='summit'){loop(AU.brown,'lowpass',160,0.5,id==='night'?0.02:0.035,0,0);loop(AU.noise,'bandpass',450,0.5,0.008,0.06,180);}
     else if(id==='harbor'||id==='harbor2'||id==='hostage'||id==='smug'||id==='coast'||id==='raid'||id==='cove'||id==='rest'||id==='patrol'||id==='beacon'||id==='base'){loop(AU.brown,'lowpass',380,0.7,0.05,0.12,220);loop(AU.noise,'bandpass',900,0.8,0.008,0.1,300);}
     else if(id==='boat'){loop(AU.brown,'lowpass',210,2.4,0.085,17,95);loop(AU.brown,'lowpass',420,0.7,0.045,0.3,120);loop(AU.noise,'bandpass',1500,0.5,0.014,0.5,500);}
+    else if(id==='duel'){loop(AU.noise,'bandpass',420,0.6,0.007,0.07,140);loop(AU.brown,'lowpass',240,0.6,0.012,0.05,60);}
     else if(id==='river'){loop(AU.noise,'lowpass',1100,0.4,0.030,0.10,240);loop(AU.brown,'lowpass',300,0.6,0.040,0.07,90);}
     else if(id==='field'||id==='heli'||id==='rail'){loop(AU.noise,'bandpass',380,0.6,0.012,0.08,160);}
     else{loop(AU.noise,'bandpass',620,2.8,0.022,0.05,260);loop(AU.brown,'lowpass',200,0.5,0.03,0,0);}
@@ -906,7 +908,7 @@ function makeSoldier(x,z,o){
   const id=M.def.id,cm=camoMat(CAMO[id]||CAMO.city),snow=id==='snow'||id==='storm'||id==='forest';
   const vest=o.vest||(snow?0xc4ccd2:pick([0x3a4430,0x4a4a36,0x2e3428])),helm=o.helm||(snow?0xe8ecef:pick([0x46523a,0x4f5a3e,0x3d4632]));
   const skin=pick(SKIN),hair=pick(HAIR),boot=0x1d1a16,glove=pick([0x2a2622,0x3a342c,skin]),gunC=0x1b1b1b;
-  const hg=o.cap?'cap':snow?pick(['helm','helm','helm','cap']):pick(['helm','helm','helm','cap','bare']);
+  const hg=o.cap?'cap':o.bare?'none':snow?pick(['helm','helm','helm','cap']):pick(['helm','helm','helm','cap','bare']);
   const g=new T.Group();g.rotation.order='YXZ';s.g=g;
   const P=(geo,m,px,py,pz,part,parent,sh)=>{const me=new T.Mesh(geo,typeof m==='number'?mat(m):m);me.position.set(px,py,pz);me.castShadow=!!sh;me.userData={sol:s,part};if(KEEPT)me.userData.keep=KEEPT;parent.add(me);M.hitList.push(me);return me;};
   const UP=new T.Vector3(0,1,0);
@@ -943,7 +945,7 @@ function makeSoldier(x,z,o){
   if(hg==='helm'){P(new T.SphereGeometry(0.14,14,8,0,TAU,0,Math.PI/2),helm,0,0.2,0,'head',Hd,true).scale.set(0.97,0.95,1.06);
     P(new T.CylinderGeometry(0.145,0.152,0.028,14),shade(helm,-10),0,0.21,0,'head',Hd);}
   else if(hg==='cap'){P(new T.CylinderGeometry(0.122,0.118,0.085,12),o.cap?helm:pick([helm,0x3a3f2c,0x2a2d33]),0,0.27,0,'head',Hd,true);P(new T.BoxGeometry(0.17,0.014,0.09),0x15160f,0,0.24,0.11,'head',Hd);}
-  else{const hm=P(new T.SphereGeometry(0.124,12,8,0,TAU,0,Math.PI*0.42),hair,0,0.18,-0.004,'head',Hd,true);hm.scale.set(0.92,1.02,1.03);hm.rotation.x=-0.35;}
+  else if(hg!=='none'){const hm=P(new T.SphereGeometry(0.124,12,8,0,TAU,0,Math.PI*0.42),hair,0,0.18,-0.004,'head',Hd,true);hm.scale.set(0.92,1.02,1.03);hm.rotation.x=-0.35;}
   // kädet pitävät asetta
   const shR=[-0.215,0.56,0],shL=[0.215,0.56,0],eR=[-0.27,0.32,-0.04],hR=[-0.07,0.34,0.2],eL=[0.12,0.33,0.2],hL=[-0.05,0.36,0.48];
   for(const sp of [shR,shL])P(new T.SphereGeometry(0.066,8,6),cm,sp[0],sp[1],sp[2],'body',B);
@@ -1660,9 +1662,9 @@ function newM(i){
 function buildMission(i,preview){
   newM(i);if(preview)M.state='menu';
   const id=MISSIONS[i].id;
-  const pt=MISSIONS[i].part||1;M.hard=pt>=2;M.p3=pt===3;M.mult=pt>=3?4:pt===2?2:1;M.p4=pt===4||pt===6;if(MISSIONS[i].bonus){M.hard=false;M.mult=id==='smug'||id==='coast'||id==='river'||id==='raid'||id==='cove'||id==='patrol'||id==='boat'||id==='beacon'||id==='base'?4:1;}
+  const pt=MISSIONS[i].part||1;M.hard=pt>=2;M.p3=pt===3;M.mult=pt>=3?4:pt===2?2:1;M.p4=pt===4||pt===6;if(MISSIONS[i].bonus){M.hard=false;M.mult=id==='smug'||id==='coast'||id==='river'||id==='raid'||id==='cove'||id==='patrol'||id==='boat'||id==='beacon'||id==='base'||id==='duel'?4:1;}
   M.rd=isTR(id)?0:(SAVE.rnd||0);M.mult*=RDM[M.rd];
-  if(id==='chopper'||id==='chase'||id==='convoy'||id==='armored'||id==='copter'||id==='prison'||id==='bomb'||id==='rescue')buildCity(id);else if(id==='maze'||id==='maze2')buildMaze(id);else if(id==='forest')buildForest();else if(id==='rail')buildRail();else if(id==='city')buildCity();else if(id==='field')buildField();else if(id==='guard')buildCity('guard');else if(id==='harbor')buildHarbor();else if(id==='night')buildCity('night');else if(id==='parade')buildCity('parade');else if(id==='heli')buildDesert();else if(id==='bank')buildCity('bank');else if(id==='storm'){buildSnow();stormExtras();}else if(id==='harbor2'){buildHarbor();harborNight();}else if(id==='hostage'){buildHarbor();hostageSetup();}else if(id==='summit')buildCity('summit');else if(id==='train')buildTrain();else if(id==='police')buildPolice();else if(id==='bridge')buildBridge();else if(id==='smug')buildSmug();else if(id==='coast')buildCoast();else if(id==='river')buildRiver();else if(id==='raid')buildRaid();else if(id==='cove')buildCove();else if(id==='beacon')buildBeacon();else if(id==='base')buildBase();else if(id==='rest')buildRest();else if(id==='patrol')buildPatrol();else if(id==='boat')buildVf();else if(id==='endless')buildEndless();else buildSnow();
+  if(id==='chopper'||id==='chase'||id==='convoy'||id==='armored'||id==='copter'||id==='prison'||id==='bomb'||id==='rescue')buildCity(id);else if(id==='maze'||id==='maze2')buildMaze(id);else if(id==='forest')buildForest();else if(id==='rail')buildRail();else if(id==='city')buildCity();else if(id==='field')buildField();else if(id==='guard')buildCity('guard');else if(id==='harbor')buildHarbor();else if(id==='night')buildCity('night');else if(id==='parade')buildCity('parade');else if(id==='heli')buildDesert();else if(id==='bank')buildCity('bank');else if(id==='storm'){buildSnow();stormExtras();}else if(id==='harbor2'){buildHarbor();harborNight();}else if(id==='hostage'){buildHarbor();hostageSetup();}else if(id==='summit')buildCity('summit');else if(id==='train')buildTrain();else if(id==='police')buildPolice();else if(id==='bridge')buildBridge();else if(id==='smug')buildSmug();else if(id==='coast')buildCoast();else if(id==='river')buildRiver();else if(id==='raid')buildRaid();else if(id==='cove')buildCove();else if(id==='beacon')buildBeacon();else if(id==='base')buildBase();else if(id==='duel')buildDuel();else if(id==='rest')buildRest();else if(id==='patrol')buildPatrol();else if(id==='boat')buildVf();else if(id==='endless')buildEndless();else buildSnow();
   if(id==='field')grass(5000,[0x6a8a3a,0x7a9a42,0x5a7a30,0x8a9a4a],0.55,(x,z)=>Math.hypot(x,z+85)>30);
   if(id==='heli')grass(1400,[0xb8a060,0xa89050,0xc8b070],0.45,(x,z)=>Math.hypot(x-8,z+92)>14&&Math.hypot(x,z+92)>25);
   facadeFlush();if(M.sea){const wm=waterMat(!!M.dark);if(wm)M.sea.material=wm;}if(id==='night'||id==='harbor2')rainStart(1400);if(id==='heli')M.dust=0.1;
@@ -2261,7 +2263,7 @@ function hsStreak(head){try{if(!M||!M.def||isTR(M.def.id))return;if(!head){M.hs=
   if(ac&&SET.sfx!==false){const t=ac.currentTime,f=660+Math.min(n,9)*110;osc(chan(t,0,1,0.2),t+0.14,f,f*1.5,0.18,0.07,'triangle',0.005);}
   try{vib&&vib(n>=5?[20,30,20,30,20]:[20,30,20]);}catch(e){}}catch(e){}}
 function killSoldier(s,head,dirV,thrown,noPts){
-  if(!s.alive)return;s.alive=false;s.arrow.visible=false;
+  if(!s.alive)return;if(s.duel){duHit(s);return;}s.alive=false;s.arrow.visible=false;
   if(!s.civ){M.kills++;let pts=100;if(head){pts+=50;M.heads++;if(dailyHeadBonus())pts*=2;}if(thrown)pts+=50;pts*=M.mult||1;if(!noPts)M.score+=pts;}
   if(!s.civ&&!noPts){chainKill();if(!thrown)hsStreak(!!head);}
   s.fall=0;s.d0=[s.hip.position.y,s.legs[0].rotation.x,s.legs[1].rotation.x,s.knees[0].rotation.x,s.knees[1].rotation.x,s.body.rotation.x];
@@ -2365,6 +2367,7 @@ function fire(force){
     if(M.bomb&&!(h&&h.object.userData&&h.object.userData.wire))h=bombAssist(h)||h;
     if(M.resc&&!(h&&h.object.userData&&h.object.userData.rope))h=ropeAssist(h)||h;
     if(M.rs&&!mg)h=restAssist(h)||h;
+    if(M.du&&!(h&&h.object.userData&&h.object.userData.sol))h=duAssist()||h;
     dir=ray.ray.direction.clone();}
   resolveShot(h,dir);
   if(h2){if(M.bc&&M.bc.s===h.object.userData.sol)M.bc.second={h:h2,dir:dir.clone()};else pierceKill(h2,dir);}
@@ -2420,7 +2423,7 @@ function resolveShot(h,dir){
     if(u.sol&&u.sol.rubber){M.hitsN++;rubberHit(u.sol,u.part==='head',h.point,dir);}
     else if(u.sol){M.hitsN++;const head=u.part==='head';
       if(wouldWin(u.sol)){startBcam(u.sol,head,h.point.clone(),dir,false);return;}
-      if(head&&!SET.noHeadFx&&!(M.mg>0)&&h.point.distanceTo(camera.position)>25&&M.time-M.lastBc>7){if(!isSup()||heard(h,h.point))alertAll(h.point);startBcam(u.sol,head,h.point.clone(),dir,true);return;}
+      if(head&&!u.sol.duel&&!SET.noHeadFx&&!(M.mg>0)&&h.point.distanceTo(camera.position)>25&&M.time-M.lastBc>7){if(!isSup()||heard(h,h.point))alertAll(h.point);startBcam(u.sol,head,h.point.clone(),dir,true);return;}
       hitSoldier(u.sol,head,h.point,dir);}
     else if(u.civ){civHit(u.civ,h.point,dir);}
     else if(u.wire){bombWire(u.wire,h.point);}
@@ -2432,6 +2435,7 @@ function resolveShot(h,dir){
     else if(u.rvl){M.hitsN++;rvCut(h.point);}
     else if(u.rlm){raLamp(u.rlm,h.point);}
     else if(u.rch){raCharge(h.point);}
+    else if(u.dhat){duDecoy(u.dhat,h.point);}
     else if(u.rdv){raHit(true);}
     else if(u.rsx){restHit(u.rsx,h.point);}
     else if(u.veh&&u.veh.friend){if(!u.veh.dead)coastFishHit(u.veh,h.point);}
@@ -2439,13 +2443,13 @@ function resolveShot(h,dir){
       else if(v.hp!=null&&v.hp>0&&!v.dead){M.hitsN++;vehHit(v,isHeavy()?3:1,h.point);marker('#ffb030');}
       else if(v.type==='tank'&&isHeavy()&&!v.dead&&!(M.mg>0)){M.hitsN++;v.thp=(v.thp||0)+1;snd.ping(h.point);if(v.thp>=6)destroyVeh(v);else sub('Panssari kestää · vielä '+(6-v.thp),800);marker('#ffb030');}}
     else if(u.tgt){trainHit(u.tgt,u.part,h.point);}
-    else if(u.water){splash(h.point);}
+    else if(u.water){splash(h.point);if(M.du)duWaterHit(h.point,dir);}
     else{puff(h.point,0xb0a490,0.9,0.9,0.6,1.2,0.7);decal(h);debris(h);}}
   if(!isSup()||M.mg>0||heard(h,hitPt))alertAll(hitPt||camera.position.clone().addScaledVector(dir,80));
 }
 /* tarkkuus: kuinka lähellä keskipistettä luoti osui (kohtisuoraan ampumasuuntaa vastaan, metreinä) */
 function aimOff(center,pt,dir){try{const d=pt.clone().sub(center);if(dir&&dir.lengthSq()>0){const n=dir.clone().normalize();d.addScaledVector(n,-d.dot(n));}return d.length();}catch(e){return 9;}}
-function hitSoldier(s,head,pt,dir){
+function hitSoldier(s,head,pt,dir){if(s.duel){duHit(s,pt);return;}
   /* napakymppi: osuma keskelle kasvoja, silmien väliin */
   let bonus=0;if(head&&s.hm&&pt&&pt.isVector3){const c=new T.Vector3();s.hm.getWorldPosition(c);if(aimOff(c,pt,dir)<0.035)bonus=100;}
   killSoldier(s,head,dir);marker(head&&!SET.noHeadFx?'#ff4040':'#ffffff');if(head&&(bonus||!SET.noHeadFx))sub(bonus?'Napakymppi!':'Pääosuma!',bonus?1300:900);snd[head?'head':'hit']();if(!(head&&SET.noHeadFx))blood(pt,dir);
@@ -2460,6 +2464,7 @@ function measure(){ray.setFromCamera(new T.Vector2(0,0),camera);ray.far=1200;let
 
 /* ---------- luotikamera: viimeinen laukaus seurataan luodin perässä ---------- */
 function wouldWin(s){
+  if(s.duel)return !!(M.du&&M.du.k===2&&M.du.st!=='stun'&&M.du.st!=='move'&&!(M.mg>0));
   if(M.soldiers.some(x=>x.alive&&x!==s))return false;
   const id=M.def.id;if(id==='chopper'||id==='bridge'||id==='endless'||id==='raid'||id==='boat')return false;if(id==='patrol')return ptLast(s);if(M.guard)return !!(M.guard.vip.alive&&!M.boomed);if(id==='field')return !!(M.tank&&M.tank.dead);if(id==='snow')return M.barrels.filter(b=>b.power>=3).every(b=>b.done);return true;}
 function startBcam(s,head,pt,dir,mini){
@@ -2507,7 +2512,7 @@ function updBcam(dt){
   if(b.ph===1){
     $('bcFx').querySelector('.lines').style.opacity=0;
     if(b.mini){if(b.t>1.5)endMiniBc();return 0.35;}
-    if(b.t>2.3&&(M.bs||M.lh)){b.mini=true;endMiniBc();}
+    if(b.t>2.3&&(M.bs||M.lh||M.du)){b.mini=true;endMiniBc();}
     else if(b.t>2.3){b.ph=2;b.t=0;b.from=camera.position.clone();$('bcFx').style.opacity=0;M.state='play';endMission(true);}
     return 0.35;}
   return 1;
@@ -2547,6 +2552,7 @@ function updHud(){
   if(M.def.id==='rest'&&M.rs)o='♪ '+M.rs.k+'/'+RSONG.length;
   if(M.def.id==='beacon'&&M.lh)o='Kapinallisia jäljellä '+M.lh.men.filter(x=>x.alive).length+' · Valo sammunut '+M.lh.esc+'/'+LH.MAXE;
   if(M.def.id==='base'&&M.bs)o='Kapinallisia jäljellä '+M.bs.men.filter(x=>x.alive).length+' · Portti '+M.bs.hp+'/'+M.bs.hp0;
+  if(M.def.id==='duel'&&M.du)o='Hattu '+(M.du.k>0?'✔':'✖')+' · Kiikari '+(M.du.k>1?'✔':'✖')+' · Kivääri '+(M.du.k>2?'✔':'✖');
   if(M.def.id==='raid'&&M.raid)o='Panoksia '+M.raid.planted+'/'+M.raid.ch.length+' · Sukeltajaan osuttu '+M.raid.hits+'/'+RAID.MAXH;
   if(M.def.id==='river'&&M.rv)o='Pysäytetty '+M.kills+'/'+M.rv.N+' · Yli päässeitä '+M.rv.esc+'/'+RIVER.MAXE;
   if(M.def.id==='smug'&&M.sm)o='Veneitä pysäytetty '+(M.sm.ok||0)+'/'+M.sm.N+' · Lasteja viidakossa '+M.sm.esc+'/'+SMUG.MAXE+'\n🌙 Kiikarissa on yönäkö';
@@ -2607,6 +2613,7 @@ function checkWin(){
   else if(id==='boat')win=!!(M.vf&&M.vf.done);
   else if(id==='beacon')win=!!(M.lh&&M.lh.done);
   else if(id==='base')win=!!(M.bs&&M.bs.done);
+  else if(id==='duel')win=!!(M.du&&M.du.done);
   else if(id==='rescue')win=!!(M.resc&&M.resc.done);
   else if(M.guard)win=aliveCount()===0&&M.guard.vip.alive&&!M.boomed;
   else if(id==='copter')win=!!(M.ride&&M.ride.cars&&M.ride.esc<M.ride.maxEsc&&M.ride.cars.every(v=>v.disabled||v.dead||v.escaped));
@@ -2635,8 +2642,8 @@ function endMission0(win,reason){
     $('resName').textContent=M.def.name;{const p=typeof NATPL!=='undefined'&&NATPL[M.def.id];if(p){$('resName').textContent=p[0]+' · '+trS(M.def.name);}}
     $('stars').textContent=win?'★'.repeat(stars)+'☆'.repeat(3-stars):'';
     const row=(a,b)=>'<div><span>'+a+'</span><b>'+b+'</b></div>';
-    $('resStats').innerHTML=(win&&NATPL[M.def.id]?'<div class="natSec">'+natFlag()+'<b>'+NATPL[M.def.id][0]+'</b><span>'+(M.def.id==='base'?'Tukikohta pitää':'Vapautettu')+'</span></div>'+(M.def.id==='beacon'?lhPay():M.def.id==='base'?bsRes():'')+camNews(M.def.id):'')+(win&&M.def.id==='rescue'?shoeThanks():win&&M.def.id==='city'?rescueNew():'')+(reason?'<div style="color:#ff8a7a;font-weight:700;justify-content:center">'+reason+'</div>':'')+(!win&&failTip(reason)?'<div class="ftip">💡 '+failTip(reason)+'</div>':'')+(!win&&M.def.id==='base'&&bsNext()?bsRow():'')+(M.recI&&M.recI.nw?'<div class="rrec">🏆 UUSI ENNÄTYS!</div>':'')+(M.recI&&!M.recI.nw&&M.recI.old===M.recI.sc?'<div class="rnear">🏆 Tasoitit ennätyksesi!</div>':M.recI&&!M.recI.nw&&M.recI.old-M.recI.sc<=M.recI.old*0.15?'<div class="rnear">Vain '+fmt(M.recI.old-M.recI.sc)+' ennätyksestä!</div>':'')+(M.unlocked?'<div style="color:#7dff9a;font-weight:800;justify-content:center">🔓 OSA '+(M.unlocked==='3'?'3':'2')+' AUKESI!</div>':'')+
-      (TR?row('Osuttuja tauluja',M.kills):M.def.id==='bomb'?row('Puretut pommit',M.kills+' / '+M.total):M.def.id==='rescue'?row('Pelastetut kauppiaat',M.kills+' / '+M.total):(M.def.id==='coast'&&M.co)?row('Torjutut veneet',M.co.boats.filter(b=>b.st!=='gone'&&b.crew.every(x=>!x.alive)).length+' / '+M.co.N):(M.def.id==='beacon'&&M.lh)?row('Kaadetut',M.kills+' / '+M.total)+row('Valo sammui',M.lh.esc+' / '+LH.MAXE):(M.def.id==='base'&&M.bs)?row('Kaadetut',M.kills+' / '+M.total)+row('Portti',M.bs.hp+' / '+M.bs.hp0):(M.def.id==='raid'&&M.raid)?row('Kiinnitetyt panokset',M.raid.planted+' / '+M.raid.ch.length)+row('Kaadetut',M.kills+' / '+M.total):(M.def.id==='boat'&&M.vf)?row('Pysäytetyt vartioveneet',M.vf.boats.filter(b=>!b.crew[0].alive&&b.crew[0].ovb!==9||b.v.disabled||b.v.dead).length+' / '+M.vf.boats.length)+row('Kolhut',M.vf.col):(M.def.id==='patrol'&&M.pt)?row('Tarkistetut veneet',M.pt.b.filter(b=>b.id).length+' / '+M.pt.b.length)+row('Pysäytetyt salakuljettajat',M.pt.b.filter(b=>b.en&&!b.esc&&b.crew.every(x=>!x.alive)).length+' / '+M.pt.b.filter(b=>b.en).length):(M.def.id==='smug'&&M.sm)?row('Pysäytetyt veneet',M.sm.boats.filter(b=>!b.esc&&b.crew.every(x=>!x.alive)).length+' / '+M.sm.N):(M.def.id==='copter'&&M.ride&&M.ride.cars)?row('Pysäytetyt autot',M.ride.cars.filter(v=>v.disabled||v.dead).length+' / '+M.ride.N):row('Kaadetut',M.kills+' / '+M.total))+row('Pääosumat',M.heads)+row('Tarkkuus',acc+' %')+
+    $('resStats').innerHTML=(win&&NATPL[M.def.id]?'<div class="natSec">'+natFlag()+'<b>'+NATPL[M.def.id][0]+'</b><span>'+(M.def.id==='base'?'Tukikohta pitää':M.def.id==='duel'?'Rauha on täälläkin':'Vapautettu')+'</span></div>'+(M.def.id==='beacon'?lhPay():M.def.id==='base'?bsRes():'')+camNews(M.def.id):'')+(win&&M.def.id==='rescue'?shoeThanks():win&&M.def.id==='city'?rescueNew():'')+(reason?'<div style="color:#ff8a7a;font-weight:700;justify-content:center">'+reason+'</div>':'')+(!win&&failTip(reason)?'<div class="ftip">💡 '+failTip(reason)+'</div>':'')+(!win&&M.def.id==='base'&&bsNext()?bsRow():'')+(M.recI&&M.recI.nw?'<div class="rrec">🏆 UUSI ENNÄTYS!</div>':'')+(M.recI&&!M.recI.nw&&M.recI.old===M.recI.sc?'<div class="rnear">🏆 Tasoitit ennätyksesi!</div>':M.recI&&!M.recI.nw&&M.recI.old-M.recI.sc<=M.recI.old*0.15?'<div class="rnear">Vain '+fmt(M.recI.old-M.recI.sc)+' ennätyksestä!</div>':'')+(M.unlocked?'<div style="color:#7dff9a;font-weight:800;justify-content:center">🔓 OSA '+(M.unlocked==='3'?'3':'2')+' AUKESI!</div>':'')+
+      (TR?row('Osuttuja tauluja',M.kills):M.def.id==='bomb'?row('Puretut pommit',M.kills+' / '+M.total):M.def.id==='rescue'?row('Pelastetut kauppiaat',M.kills+' / '+M.total):(M.def.id==='coast'&&M.co)?row('Torjutut veneet',M.co.boats.filter(b=>b.st!=='gone'&&b.crew.every(x=>!x.alive)).length+' / '+M.co.N):(M.def.id==='beacon'&&M.lh)?row('Kaadetut',M.kills+' / '+M.total)+row('Valo sammui',M.lh.esc+' / '+LH.MAXE):(M.def.id==='base'&&M.bs)?row('Kaadetut',M.kills+' / '+M.total)+row('Portti',M.bs.hp+' / '+M.bs.hp0):(M.def.id==='duel'&&M.du)?row('Hattu, kiikari ja kivääri',M.du.k+' / 3')+row('Vedestä luetut',M.du.rd+' / 3'):(M.def.id==='raid'&&M.raid)?row('Kiinnitetyt panokset',M.raid.planted+' / '+M.raid.ch.length)+row('Kaadetut',M.kills+' / '+M.total):(M.def.id==='boat'&&M.vf)?row('Pysäytetyt vartioveneet',M.vf.boats.filter(b=>!b.crew[0].alive&&b.crew[0].ovb!==9||b.v.disabled||b.v.dead).length+' / '+M.vf.boats.length)+row('Kolhut',M.vf.col):(M.def.id==='patrol'&&M.pt)?row('Tarkistetut veneet',M.pt.b.filter(b=>b.id).length+' / '+M.pt.b.length)+row('Pysäytetyt salakuljettajat',M.pt.b.filter(b=>b.en&&!b.esc&&b.crew.every(x=>!x.alive)).length+' / '+M.pt.b.filter(b=>b.en).length):(M.def.id==='smug'&&M.sm)?row('Pysäytetyt veneet',M.sm.boats.filter(b=>!b.esc&&b.crew.every(x=>!x.alive)).length+' / '+M.sm.N):(M.def.id==='copter'&&M.ride&&M.ride.cars)?row('Pysäytetyt autot',M.ride.cars.filter(v=>v.disabled||v.dead).length+' / '+M.ride.N):row('Kaadetut',M.kills+' / '+M.total))+(M.def.id==='duel'?'':row('Pääosumat',M.heads))+row('Tarkkuus',acc+' %')+
       row('Aika',Math.floor(M.time/60)+':'+String(Math.floor(M.time%60)).padStart(2,'0'))+(win&&!TR?row('Terveysbonus','+'+hb):'')+(M.trb?row('Koulutusbonus','+'+M.trb):'')+(gb?row(M.guard.parade?'Presidentti pelastettu':'Puhuja pelastettu','+'+gb):'')+(pb?row(M.p4?'Osa 4 -bonus':M.p3?'Osa 3 -bonus':'Osa 2 -bonus','+'+pb):'')+(M.civHits?row('Sivullisiin osuttu',M.civHits):'')+(M.hsBest>=3?row('🎯 Pääosumaputki','×'+M.hsBest):'')+(M.dsb?row('🔥 Päivän erikoistehtävä','+'+fmt(M.dsb)):(win&&M.dsSeen?row('🔥 Päivän erikoistehtävä','saatu tänään ✓'):''))+(M.recI&&!M.recI.nw?row('🏆 Ennätys',fmt(M.recI.old)):'')+(M.chest?row('🎁 Uusi laatikko',M.chest):'')+row('Tililläsi nyt','💰 '+fmt(SAVE.pts))+nxRow();
     $('resTotV').textContent=fmt(M.score);
     $('bNext').classList.toggle('hidden',!(win&&(M.def.id==='train'||(M.i<MISSIONS.length-1&&partOpen(MISSIONS[M.i+1].part||1)&&!(natPins().find(p=>p.id===MISSIONS[M.i+1].id)||{}).lock))));
@@ -2805,7 +2812,7 @@ function update(dt){
   if(!M.bc){const fov=2*Math.atan(Math.tan(baseFov*Math.PI/360)/M.zl)*180/Math.PI;if(Math.abs(camera.fov-fov)>0.01){camera.fov=fov;camera.updateProjectionMatrix();}}
   rCam.fov=55;
   const scoped=play&&M.zl>1.2;
-  $('scope').style.opacity=scoped?1:0;$('cross').style.opacity=M.zoom>0.3||!play?0:1;
+  $('scope').style.opacity=scoped?1:0;$('cross').style.opacity=M.zoom>0.3||!play||(M.du&&M.du.st==='end')?0:1;
   if(scoped){M.distT-=dt;if(M.distT<=0){M.distT=0.15;measure();}}
   const thOn=!!M.therm&&play&&(M.zoom>0.5||(M.def&&M.def.id==='copter'));if(thOn!==!!M.thApplied)setTherm(thOn);
   const nvOn=!!((M.def.id==='night'||M.dark)&&play&&M.zoom>0.5&&!M.thApplied);if(nvOn!==!!M.nvOn){M.nvOn=nvOn;document.body.classList.toggle('nv',nvOn);}
@@ -2938,7 +2945,8 @@ function ppCheck(){PP.checked=true;try{const gl=renderer.getContext(),a=new Uint
 /* jos puhelin ei jaksa, kevennetään: ensin hehku pois, sitten koko jälkikäsittely */
 function ppWatch(dt){if(!PP.on)return;PP.frames++;PP.acc+=dt;if(PP.acc<4)return;const avg=PP.acc/PP.frames;PP.frames=0;PP.acc=0;
   if(avg>0.042){if(PP.bloomOn){PP.bloomOn=false;}else{PP.on=false;PP.slow=1;}}}
-function drawFrame(){if(PP.on&&PP.ok){try{ppRender();return;}catch(e){console.warn(e);PP.on=false;PP.ok=false;renderer.setRenderTarget(null);}}
+function drawFrame(){if(M&&M.du){try{duMirror();}catch(e){console.warn('peili',e);renderer.setRenderTarget(null);if(M.du.wat)M.du.wat.visible=true;}}
+  if(PP.on&&PP.ok){try{ppRender();return;}catch(e){console.warn(e);PP.on=false;PP.ok=false;renderer.setRenderTarget(null);}}
   renderer.clear();renderer.render(scene,camera);if(rifle.visible||(pistolG&&pistolG.visible)){renderer.clearDepth();renderer.render(rScene,rCam);}}
 
 /* maaston pinnanmuodot: kohokarttatekstuuri, joka tekee pinnasta rosoisen */
@@ -3154,7 +3162,7 @@ function setTherm(on){M.thApplied=on;document.body.classList.toggle('therm',on);
   if(on&&scene.fog){M.fog0=scene.fog.color.getHex();scene.fog.color.setHex(0x161e26);}else if(!on&&scene.fog&&M.fog0!=null)scene.fog.color.setHex(M.fog0);
   scene.traverse(o=>{
     if(o.isSprite){if(on){if(o.scale.x>60&&o.visible){o.userData.thHid=true;o.visible=false;}}else if(o.userData.thHid){o.visible=true;delete o.userData.thHid;}return;}
-    if(!o.isMesh)return;
+    if(!o.isMesh||(M.du&&o===M.du.wat))return;
     if(on){if(o.userData.m0th)return;const u=o.userData||{},q=u.sol||u.civ;let m;
       if(o.isSkinnedMesh)m=TH.sk||(TH.sk=new T.MeshBasicMaterial({color:0xffd98a,skinning:true}));
       else if(q)m=u.bomb?TH.bomb:u.part==='head'?TH.hot:(q.gun&&o.parent===q.gun)?TH.gun:TH.hot2;
@@ -4522,18 +4530,17 @@ function updSmug(dt){const R=M.sm;
 /* Oma valtio -osio valikossa: näkyy vasta, kun valtio on ostettu */
 function natOwn(){return !!(SAVE.own&&SAVE.own.nation)||!!SAVE.god;}
 /* tehtävien paikat valtion kartalla (prosentteina kuvasta). Uusi kenttä = uusi rivi */
-function natPins(){return [{id:'smug',x:92.6,y:58.5,ic:'🚤'},{id:'coast',x:47.5,y:83,ic:'⚓'},{id:'river',x:38.6,y:61.5,ic:'🛶'},{id:'raid',x:88.5,y:85.5,ic:'💥',atk:1,lock:!natHeld(),lt:'Aukeaa, kun olet torjunut hyökkäykset rannikolla, satamassa ja joella.'},{id:'boat',x:7.6,y:19,ic:'🛥️',atk:1,lock:!SAVE.god&&!natDone('raid'),lt:'Aukeaa, kun emälaiva on upotettu.'},{id:'cove',x:57.4,y:15,ic:'🤫',atk:1,lock:!SAVE.god&&!natDone('raid'),lt:'Aukeaa, kun emälaiva on upotettu.'},{id:'rest',x:63.4,y:83.5,ic:'🏖️',rest:1,lock:!SAVE.god&&!natPeace(),lt:'Aukeaa, kun saarella on rauha.'},{id:'beacon',x:14.2,y:81.5,ic:'🗼',opt:1,lock:!SAVE.god&&!natDone('boat'),lt:'Aukeaa, kun Los Dientes on vapautettu.'},{id:'base',x:19.2,y:31.5,ic:'⛺',opt:1,lock:!natHeld(),lt:'Aukeaa, kun rannikko, satama ja joki on vapautettu.'}];}
+function natPins(){return [{id:'smug',x:92.6,y:58.5,ic:'🚤'},{id:'coast',x:47.5,y:83,ic:'⚓'},{id:'river',x:38.6,y:61.5,ic:'🛶'},{id:'raid',x:88.5,y:85.5,ic:'💥',atk:1,lock:!natHeld(),lt:'Aukeaa, kun olet torjunut hyökkäykset rannikolla, satamassa ja joella.'},{id:'boat',x:7.6,y:19,ic:'🛥️',atk:1,lock:!SAVE.god&&!natDone('raid'),lt:'Aukeaa, kun emälaiva on upotettu.'},{id:'cove',x:57.4,y:15,ic:'🤫',atk:1,lock:!SAVE.god&&!natDone('raid'),lt:'Aukeaa, kun emälaiva on upotettu.'},{id:'rest',x:63.4,y:83.5,ic:'🏖️',rest:1,lock:!SAVE.god&&!natPeace(),lt:'Aukeaa, kun saarella on rauha.'},{id:'beacon',x:14.2,y:81.5,ic:'🗼',opt:1,lock:!SAVE.god&&!natDone('boat'),lt:'Aukeaa, kun Los Dientes on vapautettu.'},{id:'base',x:19.2,y:31.5,ic:'⛺',opt:1,lock:!natHeld(),lt:'Aukeaa, kun rannikko, satama ja joki on vapautettu.'},{id:'duel',x:33.9,y:27,ic:'🎩',opt:1,lock:!SAVE.god&&!natPeace(),lt:'Aukeaa, kun saarella on rauha.'}];}
 /* rauha: kaikki kuusi paikkaa on turvattu. Jos rauha oli saavutettu jo ennen venekenttää (natV<2), se säilyy (natP) */
 function natPeace(){const a=['smug','coast','river','raid','cove'].every(natDone);if(SAVE.natV!==2){SAVE.natV=2;if(a)SAVE.natP=1;saveSave();}return a&&(natDone('boat')||!!SAVE.natP);}
 /* puolustus on pitänyt: kolme ensimmäistä kenttää on läpäisty, ja vastaiskut aukeavat */
 function natDone(id){return (SAVE.done[id]||0)>0||dn(id)>0;}
 function natHeld(){return !!SAVE.god||['smug','coast','river'].every(natDone);}
 /* valtion paikat: taistelupaikat (kentän tunnus) ja kylät, joissa ei taistella. Nimet ovat samat kaikilla kielillä */
-const NATPL={smug:['Punta Blanca','itäranta'],coast:['Marenna','satamakaupunki'],river:['Rio Verde','joki ja silta'],raid:['Mar Abierto','ulappa saaren edustalla'],boat:['Los Dientes','karikkoinen salmi länsirannikolla'],cove:['Cala Negra','poukama pohjoisrannalla'],rest:['Playa Serena','hiljainen ranta'],beacon:['San Lumo','länsirannikon kylä'],base:['Montalta','valtion korkein huippu']};
+const NATPL={smug:['Punta Blanca','itäranta'],coast:['Marenna','satamakaupunki'],river:['Rio Verde','joki ja silta'],raid:['Mar Abierto','ulappa saaren edustalla'],boat:['Los Dientes','karikkoinen salmi länsirannikolla'],cove:['Cala Negra','poukama pohjoisrannalla'],rest:['Playa Serena','hiljainen ranta'],beacon:['San Lumo','länsirannikon kylä'],base:['Montalta','valtion korkein huippu'],duel:['Lago Azul','vuorijärvi']};
 const NATTOWN=[
  {k:'coralla',n:'Coralla',s:'kalastajakylä',x:87.6,y:24.5,a:'Kalastajat pysyvät rannassa, kunnes meri on taas turvallinen.',b:'Kalastajat ovat palanneet merelle.'},
- {k:'vela',n:'Vela Norte',s:'pohjoisrannikon kylä',x:43.4,y:13.2,a:'Purjeveneet odottavat laiturissa parempia aikoja.',b:'Purjeveneet ovat taas vesillä.'},
- {k:'azul',n:'Lago Azul',s:'vuorijärvi',x:33.9,y:27,a:'Täältä Rio Verde saa alkunsa.',b:'Täältä Rio Verde saa alkunsa.'}];
+ {k:'vela',n:'Vela Norte',s:'pohjoisrannikon kylä',x:43.4,y:13.2,a:'Purjeveneet odottavat laiturissa parempia aikoja.',b:'Purjeveneet ovat taas vesillä.'}];
 function natFlag(c){return '<svg class="nf'+(c||'')+'" viewBox="0 0 30 26" aria-hidden="true"><path d="M3 1v25" stroke="#e8edf4" stroke-width="2.4" stroke-linecap="round"/><path class="fl" d="M4.5 2.5c6-3 10 3 23 0v13c-13 3-17-3-23 0z" fill="#17386e" stroke="#fff" stroke-width="1"/><circle cx="14.5" cy="8.8" r="3.6" fill="#ff9a2a"/></svg>';}
 function natIdx(id){return MISSIONS.findIndex(m=>m.id===id);}
 function natStars(st){let h='';for(let k=0;k<3;k++)h+='<i class="'+(k<st?'on':'')+'">★</i>';return h;}
@@ -4579,12 +4586,12 @@ Object.assign(TRD,{
 "Täältä Rio Verde saa alkunsa.":["This is where the Rio Verde begins.","Här börjar Rio Verde.","Hier entspringt der Rio Verde.","C'est ici que naît le Rio Verde.","Aquí nace el Rio Verde."],
 "Kirkkaalla säällä täältä näkee koko saaren.":["On a clear day you can see the whole island from here.","En klar dag ser man hela ön härifrån.","Bei klarem Wetter sieht man von hier die ganze Insel.","Par temps clair, on voit toute l'île d'ici.","En un día claro se ve toda la isla desde aquí."]});
 /* Päämajan viesti: kerran, heti oston jälkeen tai seuraavan kerran valikossa */
-function natNewsId(){if(!(SAVE.own&&SAVE.own.nation))return null;if(!SAVE.natStory)return 'story';if(!SAVE.natNews)return 'smug';if(!SAVE.natNews2&&dn('smug')>0&&!dn('coast'))return 'coast';if(!SAVE.natNews3&&dn('coast')>0&&!dn('river'))return 'river';if(!SAVE.natNews4&&dn('river')>0&&natHeld()&&!dn('raid'))return 'raid';if(!SAVE.natNews8&&natDone('raid')&&!natDone('boat'))return 'boat';if(!SAVE.natNews5&&natDone('raid')&&natDone('boat')&&!natDone('cove'))return 'cove';if(!SAVE.natNews6&&natPeace()&&!natDone('rest'))return 'rest';if(!SAVE.natNews9&&natPeace()&&!natDone('beacon'))return 'beacon';if(!SAVE.natNews10&&natHeld()&&!natDone('base')&&natNews.m!==M)return 'base';if(!SAVE.natNews7&&natPeace()&&natPat())return 'patrol';return null;}
-const NATMSG={story:['Saari oli ennen rauhallisten ihmisten koti. Simokin asui siellä. Sitten kapinalliset ottivat vallan. Nyt saari vapautetaan paikka kerrallaan.','Avaa kartta'],smug:['Valtiollasi on nyt rannikko. Joku on jo huomannut sen.','Puolusta rannikkoa'],coast:['Punta Blanca on vapaa. Kapinalliset yrittävät seuraavaksi Marennan satamaa.','Puolusta satamaa'],river:['Marenna on vapaa, ja asukkaat palaavat. Nyt kapinalliset yrittävät joen yli.','Puolusta jokea'],raid:['Rio Verde on vapaa. Nyt on meidän vuoro: kapinallisten laiva on ankkurissa.','Lähde vastaiskuun'],boat:['Emälaivan veneet partioivat yhä läntisessä salmessa. Tällä kertaa ohjaat itse.','Nouse veneeseen'],cove:['Laiva on pohjassa. Kartasta löytyi heidän piilopaikkansa.','Iske piilopaikkaan'],rest:['Viimeisetkin kapinalliset ovat poissa, ja asukkaat ovat palanneet koteihinsa. Nyt on lepopäivä.','Lähde rannalle'],beacon:['Viimeinen laiva tuo loput asukkaat kotiin yöllä. Joku yrittää sammuttaa majakan.','Vartioi majakkaa'],base:['Asukkaat rakentavat huipulle tukikohtaa. Kapinalliset yrittävät sinne öisin.','Vartioi tukikohtaa']};
+function natNewsId(){if(!(SAVE.own&&SAVE.own.nation))return null;if(!SAVE.natStory)return 'story';if(!SAVE.natNews)return 'smug';if(!SAVE.natNews2&&dn('smug')>0&&!dn('coast'))return 'coast';if(!SAVE.natNews3&&dn('coast')>0&&!dn('river'))return 'river';if(!SAVE.natNews4&&dn('river')>0&&natHeld()&&!dn('raid'))return 'raid';if(!SAVE.natNews8&&natDone('raid')&&!natDone('boat'))return 'boat';if(!SAVE.natNews5&&natDone('raid')&&natDone('boat')&&!natDone('cove'))return 'cove';if(!SAVE.natNews6&&natPeace()&&!natDone('rest'))return 'rest';if(!SAVE.natNews9&&natPeace()&&!natDone('beacon'))return 'beacon';if(!SAVE.natNews10&&natHeld()&&!natDone('base')&&natNews.m!==M)return 'base';if(!SAVE.natNews11&&natPeace()&&!natDone('duel')&&natNews.m!==M)return 'duel';if(!SAVE.natNews7&&natPeace()&&natPat())return 'patrol';return null;}
+const NATMSG={story:['Saari oli ennen rauhallisten ihmisten koti. Simokin asui siellä. Sitten kapinalliset ottivat vallan. Nyt saari vapautetaan paikka kerrallaan.','Avaa kartta'],smug:['Valtiollasi on nyt rannikko. Joku on jo huomannut sen.','Puolusta rannikkoa'],coast:['Punta Blanca on vapaa. Kapinalliset yrittävät seuraavaksi Marennan satamaa.','Puolusta satamaa'],river:['Marenna on vapaa, ja asukkaat palaavat. Nyt kapinalliset yrittävät joen yli.','Puolusta jokea'],raid:['Rio Verde on vapaa. Nyt on meidän vuoro: kapinallisten laiva on ankkurissa.','Lähde vastaiskuun'],boat:['Emälaivan veneet partioivat yhä läntisessä salmessa. Tällä kertaa ohjaat itse.','Nouse veneeseen'],cove:['Laiva on pohjassa. Kartasta löytyi heidän piilopaikkansa.','Iske piilopaikkaan'],rest:['Viimeisetkin kapinalliset ovat poissa, ja asukkaat ovat palanneet koteihinsa. Nyt on lepopäivä.','Lähde rannalle'],beacon:['Viimeinen laiva tuo loput asukkaat kotiin yöllä. Joku yrittää sammuttaa majakan.','Vartioi majakkaa'],base:['Asukkaat rakentavat huipulle tukikohtaa. Kapinalliset yrittävät sinne öisin.','Vartioi tukikohtaa'],duel:['Lago Azulilla on yhä yksi tarkka-ampuja. Kukaan ei ole kertonut hänelle, että sota on ohi.','Lähde järvelle']};
 function natNews(){const id=natNewsId();if(!id||$('natDlg')||$('natMap')||(M&&M.state!=='menu'&&M.state!=='over'))return;
   const vis=[...document.querySelectorAll('.ov')].filter(e=>!e.classList.contains('hidden')&&getComputedStyle(e).display!=='none').map(e=>e.id);
   if(!vis.length||vis.some(v=>v!=='menu'&&v!=='prop')||!$('life').classList.contains('hidden')||document.getElementById('shoeDlg'))return;
-  natNews.m=M;if(id==='story'){SAVE.natStory=1;SAVE.natNews=1;}else if(id==='smug')SAVE.natNews=1;else if(id==='coast')SAVE.natNews2=1;else if(id==='river')SAVE.natNews3=1;else if(id==='raid')SAVE.natNews4=1;else if(id==='cove')SAVE.natNews5=1;else if(id==='rest')SAVE.natNews6=1;else if(id==='boat')SAVE.natNews8=1;else if(id==='beacon')SAVE.natNews9=1;else if(id==='base')SAVE.natNews10=1;else SAVE.natNews7=1;saveSave();const e=document.createElement('div');e.id='natDlg';
+  natNews.m=M;if(id==='story'){SAVE.natStory=1;SAVE.natNews=1;}else if(id==='smug')SAVE.natNews=1;else if(id==='coast')SAVE.natNews2=1;else if(id==='river')SAVE.natNews3=1;else if(id==='raid')SAVE.natNews4=1;else if(id==='cove')SAVE.natNews5=1;else if(id==='rest')SAVE.natNews6=1;else if(id==='boat')SAVE.natNews8=1;else if(id==='beacon')SAVE.natNews9=1;else if(id==='base')SAVE.natNews10=1;else if(id==='duel')SAVE.natNews11=1;else SAVE.natNews7=1;saveSave();const e=document.createElement('div');e.id='natDlg';
   e.innerHTML='<div class="nb"><div class="nh">🎖️ Päämaja</div><p>'+(id==='story'&&natPeace()?NATSTORYP:NATMSG[id][0])+'</p><button id="natGo">'+NATMSG[id][1]+'</button><button id="natNo" class="alt">Myöhemmin</button></div>';document.body.appendChild(e);
   try{snd.buy();}catch(x){}
   $('natNo').onclick=()=>{e.remove();renderCards();};
@@ -5586,6 +5593,220 @@ Object.assign(TRD,{
 "Ammu ensin se, joka on lähimpänä porttia. Muurinmurtaja hidastuu jokaisesta osumasta. Uusi rakennelma ennen seuraavaa yritystä auttaa.":["Shoot whoever is closest to the gate first. Every hit slows the battering ram. A new building before the next try helps.","Skjut först den som är närmast porten. Varje träff bromsar murbräckan. En ny byggnad före nästa försök hjälper.","Schieß zuerst auf den, der dem Tor am nächsten ist. Jeder Treffer bremst den Rammbock. Ein neues Bauwerk vor dem nächsten Versuch hilft.","Tire d'abord sur celui qui est le plus près de la porte. Chaque tir ralentit le bélier. Une nouvelle construction avant le prochain essai aide.","Dispara primero al que esté más cerca de la puerta. Cada impacto frena el ariete. Una construcción nueva antes del próximo intento ayuda."],
 [HINTS.base]:["Shoot whoever is closest to the gate first. The gate takes many blows, so you still have time even if someone has reached it. Four men carry the battering ram: every hit slows it, and once three are down the log drops. A gunman climbing onto a rock is given away by his muzzle flash. It pays to build between nights.","Skjut först den som är närmast porten. Porten tål många slag, så du hinner även om någon redan är framme. Fyra man bär murbräckan: varje träff bromsar den, och när tre är nere faller stocken. En skytt som klättrar upp på en sten avslöjas av mynningsflamman. Det lönar sig att bygga mellan nätterna.","Schieß zuerst auf den, der dem Tor am nächsten ist. Das Tor hält viele Schläge aus, du hast also noch Zeit, selbst wenn jemand schon da ist. Vier Männer tragen den Rammbock: Jeder Treffer bremst ihn, und sind drei gefallen, fällt der Stamm. Einen Schützen auf einem Felsen verrät sein Mündungsfeuer. Es lohnt sich, zwischen den Nächten zu bauen.","Tire d'abord sur celui qui est le plus près de la porte. Elle encaisse beaucoup de coups, tu as donc encore le temps même si quelqu'un y est déjà. Quatre hommes portent le bélier : chaque tir le ralentit, et quand trois sont tombés, le tronc tombe. Un tireur grimpé sur un rocher est trahi par la flamme de son arme. Il vaut la peine de construire entre les nuits.","Dispara primero al que esté más cerca de la puerta. La puerta aguanta muchos golpes, así que aún tienes tiempo aunque alguien haya llegado. Cuatro hombres llevan el ariete: cada impacto lo frena y, cuando caen tres, el tronco cae. A un tirador subido a una roca lo delata el fogonazo. Conviene construir entre noche y noche."]
 });
+/* ======================= LAGO AZUL · JÄRVEN VIIMEINEN VARTIJA =======================
+   Vapaaehtoinen kenttä (ei vaadita rauhaan). Yksi vastustaja: tarkka-ampuja, jolle kukaan ei ole kertonut sodan loppuneen.
+   Idea: hän on pensaan takana kallionkielekkeellä, eikä häntä näe suoraan. Tyyni järvi heijastaa kallion alhaalta päin, ja veden pinnasta hänet näkee.
+   Heijastus on aina suoraan hänen alapuolellaan. Pensas ei pysäytä luotia, joten hänet voi ammuttaa myös piilosta (duAssist).
+   Kukaan ei kuole: 1. osuma vie hatun, 2. kiikarin, 3. kiväärin. Jokaisen osuman ja oman laukauksensa jälkeen hän vaihtaa paikkaa.
+   Vihjeet: välähdys vedessä (kunnes kiikari on rikki), linnut lähtevät vanhasta paikasta, kivi putoaa veteen uuden alla.
+   Toisesta vaiheesta alkaen hänellä on hattuja kepeissä. Heijastuksesta näkee, onko hatun alla ketään.
+   Vesi on oikea peili (duMirror): sama maisema piirretään alhaalta päin pieneen kuvaan. Kerros 3 näkyy vain pelaajalle (pensas), kerros 4 vain vedessä (välähdys).
+   Poistaminen: poista tämä lohko, MISSIONS-rivi 'duel' ja rivit joissa lukee 'duel', M.du tai duMirror. */
+const DU={cz:-55,rx:48,rz:35,camY:11.6,hid:[12,10.5,9.5],aim:[6,5.4,5],move:2.3,dmg:34,
+ nests:[[-1.28,9],[-0.98,17],[-0.68,7],[-0.36,20],[-0.07,10],[0.24,22],[0.54,8],[0.86,18],[1.22,10]]};
+function duShore(x,z){const r=Math.hypot(x,z-DU.cz),q=Math.hypot(x/DU.rx,(z-DU.cz)/DU.rz);return r<0.01?-DU.rz:r*(1-1/Math.max(q,0.01))+1.6*Math.sin(Math.atan2(x,z-DU.cz)*7+1)*0.8;}
+function duH0(x,z){const d=duShore(x,z),r=Math.hypot(x,z-DU.cz)||1,far=rvS(-0.35,0.35,-(z-DU.cz)/r);if(d<0)return -Math.min(4,-d*0.32)-0.05;
+  const n=Math.sin(x*0.11+0.7)*Math.cos(z*0.094)+0.5*Math.sin(x*0.23-z*0.19),a=d*0.5,b=d*0.58-Math.max(0,d-25)*0.36-Math.max(0,d-70)*0.42;let h=a+(b-a)*far;if(far<0.6)h-=Math.max(0,d-24)*0.34*(1-far/0.6);
+  return 0.12+h+n*1.5*rvS(3,16,d)*(0.35+0.65*far)+n*2.2*rvS(26,60,d);}
+let DUN=null;
+function duNests(){if(DUN)return DUN;DUN=DU.nests.map(([a,d])=>{const sx=Math.sin(a),cz=-Math.cos(a);let r=20;while(duShore(sx*r,DU.cz+cz*r)<d)r+=0.25;const x=sx*r,z=DU.cz+cz*r,L=Math.hypot(x,z);return {x,z,y:duH0(x,z),fx:-x/L,fz:-z/L,L};});return DUN;}
+function duH(x,z){let h=duH0(x,z);for(const n of duNests()){const d=Math.hypot(x-n.x,z-n.z);if(d<5)h+=(n.y-h)*(1-rvS(2.2,5,d));}return h;}
+const DU_VS='precision highp float;attribute vec3 position;uniform mat4 modelMatrix;uniform mat4 viewMatrix;uniform mat4 projectionMatrix;uniform mat4 uM;varying vec3 vW;varying vec4 vP;void main(){vec4 w=modelMatrix*vec4(position,1.0);vW=w.xyz;vP=uM*w;gl_Position=projectionMatrix*viewMatrix*w;}';
+const DU_FS='precision highp float;uniform vec3 cameraPosition;uniform sampler2D tR;uniform float uT;uniform float uA;uniform float uZ;uniform vec4 uR[6];uniform vec3 uDeep;uniform vec3 uShal;uniform vec3 uFog;uniform vec3 uEl;varying vec3 vW;varying vec4 vP;\n'+
+'void main(){vec2 p=vW.xz;vec2 g=vec2(0.0);float cr=0.0;\n'+
+' g+=vec2(0.6,0.3)*cos(dot(p,vec2(0.55,0.31))+uT*0.7)*0.5;g+=vec2(-0.3,0.8)*cos(dot(p,vec2(-0.28,0.83))*1.3+uT*0.9)*0.4;g+=vec2(0.9,-0.5)*cos(dot(p,vec2(1.7,-0.9))+uT*1.4)*0.25;g*=uA;\n'+
+' for(int i=0;i<6;i++){vec4 r=uR[i];if(r.w>0.001){vec2 d=p-r.xy;float l=length(d)+0.001;float f=l-r.z*2.6;float w=exp(-f*f*0.55)*r.w*exp(-r.z*0.42);float s=cos(f*3.4);g+=d/l*s*w*0.55;cr+=max(0.0,s)*w;}}\n'+
+' vec2 uv=vP.xy/vP.w+g*uZ*0.55/vP.w;vec3 R=texture2D(tR,clamp(uv,vec2(0.002),vec2(0.998))).rgb;\n'+
+' vec3 vd=normalize(cameraPosition-vW);float fr=clamp(0.60+0.36*pow(1.0-max(vd.y,0.0),3.0),0.0,0.94);\n'+
+' float e=length(vec2(p.x/uEl.x,(p.y-uEl.z)/uEl.y));vec3 base=mix(uDeep,uShal,smoothstep(0.80,1.02,e));fr*=mix(1.0,0.72,smoothstep(0.90,1.03,e));\n'+
+' vec3 col=mix(base,R*vec3(0.94,0.99,1.0),fr);col+=vec3(0.75,0.82,0.86)*cr*0.55;gl_FragColor=vec4(col,1.0);}';
+function duWater(){const R=M.du,rg=[];for(let i=0;i<6;i++)rg.push(new T.Vector4(0,0,0,0));R.rg=rg;R.ri=0;
+  R.wm=new T.RawShaderMaterial({vertexShader:DU_VS,fragmentShader:DU_FS,uniforms:{tR:{value:null},uM:{value:new T.Matrix4()},uT:{value:0},uA:{value:0.05},uZ:{value:1},uR:{value:rg},uDeep:{value:new T.Color(0x0c4f7c)},uShal:{value:new T.Color(0x4fb3ae)},uFog:{value:scene.fog.color.clone()},uEl:{value:new T.Vector3(DU.rx,DU.rz,DU.cz)}}});
+  const w=R.wat=new T.Mesh(new T.PlaneGeometry(116,90),R.wm);w.rotation.x=-Math.PI/2;w.position.set(0,0,DU.cz);w.userData={water:true};scene.add(w);M.hitList.push(w);
+  const c=R.vc=new T.PerspectiveCamera();c.layers.enable(4);camera.layers.enable(3);}
+/* peilikuva: kamera veden alta katsoo samaan suuntaan, ja veden alle jäävä osa leikataan pois */
+let DURT=null;
+function duMirror(){const R=M.du;if(!R||!R.wat)return;const c=camera,V=R.vc;c.updateMatrixWorld();
+  /* kun vesi ei näy ruudulla, peiliä ei tarvitse piirtää */
+  if(M.state!=='menu'&&!M.bc&&c.rotation.x-c.fov*Math.PI/360>0.02)return;
+  const pr=renderer.getPixelRatio(),k=gfxHigh()?0.75:0.45,w=Math.max(64,Math.min(1280,Math.round(innerWidth*pr*k))),h=Math.max(64,Math.round(w*innerHeight/innerWidth));
+  if(!DURT)DURT=new T.WebGLRenderTarget(w,h,{minFilter:T.LinearFilter,magFilter:T.LinearFilter,format:T.RGBAFormat});else if(DURT.width!==w||DURT.height!==h)DURT.setSize(w,h);
+  const p=c.position,d=c.getWorldDirection(new T.Vector3()),u=new T.Vector3(0,1,0).applyQuaternion(c.quaternion);
+  V.position.set(p.x,-p.y,p.z);V.up.set(u.x,-u.y,u.z);V.lookAt(p.x+d.x,-p.y-d.y,p.z+d.z);V.near=c.near;V.far=c.far;V.updateMatrixWorld();V.projectionMatrix.copy(c.projectionMatrix);
+  R.wm.uniforms.uM.value.set(0.5,0,0,0.5,0,0.5,0,0.5,0,0,0.5,0.5,0,0,0,1).multiply(V.projectionMatrix).multiply(V.matrixWorldInverse);
+  { const pl=new T.Plane(new T.Vector3(0,1,0),0.02).applyMatrix4(V.matrixWorldInverse),cp=new T.Vector4(pl.normal.x,pl.normal.y,pl.normal.z,pl.constant),e=V.projectionMatrix.elements,q=new T.Vector4((Math.sign(cp.x)+e[8])/e[0],(Math.sign(cp.y)+e[9])/e[5],-1,(1+e[10])/e[14]);cp.multiplyScalar(2/cp.dot(q));e[2]=cp.x;e[6]=cp.y;e[10]=cp.z+1;e[14]=cp.w;}
+  R.wm.uniforms.tR.value=DURT.texture;R.wm.uniforms.uZ.value=c.projectionMatrix.elements[5];
+  const sa=renderer.shadowMap.autoUpdate;R.wat.visible=false;renderer.shadowMap.autoUpdate=false;renderer.setRenderTarget(DURT);renderer.clear();
+  try{renderer.render(scene,V);}finally{renderer.setRenderTarget(null);R.wat.visible=true;renderer.shadowMap.autoUpdate=sa;}}
+function duRing(x,z,a){const R=M.du;if(!R||!R.rg)return;const r=R.rg[R.ri++%6];r.set(x,z,0.05,a);}
+/* soutuvene: laudat, kaksi airoa */
+function duBoat(){const G=new T.Group(),Z=(geo,c,x,y,z,o)=>add(geo,c,x,y,z,Object.assign({hit:false,cast:true,parent:G},o||{}));
+  const g=new T.BoxGeometry(1.35,0.52,4.0,2,2,10),p=g.attributes.position;for(let i=0;i<p.count;i++){const z=p.getZ(i)/2,y=p.getY(i),t=1-Math.pow(Math.abs(z),2.6)*0.88;p.setX(i,p.getX(i)*t*(0.78+0.42*(y+0.26)));p.setY(i,y+0.20*Math.pow(Math.abs(z),3));}g.computeVertexNormals();
+  Z(g,0x9c5a34,0,0.16,0);Z(new T.BoxGeometry(0.86,0.05,2.7),0x3e2616,0,0.41,0,{cast:false});for(const z of [-0.95,0.15,1.15])Z(new T.BoxGeometry(1.12,0.06,0.28),0xc69a62,0,0.45,z);
+  G.oars=[];for(const s of [-1,1]){const o=new T.Group();o.position.set(s*0.66,0.5,0.1);G.add(o);Z(new T.CylinderGeometry(0.028,0.028,2.5,6),0xcfa770,s*0.85,-0.08,0,{parent:o,rz:Math.PI/2+s*0.16});Z(new T.BoxGeometry(0.55,0.03,0.17),0xcfa770,s*2.1,-0.29,0,{parent:o,rz:-s*0.16});G.oars.push(o);}
+  return G;}
+function buildDuel(){
+  H=duH0;const N=duNests();H=duH;const R=M.du={k:0,st:'intro',t:2.4,n:-1,last:[],rd:0,fly:[],hats:[],nz:N,shots:0,ez:1-0.06*Math.min(4,failsOf('duel')),end:0,bird:null,uT:0};
+  baseScene({fog:0xc9dbe2,fogN:170,fogF:900,top:0x3c80c4,bot:0xeaf0ee,sun:[-0.52,0.50,0.58],sunCol:0xffecc4,hemiS:0xe2edf6,hemiG:0x5c6a4c,hemiI:0.78,dirC:0xffe9c2,dirI:1.02,focusZ:-92});
+  clouds(9,0xffffff,300);
+  const cl=new T.Color();
+  terrain(duH,(c,x,y,z)=>{const d=duShore(x,z),n=0.5+0.5*Math.sin(x*0.33+z*0.12)*Math.cos(z*0.29),m=0.5+0.5*Math.sin(x*0.071+1.3)*Math.sin(z*0.083),sl=(Math.abs(duH0(x+2,z)-duH0(x-2,z))+Math.abs(duH0(x,z+2)-duH0(x,z-2)))/4;
+    c.setRGB(0.30+0.10*n+0.06*m,0.42+0.09*n+0.03*m,0.19+0.04*n);c.lerp(cl.setRGB(0.52+0.08*n,0.49+0.07*n,0.43+0.05*n),clamp(rvS(0.62,1.05,sl+0.25*m)*0.95,0,1));c.lerp(cl.setRGB(0.74+0.05*n,0.69+0.05*n,0.55+0.04*n),rvS(3.4,0.8,d));if(d<0)c.lerp(cl.setRGB(0.30,0.46,0.42),rvS(0,3,-d));},430,196,tile(noiseTex(256,[238,236,228],28),70,70));
+  duWater();
+  const Z=(geo,c,x,y,z,o)=>add(geo,c,x,y,z,Object.assign({hit:false,cast:false},o||{}));
+  /* vuoret taustalla kolmena harjanteena */
+  for(const [r,h0,am,c,s,y0] of [[210,34,26,0x64856a,1.7,-10],[320,74,44,0x7d9ea6,4.1,-10],[480,112,70,0xa3bdcc,7.3,-10]]){const P=[],I=[],n=150;for(let i=0;i<=n;i++){const a=-2.0+4.0*i/n,q=h0+am*(0.55*Math.sin(a*3.1+s)+0.3*Math.sin(a*7.3+s*2)+0.16*Math.sin(a*17+s)+0.09*Math.sin(a*37+s*3)),e=0.6+0.4*Math.cos(a*0.9);P.push(Math.sin(a)*r,y0,DU.cz-Math.cos(a)*r,Math.sin(a)*(r+26),y0+q*e,DU.cz-Math.cos(a)*(r+26));if(i<n){const k=i*2;I.push(k,k+2,k+1,k+1,k+2,k+3);}}
+    const g=new T.BufferGeometry(),C=[],c1=new T.Color(c),c0=c1.clone().lerp(new T.Color(0xdbe8ea),0.62);for(let i=0;i<=n;i++){const w=0.93+0.10*Math.sin(i*0.9+s)*Math.sin(i*0.23);C.push(c0.r,c0.g,c0.b,c1.r*w,c1.g*w,c1.b*w);}g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('color',new T.Float32BufferAttribute(C,3));g.setIndex(I);const m=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,fog:false}));scene.add(m);}
+  /* näkölinjat pesille pidetään auki: puut ja kivet eivät jää pelaajan ja pesän väliin, eivätkä heijastuksen */
+  const open=(x,z,w)=>{const L=Math.hypot(x,z);for(const n of N){if(L>n.L+2.5)continue;if(Math.abs(x*n.fz-z*n.fx)<w&&x*n.fx+z*n.fz<0)return false;}return true;};
+  for(let i=0,n=0;i<1500&&n<118;i++){const a=rnd(-2.3,2.3),r=rnd(44,150),x=Math.sin(a)*r,z=DU.cz-Math.cos(a)*r,d=duShore(x,z);if(d<3.5||Math.hypot(x,z)<17||!open(x,z,4.2)||N.some(q=>Math.hypot(q.x-x,q.z-z)<6.5))continue;n++;TAPlant(T,scene,x,duH(x,z)-0.25,z,rnd(0.8,1.5)*(d>40?1.15:1),Math.random()<0.62?'pine':'leaf');}
+  { const cnt=170,im=new T.InstancedMesh(new T.DodecahedronGeometry(1,0),new T.MeshLambertMaterial({color:0xffffff}),cnt),M4=new T.Matrix4(),Q=new T.Quaternion(),E_=new T.Euler(),c=new T.Color();let k=0;for(let i=0;i<1400&&k<cnt;i++){const a=rnd(-2.4,2.4),x0=Math.sin(a),z0=-Math.cos(a);let r=36+Math.random()*(k<70?30:70);const x=x0*r,z=DU.cz+z0*r,d=duShore(x,z);if(d<-1.6||(k<70&&d>3)||!open(x,z,2.6)&&d>1.2||N.some(q=>Math.hypot(q.x-x,q.z-z)<4))continue;const s=d<3?rnd(0.3,1.0):rnd(0.6,2.1);Q.setFromEuler(E_.set(rnd(0,3),rnd(0,3),0));M4.compose(new T.Vector3(x,duH(x,z)+s*0.12,z),Q,new T.Vector3(s*1.2,s*0.72,s));im.setMatrixAt(k,M4);c.setHex(pick([0x8a857a,0x7a766c,0x969084,0x6e6c64]));im.setColorAt(k,c);k++;}im.count=k;im.frustumCulled=false;im.castShadow=im.receiveShadow=true;scene.add(im);}
+  /* pensaat: pyöreitä lehtimättäitä, kaikki kahdella piirtokutsulla (kerros 3 = vain pelaajan silmään) */
+  const bgeo=new T.IcosahedronGeometry(1,1);{const p=bgeo.attributes.position,c=[];const f=(x,y,z)=>1+0.13*Math.sin(x*7.1+y*3.3)*Math.cos(z*6.3-y*4.7)+0.07*Math.sin(x*15+z*13+y*17);for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=f(x,y,z);p.setXYZ(i,x*k,y*k,z*k);const g=0.52+0.40*(y*0.5+0.5)+0.12*Math.sin(x*19+y*23+z*17);c.push(g,g,g);}bgeo.setAttribute('color',new T.Float32BufferAttribute(c,3));bgeo.computeVertexNormals();}
+  const BL=[[],[]],bush=(x,y,z,w,h,ry,l)=>{const L=BL[l?1:0],n=l?7:5,i0=L.length;for(let i=0;i<n;i++){const u=n>1?i/(n-1)-0.5:0,r=w*(l?0.17:0.23)*rnd(0.85,1.15),hh=h*(1-1.25*u*u)*rnd(0.86,1.0),s=u*w*0.82,f=rnd(-0.12,0.12)*w*0.5;L.push([x+Math.cos(ry)*s+Math.sin(ry)*f,y+hh*0.42,z-Math.sin(ry)*s+Math.cos(ry)*f,r,hh*0.56,rnd(0,TAU),rnd(0,1)]);}return [i0,L.length];};
+  /* tavallisia pensaita kallioilla: näkyvät myös vedessä */
+  for(let i=0,k=0;i<900&&k<46;i++){const a=rnd(-1.7,1.7),r=rnd(48,82),x=Math.sin(a)*r,z=DU.cz-Math.cos(a)*r,d=duShore(x,z);if(d<2.5||d>34||!open(x,z,3)||N.some(q=>Math.hypot(q.x-x,q.z-z)<6))continue;k++;const y=duH(x,z)-0.25,w=rnd(2.2,4),h=rnd(1.1,1.8),ry=Math.atan2(-x,-z)+rnd(-0.4,0.4);bush(x,y,z,w,h,ry);}
+  /* pesät: kielekkeen laatta, tumma onkalo, reunakivet ja pensas (vain pelaajan silmään) */
+  N.forEach((n,i)=>{const ry=Math.atan2(n.fx,n.fz),at=(f,s)=>[n.x+n.fx*f+n.fz*s,n.z+n.fz*f-n.fx*s];
+    const sl=Z(new T.CylinderGeometry(2.05,2.9,2.2,11),0x8b867a,n.x,n.y-1.08,n.z,{cast:true});sl.rotation.y=i;
+    { const [x,z]=at(-2.55,0),q=Z(new T.DodecahedronGeometry(1.95,0),0x6b675e,x,n.y+0.95,z,{cast:true});q.scale.set(1.35,1.05,0.75);q.rotation.y=ry;const c=Z(new T.CircleGeometry(1.45,18),0,0,0,0,{mat:new T.MeshBasicMaterial({color:0x1d221f})}),[a,b]=at(-0.62,0);c.position.set(a,n.y+0.85,b);c.rotation.y=ry;c.scale.set(1.15,0.92,1);}
+    for(const [f,s,q] of [[1.75,-1.5,0.42],[1.9,-0.7,0.3],[1.95,0.2,0.32],[1.85,1.0,0.36],[1.6,1.7,0.45]]){const [x,z]=at(f,s),m=Z(new T.DodecahedronGeometry(q,0),0x827d72,x,n.y+0.06,z);m.rotation.set(i+f,s*3,0);m.layers.set(3);}
+    for(const s of [-2.5,2.5]){const [x,z]=at(0.7,s);bush(x,n.y-0.2,z,1.5,1.5,ry+s*0.12);}
+    const [x,z]=at(1.75,0),[x2,z2]=at(1.98,0.12);n.cur=[bush(x,n.y-0.2,z,3.7,1.95,ry,3),bush(x2,n.y-0.2,z2,3.0,1.62,ry+0.08,3)];
+    n.sp=(()=>{let r=n.L;while(duShore(-n.fx*r,-n.fz*r)>-2.2)r-=0.4;return [-n.fx*r,-n.fz*r];})();});
+  R.bim=BL.map((L,k)=>{const im=new T.InstancedMesh(bgeo,new T.MeshLambertMaterial({color:0xffffff,vertexColors:true}),L.length),M4=new T.Matrix4(),Q=new T.Quaternion(),Y=new T.Vector3(0,1,0),c=new T.Color();L.forEach((q,i)=>{M4.compose(new T.Vector3(q[0],q[1],q[2]),Q.setFromAxisAngle(Y,q[5]),new T.Vector3(q[3],q[4],q[3]));im.setMatrixAt(i,M4);im.setColorAt(i,c.setRGB(0.31+0.11*q[6],0.51+0.09*q[6],0.21+0.05*q[6]));});im.frustumCulled=false;im.receiveShadow=true;im.castShadow=!k;if(k)im.layers.set(3);scene.add(im);return im;});
+  /* laituri, vene ja vaja oikealla rannalla */
+  { const G=new T.Group();G.position.set(27,0,-27.5);G.rotation.y=0.55;scene.add(G);for(let i=0;i<13;i++)Z(new T.BoxGeometry(1.5,0.07,0.36),i%3?0x9a7a52:0x8a6a44,0,0.52,-i*0.44+1.6,{parent:G,cast:true});for(const z of [1.2,-1.2,-3.4])for(const s of [-1,1])Z(new T.CylinderGeometry(0.08,0.09,1.9,7),0x5c4228,s*0.7,0.05,z,{parent:G,cast:true});
+    const b=R.boat=duBoat();scene.add(b);R.b0=[22.2,-31.5];b.position.set(R.b0[0],0.02,R.b0[1]);b.rotation.y=0.55+Math.PI;
+    /* Simo istuu veneessä vasta lopussa */
+    const m=R.simo=new T.Group();m.position.set(0,0.46,0.1);m.visible=false;b.add(m);const S=(g,c,x,y,z,o)=>Z(g,c,x,y,z,Object.assign({parent:m,cast:true},o||{}));S(new T.CylinderGeometry(0.17,0.24,0.62,12),0x4a5444,0,0.42,0);S(new T.CylinderGeometry(0.06,0.07,0.1,8),0xc79a78,0,0.77,0);S(new T.SphereGeometry(0.13,14,12),0xc79a78,0,0.90,0);S(new T.SphereGeometry(0.142,14,8,0,TAU,0,Math.PI/2),0x2e343a,0,0.925,0);S(new T.CylinderGeometry(0.146,0.146,0.05,14),0x262b30,0,0.93,0);for(const s of [-1,1]){S(new T.CylinderGeometry(0.055,0.05,0.55,7),0x4a5444,s*0.27,0.50,0.17,{rx:1.05,rz:s*0.35});S(new T.CylinderGeometry(0.08,0.07,0.55,8),0x39424e,s*0.12,0.10,0.26,{rx:1.35});}
+    R.pot=S(new T.CylinderGeometry(0.07,0.09,0.2,10),0x8fb2c8,0.42,0.08,0.75);}
+  /* usva rannoilla */
+  R.mist=[];for(let i=0;i<14;i++){const a=rnd(-1.5,1.5),r=0.90+rnd(-0.12,0.05),s=sprite(tex.smoke,0xf4f9fb,new T.Vector3(Math.sin(a)*DU.rx*r,rnd(0.8,2.2),DU.cz-Math.cos(a)*DU.rz*r),1,0.15,false);s.scale.set(rnd(22,36),rnd(3.5,6.5),1);R.mist.push({s,p:rnd(0,6),x:s.position.x});}
+  /* hatut kepeissä */
+  const hat=()=>{const g=new T.Group();const a=Z(new T.CylinderGeometry(0.27,0.29,0.025,20),0xd2b06a,0,0,0,{parent:g,cast:true}),b=Z(new T.CylinderGeometry(0.125,0.15,0.13,16),0xd2b06a,0,0.07,0,{parent:g,cast:true});Z(new T.CylinderGeometry(0.152,0.155,0.035,16),0x5a3420,0,0.028,0,{parent:g});g.ms=[a,b];return g;};
+  for(let i=0;i<2;i++){const g=new T.Group();Z(new T.CylinderGeometry(0.022,0.026,1.7,6),0xb08a58,0,0.85,0,{parent:g});const h=hat();h.position.y=1.7;g.add(h);g.position.set(0,-300,0);scene.add(g);const D={g,h,n:-1,on:false};for(const m of h.ms){m.userData={dhat:D};M.hitList.push(m);}R.hats.push(D);}
+  /* hän itse */
+  { const s=R.s=makeSoldier(0,-900,{vest:0x5e4630,helm:0x8a7a52,pack:0x4a3a28,bare:true,extra:{wps:[[0,-900]],noAlert:true}});s.duel=true;s.custom=duStep;s.mode='snipe';s.aph=0;s.up=false;s.boss=true;s.tower=true;s.noArrow=true;s.mzHide=true;s.g.visible=false;s.g.position.set(0,-300,-900);s.g.scale.multiplyScalar(1.14);
+    { const hc=0x9a948a,A=(g,x,y,z,sx,sy,sz)=>{const m=Z(g,hc,x,y,z,{parent:s.head,cast:true});m.scale.set(sx,sy,sz);m.userData={sol:s,part:'head'};M.hitList.push(m);return m;};A(new T.SphereGeometry(0.132,14,8,0,TAU,0,Math.PI*0.46),0,0.185,-0.012,0.95,1.08,1.04).rotation.x=-0.42;A(new T.SphereGeometry(0.082,12,10),0,0.082,0.052,0.98,1.05,0.86);if(s.sk)try{const ms=s.sk.mesh.material;ms[0]=skMat(mat(0x5b4a35));ms[2]=skMat(mat(0xcdbf9a));}catch(e){}}
+    const h=R.hat=hat();h.position.set(0,0.275,-0.01);h.rotation.x=-0.10;s.head.add(h);for(const m of h.ms){m.userData={sol:s,part:'head'};M.hitList.push(m);}
+    const sc=R.scp=new T.Group();sc.position.set(0,0.115,0.18);s.gun.add(sc);const st=new T.CylinderGeometry(0.026,0.026,0.24,10);st.rotateX(Math.PI/2);Z(st,0x16181a,0,0,0,{parent:sc});const s2=new T.CylinderGeometry(0.038,0.028,0.07,12);s2.rotateX(Math.PI/2);Z(s2,0x16181a,0,0,0.14,{parent:sc});
+    R.gl=sprite(tex.star,0xfff6d8,new T.Vector3(0,-300,0),2.2,0,true);R.gm=sprite(tex.star,0xfffbe6,new T.Vector3(0,-300,0),3.4,0,true);R.gm.layers.set(4);
+    /* valkoinen paita kepissä */
+    const f=R.flag=new T.Group();f.visible=false;scene.add(f);Z(new T.CylinderGeometry(0.022,0.026,2.3,6),0xb08a58,0,1.15,0,{parent:f});const pg=new T.PlaneGeometry(1.0,0.72,8,2);pg.translate(0.5,0,0);R.fc=Z(pg,0,0.02,1.9,0,{parent:f,mat:new T.MeshLambertMaterial({color:0xffffff,emissive:0x8a8a86,side:T.DoubleSide}),cast:true});}
+  /* linnut, jotka lähtevät vanhasta paikasta */
+  { const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([0,0,0.16, 0,0,-0.16, -0.62,0.18,-0.05, 0,0,0.16, 0,0,-0.16, 0.62,0.18,-0.05],3));const m=new T.MeshBasicMaterial({color:0x20262a,side:T.DoubleSide});R.birds=[];for(let i=0;i<7;i++){const b=new T.Mesh(g,m);b.visible=false;b.frustumCulled=false;scene.add(b);R.birds.push({b,t:9,p:rnd(0,6)});}}
+  /* pelaajan kallio */
+  for(const [x,y,z,s] of [[-3.3,-3.0,-3.0,0.95],[-1.8,-3.15,-3.1,0.75],[-0.3,-3.2,-3.1,0.7],[1.2,-3.15,-3.1,0.75],[2.8,-3.0,-3.0,0.9]]){const q=Z(new T.DodecahedronGeometry(s,0),0x8a857a,x,DU.camY+y,z);q.rotation.set(rnd(0,3),rnd(0,3),0);}
+  M.camPos=new T.Vector3(0,DU.camY,0);M.alert=true;M.yaw0=0;M.pitch0=-0.09;M.yawLim=0.95;
+  M.goal='Etsi hänet veden heijastuksesta. Hän on suoraan sen yläpuolella.';
+  M.upd=updDuel;}
+function duStep(s,dt){const R=M.du,g=s.g;s.moving=0;if(R.go){animSoldier(s,dt,false);g.position.y=duH(g.position.x,g.position.z);return true;}s.v=0;if(!g.visible)return true;turnTo(s,Math.atan2(camera.position.x-g.position.x,camera.position.z-g.position.z),8,dt);animSoldier(s,dt,s.up&&R.k<3);return true;}
+/* uusi paikka: ei sama eikä viereinen. Ensimmäinen on keskellä, jotta idea aukeaa heti */
+function duGo(){const R=M.du,N=R.nz,s=R.s;let c=N.map((n,i)=>i).filter(i=>i!==R.n&&Math.abs(i-R.n)>1&&!R.last.includes(i));if(R.n<0)c=[3,5];const i=pick(c.length?c:[0,4,8]);R.last=[R.n,i].slice(-2);R.n=i;const n=N[i];
+  s.g.position.set(n.x+n.fx*0.75,n.y,n.z+n.fz*0.75);s.g.rotation.y=Math.atan2(-n.x,-n.z);s.g.visible=true;s.up=false;s.crouch=1;s.aph=0;s.mzHide=true;R.st='hid';R.t0=R.t=DU.hid[Math.min(2,R.k)]/R.ez;R.pb=0.5;
+  const f=N.map((q,j)=>j).filter(j=>Math.abs(j-i)>1);R.hats.forEach((D,j)=>{D.on=j<R.k;if(!D.on){D.g.position.y=-300;return;}const q=f.splice(Math.floor(Math.random()*f.length),1)[0];D.n=q;const m=N[q];D.g.position.set(m.x+m.fx*0.5,m.y,m.z+m.fz*0.5);D.g.rotation.y=j*2;D.h.visible=true;});}
+function duHide(){const R=M.du,s=R.s,n=R.nz[R.n];R.st='move';R.t=DU.move;s.g.visible=false;s.g.position.y=-300;s.mzHide=true;s.aph=0;s.arrow.visible=false;s.noArrow=true;R.gl.material.opacity=R.gm.material.opacity=0;for(const D of R.hats)D.g.position.y=-300;
+  if(n){R.birds.forEach((q,i)=>{q.t=-0.09*i;q.a=rnd(-0.9,0.9);q.o=new T.Vector3(n.x+rnd(-1.4,1.4),n.y+1.3,n.z+rnd(-1,1));q.s=rnd(5,8);});try{snd.bird();}catch(e){}}}
+function duShot(){const R=M.du,s=R.s,q=v3();s.rec=1;s.muzzle.getWorldPosition(q);muzzleFlash(q,2.6);snd.enemyShot(q);M.lastShooter=s;R.shots++;const d=q.distanceTo(camera.position),first=R.shots===1;
+  M.timers.push({t:d/600,fn:()=>{if(M.state!=='play'||R.k>=3)return;if(first){snd.crack();nearDust();M.shake=Math.max(M.shake,0.5);sub('Varoituslaukaus. Seuraava osuu.',2200);}else{M.shake=Math.max(M.shake,0.6);damage(DU.dmg*R.ez*RDD[M.rd||0]);if(M.state==='play')sub('Hän osui ja vaihtaa paikkaa.',1800);}}});}
+function duFly(o,tx,tz,vy,kind){const p=o.position,t=(vy+Math.sqrt(vy*vy+19.6*Math.max(0.1,p.y)))/9.8;M.du.fly.push({o,v:new T.Vector3((tx-p.x)/t,vy,(tz-p.z)/t),sp:new T.Vector3(rnd(-7,7),rnd(-6,6),rnd(-7,7)),kind,st:0});}
+/* irrota esine hahmosta maailmaan */
+function duOff(o){const p=new T.Vector3(),q=new T.Quaternion(),c=new T.Vector3();o.updateWorldMatrix(true,false);o.matrixWorld.decompose(p,q,c);if(o.parent)o.parent.remove(o);o.position.copy(p);o.quaternion.copy(q);o.scale.copy(c);scene.add(o);return o;}
+const DUIT=[['Hattu lensi!',200],['Kiikari meni rikki!',300],['Kivääri putosi järveen!',500]];
+function duHit(s,pt){const R=M.du;if(!R||R.k>=3||(R.st!=='hid'&&R.st!=='aim'&&R.st!=='gone'))return;const n=R.nz[R.n],w=R.st==='hid',k=R.k++,mu=M.mult||1,p=(DUIT[k][1]+(w?200:0))*mu,[lx,lz]=n.sp;if(w)R.rd++;M.score+=p;
+  marker('#ffb030');pop('+'+p,'#ffd84a');snd.hit();if(k)snd.ping(pt||s.g.position);sub(w?'Luit hänet vedestä! '+DUIT[k][0]:DUIT[k][0],2200);
+  const ex=lx+n.fx*rnd(3,7)+rnd(-2,2),ez=lz+n.fz*rnd(3,7);
+  if(k===0){for(const m of R.hat.ms)m.userData={};duFly(duOff(R.hat),ex,ez,6.5,'hat');}
+  else if(k===1){const o=duOff(R.scp);for(let i=0;i<5;i++)puff(o.position.clone(),0xe8f4ff,rnd(0.15,0.3),0.5,0.8,1.2,0.8);duFly(o,ex,ez,5,'scope');}
+  else{duFly(duOff(s.gun),ex,ez,6.5,'gun');s.up=false;const M0=new T.Matrix4().makeScale(0,0,0);for(const [a,b] of n.cur)for(let i=a;i<b;i++)R.bim[1].setMatrixAt(i,M0);R.bim[1].instanceMatrix.needsUpdate=true;}
+  R.gl.material.opacity=R.gm.material.opacity=0;
+  if(k<2){R.st='stun';R.t=0.7;s.up=false;}else{R.st='end';R.t=0;for(const D of R.hats)D.g.position.y=-300;}updHud();}
+function duDecoy(D,pt){const R=M.du;if(!R||!D.on)return;D.on=false;const h=D.h,p=new T.Vector3(),n=R.nz[D.n];h.getWorldPosition(p);/* userData viittaa takaisin hattuun, joten se irrotetaan kopioinnin ajaksi */const us=h.ms.map(m=>{const u=m.userData;m.userData={};return u;}),c=h.clone();h.ms.forEach((m,i)=>{m.userData=us[i];});c.position.copy(p);scene.add(c);D.g.position.y=-300;duFly(c,n.sp[0]+rnd(-2,2),n.sp[1]+3,6,'hat');snd.hit();sub('Hattu kepissä! Heijastus kertoo, onko sen alla ketään.',2600);if(R.st==='hid')R.t=Math.min(R.t,1.6);}
+/* pensas ei suojaa: laukaus läheltä häntä lasketaan osumaksi, piilossa väljemmin, koska häntä ei näe suoraan */
+function duAssist(){const R=M.du;if(!R||R.k>=3)return null;const o=ray.ray.origin,d=ray.ray.direction,s=R.s,near=(p,r)=>{const t=vB.copy(p).sub(o).dot(d);return t>0&&vB.copy(o).addScaledVector(d,t).distanceTo(p)<r?t:0;};
+  if(s.g.visible&&(R.st==='hid'||R.st==='aim'||R.st==='gone')){const p=vA.copy(s.g.position);p.y+=s.up?1.35:0.9;const t=near(p,(R.st==='hid'?0.95:0.6)*(SAVE.sgod?2:1));if(t)return {object:s.bm,point:o.clone().addScaledVector(d,t),distance:t};}
+  for(const D of R.hats)if(D.on&&D.g.position.y>-100){D.h.getWorldPosition(vA);const t=near(vA,0.42);if(t)return {object:D.h.ms[0],point:o.clone().addScaledVector(d,t),distance:t};}
+  return null;}
+/* luoti veteen: renkaat rikkovat peilin hetkeksi. Jos pelaaja ampui heijastusta, kerrotaan se */
+function duWaterHit(p,dir){const R=M.du;duRing(p.x,p.z,1.1);if(!dir)return;const s=R.s;if(!s.g.visible||R.k>=3)return;const r=new T.Vector3(dir.x,-dir.y,dir.z).normalize(),q=s.g.position.clone();q.y+=0.9;const t=q.clone().sub(p).dot(r);if(t>0&&p.clone().addScaledVector(r,t).distanceTo(q)<1.7)sub('Se oli hänen heijastuksensa. Ammu suoraan sen yläpuolelle.',2800);}
+function duEndSkip(){const R=M&&M.du;if(R&&R.st==='end'&&R.t>2.5&&M.state==='play')R.t=Math.max(R.t,12.4);}
+addEventListener('pointerdown',duEndSkip,{passive:true});
+const DUSAY=[[1.0,'Simo soutaa järven yli.'],[3.5,'"Onko sota ohi?"'],[5.5,'Simo nyökkää.'],[7.3,'"Kuka voitti?"'],[9.4,'Simo kaataa hänelle kahvia.']];
+function updDuel(dt){const R=M.du;if(!R)return;const U=R.wm.uniforms,s=R.s,play=M.state==='play';
+  U.uT.value+=dt;U.uA.value=0.05+0.05*Math.pow(Math.max(0,Math.sin(time*0.21)),6);for(const r of R.rg)if(r.w>0){r.z+=dt;if(r.z>7)r.w=0;}
+  for(const q of R.mist){q.s.position.x=q.x+4*Math.sin(time*0.07+q.p);q.s.material.opacity=0.13+0.05*Math.sin(time*0.19+q.p);}
+  for(const q of R.birds){if(q.t>5||!q.o){q.b.visible=false;continue;}q.t+=dt;if(q.t<0)continue;const t=q.t,b=q.b;b.visible=true;b.position.set(q.o.x+Math.sin(q.a)*q.s*t,q.o.y+1.2*q.s*t*0.55+Math.sin(t*3+q.p)*0.3,q.o.z-Math.cos(q.a)*q.s*t*0.3+t*1.5);b.rotation.y=q.a;b.scale.set(1.5,1.5*Math.sin(time*19+q.p)*2.2,1.5);}
+  if(R.st!=='end')R.boat.position.y=0.02+0.02*Math.sin(time*1.1);
+  /* lentävät esineet: veteen pudonnut hattu jää kellumaan, muut uppoavat */
+  for(const f of R.fly){const o=f.o,p=o.position;if(f.st===2)continue;if(f.st===1){p.y=0.06+0.02*Math.sin(time*1.6+p.x);p.x+=dt*0.06;continue;}f.v.y-=9.8*dt;p.addScaledVector(f.v,dt);o.rotateX(f.sp.x*dt);o.rotateY(f.sp.y*dt);o.rotateZ(f.sp.z*dt);const wet=duShore(p.x,p.z)<-0.3;
+    if(wet&&p.y<=0.05){splash(new T.Vector3(p.x,0,p.z));duRing(p.x,p.z,f.kind==='gun'?1.6:0.9);if(f.kind==='hat'){f.st=1;o.rotation.set(0.1,0.4,0.06);}else{f.st=2;o.visible=false;}}
+    else if(!wet&&p.y<=duH(p.x,p.z)+0.06){p.y=duH(p.x,p.z)+0.06;f.st=2;}}
+  if(R.st==='end'){duEnd(dt,play);return;}
+  if(!play)return;
+  M.lastDmg=M.time; /* terveys ei palaudu kesken kaksintaistelun */
+  if(M.time>1&&Math.random()<dt*0.07&&R.st==='hid')snd.bird();
+  R.t-=dt;
+  if(R.st==='intro'){if(R.t<=0)duGo();}
+  else if(R.st==='move'){if(R.t<=0)duGo();}
+  else if(R.st==='stun'){if(R.t<=0)duHide();}
+  else if(R.st==='hid'){if(R.pb>0){R.pb-=dt;if(R.pb<=0){const p=R.nz[R.n].sp;duRing(p[0],p[1],1.15);splash(new T.Vector3(p[0],0,p[1]));try{const pp=new T.Vector3(p[0],0,p[1]),inp=chan(ac.currentTime+0.15,panOf(pp),0.7,0.5);osc(inp,ac.currentTime+0.15,520,180,0.12,0.25,'sine',0.004);nb(inp,ac.currentTime+0.17,0.22,'bandpass',900,0.9,0.12,0.004);}catch(e){}}}
+    /* välähdys veden pinnassa: kiikarin lasi, vain ehjänä */
+    if(R.k<2){const e=R.t0-R.t,q=e%2.7,g=e>1.2?Math.max(0,1-Math.abs(q-0.35)/0.35):0;R.gm.material.opacity=g*0.95;R.gm.scale.setScalar((2+6*g)/Math.pow(Math.max(1,M.zl),0.62));const p=s.g.position;R.gm.position.set(p.x,p.y+1.05,p.z).addScaledVector(new T.Vector3(R.nz[R.n].fx,0,R.nz[R.n].fz),0.8);}
+    if(R.t<=0){R.st='aim';R.t0=R.t=DU.aim[Math.min(2,R.k)]/R.ez;s.up=true;s.mzHide=false;s.aph=1;s.aimT=R.t;R.gm.material.opacity=0;if(failsOf('duel')>=2)s.noArrow=false;try{snd.click();}catch(e){}if(!R.a1){R.a1=1;sub('Hän tähtää! Etsi välähdys pensaan päältä.',2200);}}}
+  else if(R.st==='aim'){s.aimT=R.t;const u=1-R.t/R.t0;if(R.k<2||u>0.3){/* kiikarin lasi välähtää kirkkaasti, rikkinäisen kiikarin jälkeen enää piippu */const q=v3();s.muzzle.getWorldPosition(q);R.gl.position.copy(q);R.gl.position.y+=0.1;const a=(R.k<2?1:0.6)*(0.35+0.65*u)*(0.65+0.35*Math.sin(time*(6+10*u)));R.gl.material.opacity=a;R.gl.scale.setScalar(1.0+1.7*a);}
+    if(R.t<=0){duShot();R.st='gone';R.t=0.8;R.gl.material.opacity=0;}}
+  else if(R.st==='gone'){if(R.t<=0)duHide();}}
+/* loppu: hän nousee valkoinen paita kepissä, ja Simo soutaa kertomaan */
+function duEnd(dt,play){const R=M.du,s=R.s,n=R.nz[R.n];if(!play)return;R.t+=dt;const t=R.t,e=x=>x*x*(3-2*x);M.lastDmg=M.time;
+  if(!R.e0){R.e0=1;s.up=false;s.mode='patrol';s.crouch=0;R.simo.visible=true;R.y0=yaw;R.p0=pitch;for(const id of ['btnFire','btnZoom','hint','zoomBar','btnReload','btnMG','btnRkt','btnTh'])$(id).classList.add('hidden');M.zt=1;zoomUI();rifle.visible=false;M.rsLow=0;}
+  M.rsLow=Math.min(1,(M.rsLow||0)+dt*1.4);s.crouch=Math.min(s.crouch,0.3);
+  const f=R.flag;f.visible=t>0.7;{const g=s.g.position,ex=n.sp[0]-n.fx*3.4+n.fz*1.2,ez=n.sp[1]-n.fz*3.4-n.fx*1.2;if(t>5.7&&!R.go){R.go=1;R.sp=Math.max(1.4,Math.hypot(ex-g.x,ez-g.z)/3.3);}if(R.go===1){if(moveTo(s,ex,ez,R.sp,dt))R.go=2;}else if(R.go===2){s.v=0;turnTo(s,Math.atan2(R.boat.position.x-g.x,R.boat.position.z-g.z),5,dt);}
+    f.position.set(g.x+n.fz*0.42,g.y+Math.min(0,(t-1.5)*1.6),g.z-n.fx*0.42);}f.rotation.y=Math.atan2(n.fx,n.fz);f.rotation.z=0.14*Math.sin(time*2.1);{const p=R.fc.geometry.attributes.position;for(let i=0;i<p.count;i++)p.setZ(i,0.14*p.getX(i)*Math.sin(time*5-p.getX(i)*3));p.needsUpdate=true;}
+  /* vene: laiturilta pesän alle, airot käyvät ja jättävät renkaat */
+  const u=e(clamp((t-0.5)/8.2,0,1)),bx=R.b0[0]+(n.sp[0]-R.b0[0])*u,bz=R.b0[1]+(n.sp[1]-R.b0[1])*u,b=R.boat,go=u>0.002&&u<0.985,ry=Math.atan2(n.sp[0]-R.b0[0],n.sp[1]-R.b0[1]);b.position.set(bx,0.02+0.03*Math.sin(time*2),bz);b.rotation.y+=angDiff(ry,b.rotation.y)*Math.min(1,dt*2.5);R.simo.rotation.y=Math.PI;
+  const w=time*3.1;b.oars.forEach((o,i)=>{o.rotation.y=(i?-1:1)*0.55*Math.sin(w)*(go?1:0);o.rotation.z=(i?-1:1)*0.13*Math.cos(w)*(go?1:0);});R.simo.rotation.x=go?0.16*Math.sin(w):0;
+  if(go){R.rt=(R.rt||0)-dt;if(R.rt<=0){R.rt=1.35;duRing(bx,bz,0.38);}}
+  /* kamera liukuu järven ylle katsomaan */
+  const k=e(clamp((t-0.6)/6.5,0,1)),LL=Math.hypot(n.sp[0],n.sp[1])-24,cx=-n.fx*LL*k-n.fz*5*k,cz=-n.fz*LL*k+n.fx*5*k;M.camPos.set(cx,DU.camY+(4.2+n.y*0.12-DU.camY)*k,cz);camera.position.copy(M.camPos);
+  const c=M.camPos,gp=s.g.position,mx=0.35+0.15*k,tx=gp.x+(bx-gp.x)*mx,tz=gp.z+(bz-gp.z)*mx,ty=(gp.y+1.2)*(1-0.5*mx),ty_=Math.atan2(-(tx-c.x),-(tz-c.z)),tp=Math.atan2(ty-c.y,Math.hypot(tx-c.x,tz-c.z)),q=e(clamp(t/2.2,0,1));M.yawLim=9;yaw=R.y0+angDiff(ty_,R.y0)*q;pitch=R.p0+(tp-R.p0)*q;
+  R.li=R.li||0;if(R.li<DUSAY.length&&t>=DUSAY[R.li][0]&&t<12){sub(DUSAY[R.li][1],R.li===4?2600:1900);R.li++;}
+  if(t>12.3&&!R.done)R.done=true;}
+CAMO.duel=[0x9a9468,0x847e54,0xaaa078,0x6f6a48];REV.duel=REV.field||REV.harbor;GRADE.duel={s:1.10,c:1.05,t:[1.01,1.0,0.98],l:[0.002,0.004,0.006],b:0.2,thr:0.92};
+HINTS.duel='Älä katso kallioita vaan vettä. Kun järvessä välähtää, hän on suoraan sen yläpuolella pensaan takana, ja pensaan läpi saa ampua. Kun hän vaihtaa paikkaa, linnut lähtevät vanhasta paikasta ja kivi putoaa veteen uuden alla. Hattu pensaan päällä voi olla kepissä: katso vedestä, onko sen alla ketään.';
+Object.assign(TRD,{
+"Viimeinen vartija":["The Last Guard","Den sista vakten","Der letzte Wächter","Le dernier garde","El último guardia"],
+"Järvellä on mies, joka ei tiedä sodan loppuneen. Etsi hänet veden heijastuksesta ja ammu häneltä hattu, kiikari ja kivääri.":["A man at the lake doesn't know the war is over. Find him in the reflection and shoot away his hat, scope and rifle.","Vid sjön finns en man som inte vet att kriget är slut. Hitta honom i spegelbilden och skjut bort hans hatt, sikte och gevär.","Am See ist ein Mann, der nicht weiß, dass der Krieg vorbei ist. Finde ihn im Spiegelbild und schieß ihm Hut, Zielfernrohr und Gewehr weg.","Au lac, un homme ignore que la guerre est finie. Trouve-le dans le reflet et fais sauter son chapeau, sa lunette et son fusil.","En el lago hay un hombre que no sabe que la guerra terminó. Búscalo en el reflejo y quítale a tiros el sombrero, la mira y el rifle."],
+"Etsi hänet veden heijastuksesta. Hän on suoraan sen yläpuolella.":["Find him in the reflection on the water. He is straight above it.","Hitta honom i vattnets spegelbild. Han är rakt ovanför den.","Finde ihn im Spiegelbild auf dem Wasser. Er ist genau darüber.","Trouve-le dans le reflet de l'eau. Il est juste au-dessus.","Búscalo en el reflejo del agua. Está justo encima."],
+"Varoituslaukaus. Seuraava osuu.":["A warning shot. The next one will hit.","Ett varningsskott. Nästa träffar.","Ein Warnschuss. Der nächste trifft.","Un tir de semonce. Le prochain touchera.","Un disparo de aviso. El próximo acertará."],
+"Hän osui ja vaihtaa paikkaa.":["He hit you and is changing position.","Han träffade och byter plats.","Er hat getroffen und wechselt die Stellung.","Il a touché et change de position.","Acertó y cambia de sitio."],
+"Hän tähtää! Etsi välähdys pensaan päältä.":["He's aiming! Look for the glint above a bush.","Han siktar! Leta efter glimten ovanför en buske.","Er zielt! Such das Blitzen über einem Busch.","Il vise ! Cherche l'éclat au-dessus d'un buisson.","¡Está apuntando! Busca el destello sobre un arbusto."],
+"Hattu kepissä! Heijastus kertoo, onko sen alla ketään.":["A hat on a stick! The reflection tells you if anyone is under it.","En hatt på en pinne! Spegelbilden visar om någon är under den.","Ein Hut auf einem Stock! Das Spiegelbild zeigt, ob jemand darunter ist.","Un chapeau sur un bâton ! Le reflet te dit s'il y a quelqu'un dessous.","¡Un sombrero en un palo! El reflejo te dice si hay alguien debajo."],
+"Se oli hänen heijastuksensa. Ammu suoraan sen yläpuolelle.":["That was his reflection. Shoot straight above it.","Det var hans spegelbild. Skjut rakt ovanför den.","Das war sein Spiegelbild. Schieß genau darüber.","C'était son reflet. Tire juste au-dessus.","Era su reflejo. Dispara justo encima."],
+"Simo soutaa järven yli.":["Simo rows across the lake.","Simo ror över sjön.","Simo rudert über den See.","Simo traverse le lac à la rame.","Simo cruza el lago remando."],
+"\"Onko sota ohi?\"":["\"Is the war over?\"","\"Är kriget slut?\"","\"Ist der Krieg vorbei?\"","« La guerre est finie ? »","«¿Ha terminado la guerra?»"],
+"Simo nyökkää.":["Simo nods.","Simo nickar.","Simo nickt.","Simo hoche la tête.","Simo asiente."],
+"\"Kuka voitti?\"":["\"Who won?\"","\"Vem vann?\"","\"Wer hat gewonnen?\"","« Qui a gagné ? »","«¿Quién ganó?»"],
+"Simo kaataa hänelle kahvia.":["Simo pours him some coffee.","Simo häller upp kaffe åt honom.","Simo gießt ihm Kaffee ein.","Simo lui verse du café.","Simo le sirve café."],
+"Rauha on täälläkin":["Peace is here too","Freden finns här också","Auch hier ist Frieden","La paix est ici aussi","La paz también está aquí"],
+"Hattu, kiikari ja kivääri":["Hat, scope and rifle","Hatt, sikte och gevär","Hut, Zielfernrohr und Gewehr","Chapeau, lunette et fusil","Sombrero, mira y rifle"],
+"Vedestä luetut":["Read from the water","Lästa i vattnet","Im Wasser gelesen","Lus dans l'eau","Leídos en el agua"],
+"Lago Azulilla on yhä yksi tarkka-ampuja. Kukaan ei ole kertonut hänelle, että sota on ohi.":["There is still one sniper at Lago Azul. Nobody has told him the war is over.","Vid Lago Azul finns ännu en prickskytt. Ingen har berättat för honom att kriget är slut.","Am Lago Azul sitzt noch ein Scharfschütze. Niemand hat ihm gesagt, dass der Krieg vorbei ist.","Il reste un tireur d'élite au Lago Azul. Personne ne lui a dit que la guerre est finie.","En Lago Azul queda un francotirador. Nadie le ha dicho que la guerra terminó."],
+"Lähde järvelle":["Go to the lake","Åk till sjön","Zum See","Aller au lac","Ir al lago"],
+"Järven viimeinen vartija":["The lake's last guard","Sjöns sista vakt","Der letzte Wächter des Sees","Le dernier garde du lac","El último guardia del lago"],
+"Lago Azulilla istui mies, jolle kukaan ei ollut kertonut rauhasta. Häneltä ammuttiin hattu, kiikari ja kivääri. Sitten Simo souti järven yli ja nyökkäsi. Nyt mies vuokraa soutuveneitä.":["At Lago Azul sat a man nobody had told about the peace. His hat, his scope and his rifle were shot away. Then Simo rowed across the lake and nodded. Now the man rents out rowing boats.","Vid Lago Azul satt en man som ingen hade berättat om freden för. Hatten, siktet och geväret sköts bort. Sedan rodde Simo över sjön och nickade. Nu hyr mannen ut roddbåtar.","Am Lago Azul saß ein Mann, dem niemand vom Frieden erzählt hatte. Hut, Zielfernrohr und Gewehr wurden ihm weggeschossen. Dann ruderte Simo über den See und nickte. Heute vermietet der Mann Ruderboote.","Au Lago Azul vivait un homme à qui personne n'avait parlé de la paix. On lui fit sauter le chapeau, la lunette et le fusil. Puis Simo traversa le lac à la rame et hocha la tête. Aujourd'hui, l'homme loue des barques.","En Lago Azul había un hombre al que nadie había hablado de la paz. Le quitaron a tiros el sombrero, la mira y el rifle. Luego Simo cruzó el lago remando y asintió. Ahora el hombre alquila botes de remos."],
+"Katso vettä, älä kallioita. Kun järvessä välähtää, hän on suoraan sen yläpuolella pensaan takana, ja pensaan läpi voi ampua ennen kuin hän ehtii tähdätä.":["Watch the water, not the cliffs. When something glints in the lake, he is straight above it behind a bush, and you can shoot through the bush before he has time to aim.","Titta på vattnet, inte på klipporna. När det glimmar i sjön är han rakt ovanför bakom en buske, och du kan skjuta genom busken innan han hinner sikta.","Sieh aufs Wasser, nicht auf die Felsen. Wenn es im See blitzt, ist er genau darüber hinter einem Busch, und du kannst durch den Busch schießen, bevor er zielen kann.","Regarde l'eau, pas les rochers. Quand un éclat brille dans le lac, il est juste au-dessus, derrière un buisson, et tu peux tirer à travers avant qu'il ait le temps de viser.","Mira el agua, no las rocas. Cuando algo brilla en el lago, él está justo encima, detrás de un arbusto, y puedes disparar a través antes de que le dé tiempo a apuntar."],
+"Älä katso kallioita vaan vettä. Kun järvessä välähtää, hän on suoraan sen yläpuolella pensaan takana, ja pensaan läpi saa ampua. Kun hän vaihtaa paikkaa, linnut lähtevät vanhasta paikasta ja kivi putoaa veteen uuden alla. Hattu pensaan päällä voi olla kepissä: katso vedestä, onko sen alla ketään.":["Don't look at the cliffs, look at the water. When something glints in the lake, he is straight above it behind a bush, and you may shoot through the bush. When he moves, birds leave the old spot and a stone drops into the water below the new one. A hat above a bush may be on a stick: check the water to see if anyone is under it.","Titta inte på klipporna utan på vattnet. När det glimmar i sjön är han rakt ovanför bakom en buske, och du får skjuta genom busken. När han byter plats lyfter fåglar från det gamla stället och en sten faller i vattnet under det nya. En hatt ovanför en buske kan sitta på en pinne: se i vattnet om någon är under den.","Schau nicht auf die Felsen, sondern aufs Wasser. Wenn es im See blitzt, ist er genau darüber hinter einem Busch, und du darfst durch den Busch schießen. Wechselt er die Stellung, fliegen am alten Platz Vögel auf, und unter dem neuen fällt ein Stein ins Wasser. Ein Hut über einem Busch kann auf einem Stock stecken: Sieh im Wasser nach, ob jemand darunter ist.","Ne regarde pas les rochers mais l'eau. Quand un éclat brille dans le lac, il est juste au-dessus, derrière un buisson, et tu peux tirer à travers. Quand il change de place, des oiseaux quittent l'ancien endroit et une pierre tombe dans l'eau sous le nouveau. Un chapeau au-dessus d'un buisson peut être sur un bâton : vérifie dans l'eau s'il y a quelqu'un dessous.","No mires las rocas, mira el agua. Cuando algo brilla en el lago, él está justo encima, detrás de un arbusto, y puedes disparar a través. Cuando cambia de sitio, unos pájaros salen del lugar viejo y una piedra cae al agua bajo el nuevo. Un sombrero sobre un arbusto puede estar en un palo: mira en el agua si hay alguien debajo."],
+"Hattu ✖ · Kiikari ✖ · Kivääri ✖":["Hat ✖ · Scope ✖ · Rifle ✖","Hatt ✖ · Sikte ✖ · Gevär ✖","Hut ✖ · Fernrohr ✖ · Gewehr ✖","Chapeau ✖ · Lunette ✖ · Fusil ✖","Sombrero ✖ · Mira ✖ · Rifle ✖"],
+"Hattu ✔ · Kiikari ✖ · Kivääri ✖":["Hat ✔ · Scope ✖ · Rifle ✖","Hatt ✔ · Sikte ✖ · Gevär ✖","Hut ✔ · Fernrohr ✖ · Gewehr ✖","Chapeau ✔ · Lunette ✖ · Fusil ✖","Sombrero ✔ · Mira ✖ · Rifle ✖"],
+"Hattu ✔ · Kiikari ✔ · Kivääri ✖":["Hat ✔ · Scope ✔ · Rifle ✖","Hatt ✔ · Sikte ✔ · Gevär ✖","Hut ✔ · Fernrohr ✔ · Gewehr ✖","Chapeau ✔ · Lunette ✔ · Fusil ✖","Sombrero ✔ · Mira ✔ · Rifle ✖"],
+"Hattu ✔ · Kiikari ✔ · Kivääri ✔":["Hat ✔ · Scope ✔ · Rifle ✔","Hatt ✔ · Sikte ✔ · Gevär ✔","Hut ✔ · Fernrohr ✔ · Gewehr ✔","Chapeau ✔ · Lunette ✔ · Fusil ✔","Sombrero ✔ · Mira ✔ · Rifle ✔"],
+"Hattu lensi!":["His hat flew off!","Hatten flög av!","Der Hut ist weg!","Son chapeau s'envole !","¡El sombrero voló!"],
+"Luit hänet vedestä! Hattu lensi!":["You read him from the water! His hat flew off!","Du såg honom i vattnet! Hatten flög av!","Du hast ihn im Wasser gesehen! Der Hut ist weg!","Tu l'as lu dans l'eau ! Son chapeau s'envole !","¡Lo leíste en el agua! ¡El sombrero voló!"],
+"Kiikari meni rikki!":["His scope is broken!","Siktet gick sönder!","Das Zielfernrohr ist kaputt!","Sa lunette est cassée !","¡La mira se rompió!"],
+"Luit hänet vedestä! Kiikari meni rikki!":["You read him from the water! His scope is broken!","Du såg honom i vattnet! Siktet gick sönder!","Du hast ihn im Wasser gesehen! Das Zielfernrohr ist kaputt!","Tu l'as lu dans l'eau ! Sa lunette est cassée !","¡Lo leíste en el agua! ¡La mira se rompió!"],
+"Kivääri putosi järveen!":["His rifle fell into the lake!","Geväret föll i sjön!","Das Gewehr ist in den See gefallen!","Son fusil est tombé dans le lac !","¡El rifle cayó al lago!"],
+"Luit hänet vedestä! Kivääri putosi järveen!":["You read him from the water! His rifle fell into the lake!","Du såg honom i vattnet! Geväret föll i sjön!","Du hast ihn im Wasser gesehen! Das Gewehr ist in den See gefallen!","Tu l'as lu dans l'eau ! Son fusil est tombé dans le lac !","¡Lo leíste en el agua! ¡El rifle cayó al lago!"]});
 CAMO.cove=CAMO.field;REV.cove=REV.harbor;GRADE.cove={s:1.08,c:1.08,t:[1.04,0.99,0.98],l:[0.006,0.002,0.006],b:0.4,thr:0.82};
 HINTS.cove='Katso ensin rauhassa, kuka valvoo ketäkin. Keltainen nuoli tarkoittaa, ettei kukaan katso häntä juuri nyt: hänet voi kaataa huomaamatta. Jos nuolen tilalla on silmä, odota hetki, sillä vartijat kääntyilevät. Aloita reunoilta: laiturin pää, torni ja mökin vartija ovat usein yksin. Nuotiolla istuvat näkevät toisensa, joten ammu toinen, kun toinen katsoo merelle. Jos joku huomaa, sinulla on vajaat kolme sekuntia aikaa kaataa hänet.';
 
@@ -6153,7 +6374,8 @@ const ISLB={hist:[['smug','Ensimmäiset veneet','Ensimmäiset asukkaat tulivat p
   ['cove','Luola','Cala Negran luolaan piilotettiin kaikki, mikä saarelta vietiin: helmet, kellot ja koulun kirjat. Kirjat löytyivät ensimmäisinä.'],
   ['rest','Ensimmäinen ilta','Rauhan ensimmäisenä iltana kukaan ei pitänyt puhetta. Kaikki istuivat Playa Serenalla ja kuuntelivat merta. Simo nyökkäsi.'],
   ['beacon','Viimeinen laiva','Viimeinen laiva tuli yöllä, ja majakan valo paloi perille asti. Kapteeni kysyi, kuka valoa oli vartioinut. Kukaan ei ollut nähnyt ketään.'],
-  ['base','Valot vuorella','Montaltalle rakennettiin tukikohta laudoista, verkoista ja yhdestä vanhasta purjeesta. Viisi yötä sen valot paloivat. Kuudentena yönä kukaan ei enää yrittänyt.']],
+  ['base','Valot vuorella','Montaltalle rakennettiin tukikohta laudoista, verkoista ja yhdestä vanhasta purjeesta. Viisi yötä sen valot paloivat. Kuudentena yönä kukaan ei enää yrittänyt.'],
+  ['duel','Järven viimeinen vartija','Lago Azulilla istui mies, jolle kukaan ei ollut kertonut rauhasta. Häneltä ammuttiin hattu, kiikari ja kivääri. Sitten Simo souti järven yli ja nyökkäsi. Nyt mies vuokraa soutuveneitä.']],
  some:[[0,'Julkaisuja','0'],[0,'Seuraa','0'],[0,'Seuraajia','4 100 000'],[0,'Kuvat','Muiden ottamia.']],
  /* epäonnistunut haastattelu: toimittaja kysyy, Simo vastaa sanalla. Hengitys on samalla kyky (brUpd). */
  man:[[0,'Miten pysytte rauhallisena?','Hengitän.',null,2],[0,'Mistä tiedätte oikean hetken?','Odotan.',null,3],[0,'Miksi teillä on kypärä lentokoneessa?','Turbulenssi.',null,3],[0,'Minne te aina katoatte?','Tuoli on tyhjä.',null,4]],
@@ -6856,6 +7078,9 @@ function thumb(id){if(!THUMB)THUMB={};if(THUMB[id])return THUMB[id];
      g.fillStyle='#f6f1e6';g.beginPath();g.moveTo(80,168);g.lineTo(86,52);g.lineTo(106,52);g.lineTo(112,168);g.fill();g.fillStyle='#c2392b';g.fillRect(83.5,84,25,18);g.fillRect(81.5,124,29,18);g.fillStyle='#2b2f36';g.fillRect(80,48,32,5);g.fillStyle='#fff0b8';g.fillRect(88,33,16,15);g.fillStyle='#a63024';g.beginPath();g.moveTo(84,33);g.lineTo(96,20);g.lineTo(108,33);g.fill();glow(96,40,40,'rgba(255,236,170,.75)');
      for(const [x,y,q] of [[270,150,1],[330,156,1.15],[400,152,1.05]]){g.fillStyle='#241f1b';g.fillRect(x-3.5*q,y-14*q,7*q,16*q);disc(x,y-18*q,4.4*q,'#241f1b');g.strokeStyle='#241f1b';g.lineWidth=3.2*q;g.beginPath();g.moveTo(x-1,y);g.lineTo(x-9*q,y+13*q);g.moveTo(x+1,y);g.lineTo(x+8*q,y+7*q);g.lineTo(x+4*q,y+14*q);g.stroke();}
      g.fillStyle='#22324a';g.fillRect(196,112,46,8);g.fillStyle='#ffd890';for(let i=0;i<6;i++)g.fillRect(201+i*6.5,107,4,3.6);scope(330,144,24);break;
+   case 'duel':sky('#3c80c4','#e6eeee');{const cliff=f=>{g.save();if(f){g.translate(0,232);g.scale(1,-1);g.globalAlpha=0.55;}ridge(84,30,'#8fb0c0',2.1,9);g.fillStyle='#6f7f58';g.beginPath();g.moveTo(0,116);g.lineTo(0,70);g.quadraticCurveTo(70,40,150,74);g.quadraticCurveTo(230,34,320,72);g.quadraticCurveTo(380,52,W,80);g.lineTo(W,116);g.fill();g.fillStyle='#8a8578';for(const [x,y,w] of [[70,84,46],[232,74,58],[350,88,50]]){g.beginPath();g.ellipse(x,y+8,w,9,0,0,7);g.fill();}g.fillStyle='#1d221f';g.beginPath();g.ellipse(232,62,34,16,0,0,7);g.fill();
+     if(f){g.globalAlpha=0.95;g.fillStyle='#b6a272';g.fillRect(225,56,14,22);disc(232,51,6,'#c68a5e');g.fillStyle='#d2b06a';g.fillRect(219,44,26,4);g.fillRect(226,36,12,9);glow(214,60,16,'rgba(255,255,230,.95)');}else for(const [x,y] of [[208,74],[222,68],[236,70],[250,74],[62,82],[78,78],[340,86],[356,82]])disc(x,y,11,'#4c7a34');g.restore();};
+     cliff(0);g.fillStyle='#2f7f8e';g.fillRect(0,116,W,H-116);cliff(1);g.fillStyle='rgba(235,248,250,.35)';for(let i=0;i<9;i++)g.fillRect(20+(i*83)%W,124+i*8,46,1.4);g.fillStyle='rgba(240,248,250,.55)';g.fillRect(0,113,W,4);}scope(232,176,24);break;
    case 'base':sky('#050a18','#17294a','#33507c');for(let i=0;i<50;i++){g.fillStyle='rgba(255,255,255,'+(0.25+Math.random()*0.6)+')';g.fillRect((i*97)%W,(i*41)%100,1.6,1.6);}g.fillStyle='#16243c';g.fillRect(0,112,W,90);for(let i=0;i<26;i++)disc(20+(i*53)%W,120+(i*7)%9,1.5,'#ffd08a');
      g.fillStyle='#26331f';g.beginPath();g.moveTo(0,H);g.lineTo(0,150);g.quadraticCurveTo(210,96,W,158);g.lineTo(W,H);g.fill();g.fillStyle='rgba(255,240,205,.26)';g.beginPath();g.moveTo(206,62);g.lineTo(W,120);g.lineTo(W,178);g.closePath();g.fill();
      g.fillStyle='#6e4e30';for(let i=0;i<30;i++){if(i>12&&i<17)continue;g.fillRect(96+i*7.4,112+Math.abs(i-14.5)*0.8,4.6,26);}g.fillStyle='#835f3c';g.fillRect(192,114,30,24);g.fillStyle='#2a2622';g.fillRect(192,119,30,3);g.fillRect(192,130,30,3);glow(188,108,14,'rgba(255,180,80,.9)');glow(227,108,14,'rgba(255,180,80,.9)');
@@ -7011,6 +7236,7 @@ function tutUpd(){
   else if(T0.st===3){T0.t+=1/60;if(T0.t>4){coachHide();M.tut=null;M.tutDone=true;}}}
 /* mikä meni pieleen: kamera kääntyy syylliseen ja peli antaa vinkin */
 function failTip(r){r=r||'';
+  if(M&&M.du&&/tyrmättiin/.test(r))return 'Katso vettä, älä kallioita. Kun järvessä välähtää, hän on suoraan sen yläpuolella pensaan takana, ja pensaan läpi voi ampua ennen kuin hän ehtii tähdätä.';
   if(M&&M.vf&&M.vf.col>=2)return 'Kun ohjausnuoli välkkyy, väistä heti siihen suuntaan. Karit ja miinat vievät enemmän terveyttä kuin luodit, ja miinarivin voi räjäyttää yhdellä osumalla.';
   if(M&&M.def&&M.def.id==='parade'&&/puhujan luo/.test(r))return 'Älä ammu väkijoukkoa turhaan: väärä laukaus pysäyttää väen, toinen saa sen pakenemaan. Odota, kunnes yhden terroristin nuoli alkaa vilkkua punaisena (hän juoksee presidenttiä kohti) tai katolle ilmestyy punainen laser, ja ammu juuri hänet heti. Uhat tulevat yksi kerrallaan.';
   if(/Pommi|johto/.test(r))return 'Lue ohje ruudun yläreunasta ja katkaise johdot juuri siinä järjestyksessä. Ylimääräiset johdot ovat harhaa: älä koske niihin. Tähtää rauhassa, aikaa on riittävästi.';
