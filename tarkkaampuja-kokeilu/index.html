@@ -3206,8 +3206,10 @@ function setTherm(on){M.thApplied=on;document.body.classList.toggle('therm',on);
       else if(u.veh)m=u.veh.hot?TH.hot2:TH.warm;
       else if(o.material&&o.material.side===T.BackSide&&o.material.vertexColors)m=TH.sky;
       else m=TH.cold;
-      o.userData.m0th=o.material;o.material=m;}
-    else if(o.userData.m0th){o.material=o.userData.m0th;delete o.userData.m0th;}});}
+      o.userData.m0th=o.material;o.material=m;
+      /* yhteinen lämpöpinta: esineryhmän omat värit pois lämpökuvan ajaksi. Muuten kolmiulotteisuuskirjasto kaatuu, kun samaa pintaa käyttää myös väritön ryhmä */
+      if(o.isInstancedMesh&&o.instanceColor){o.userData.ic0=o.instanceColor;o.instanceColor=null;}}
+    else if(o.userData.m0th){o.material=o.userData.m0th;delete o.userData.m0th;if(o.userData.ic0){o.instanceColor=o.userData.ic0;delete o.userData.ic0;}}});}
 
 /* ---------- jumal-moodi: napauta Äänitehosteet-nappia 20 kertaa ---------- */
 let godTaps=[],sfx0=null;
