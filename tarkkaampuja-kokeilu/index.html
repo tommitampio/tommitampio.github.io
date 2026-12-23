@@ -865,7 +865,7 @@ function terrain(f,colFn,size,seg,mapT){
   const p=g.attributes.position,cols=[],c=new T.Color();
   for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),y=f(x,z);p.setY(i,y);colFn(c,x,y,z);cols.push(c.r,c.g,c.b);}
   g.setAttribute('color',new T.Float32BufferAttribute(cols,3));g.computeVertexNormals();
-  const m=new T.Mesh(g,(gfxHigh()&&mapT?new T.MeshPhongMaterial({vertexColors:true,map:sharpTex(mapT),normalMap:normalTex(),normalScale:new T.Vector2(0.9,0.9),shininess:4,specular:0x0c0c0c}):new T.MeshLambertMaterial({vertexColors:true,map:mapT||null})));m.receiveShadow=true;scene.add(m);M.hitList.push(m);return m;
+  const m=new T.Mesh(g,(gfxHigh()&&mapT?new T.MeshPhongMaterial({vertexColors:true,map:sharpTex(mapT),normalMap:normalTex(),normalScale:['snow','storm','forest'].includes(M.def.id)?new T.Vector2(0.28,0.28):new T.Vector2(0.9,0.9),shininess:4,specular:0x0c0c0c}):new T.MeshLambertMaterial({vertexColors:true,map:mapT||null})));m.receiveShadow=true;scene.add(m);M.hitList.push(m);return m;
 }
 function skyDome(top,bot,sunDir,sunCol){
   const g=new T.SphereGeometry(1500,32,16),p=g.attributes.position,cols=[],a=new T.Color(bot),b=new T.Color(top);
@@ -1665,8 +1665,9 @@ function buildMission(i,preview){
   const pt=MISSIONS[i].part||1;M.hard=pt>=2;M.p3=pt===3;M.mult=pt>=3?4:pt===2?2:1;M.p4=pt===4||pt===6;if(MISSIONS[i].bonus){M.hard=false;M.mult=id==='smug'||id==='coast'||id==='river'||id==='raid'||id==='cove'||id==='patrol'||id==='boat'||id==='beacon'||id==='base'||id==='duel'?4:1;}
   M.rd=isTR(id)?0:(SAVE.rnd||0);M.mult*=RDM[M.rd];
   if(id==='chopper'||id==='chase'||id==='convoy'||id==='armored'||id==='copter'||id==='prison'||id==='bomb'||id==='rescue')buildCity(id);else if(id==='maze'||id==='maze2')buildMaze(id);else if(id==='forest')buildForest();else if(id==='rail')buildRail();else if(id==='city')buildCity();else if(id==='field')buildField();else if(id==='guard')buildCity('guard');else if(id==='harbor')buildHarbor();else if(id==='night')buildCity('night');else if(id==='parade')buildCity('parade');else if(id==='heli')buildDesert();else if(id==='bank')buildCity('bank');else if(id==='storm'){buildSnow();stormExtras();}else if(id==='harbor2'){buildHarbor();harborNight();}else if(id==='hostage'){buildHarbor();hostageSetup();}else if(id==='summit')buildCity('summit');else if(id==='train')buildTrain();else if(id==='police')buildPolice();else if(id==='bridge')buildBridge();else if(id==='smug')buildSmug();else if(id==='coast')buildCoast();else if(id==='river')buildRiver();else if(id==='raid')buildRaid();else if(id==='cove')buildCove();else if(id==='beacon')buildBeacon();else if(id==='base')buildBase();else if(id==='duel')buildDuel();else if(id==='rest')buildRest();else if(id==='patrol')buildPatrol();else if(id==='boat')buildVf();else if(id==='endless')buildEndless();else buildSnow();
-  if(id==='field')grass(5000,[0x6a8a3a,0x7a9a42,0x5a7a30,0x8a9a4a],0.55,(x,z)=>Math.hypot(x,z+85)>30);
+  if(id==='field')grass(5000,[0x93b04e,0xa6c05a,0x82a044,0xb8bc62],0.50,(x,z)=>Math.hypot(x,z+85)>30);
   if(id==='heli')grass(1400,[0xb8a060,0xa89050,0xc8b070],0.45,(x,z)=>Math.hypot(x-8,z+92)>14&&Math.hypot(x,z+92)>25);
+  g2Apply(id);
   facadeFlush();if(M.sea){const wm=waterMat(!!M.dark);if(wm)M.sea.material=wm;}if(id==='night'||id==='harbor2')rainStart(1400);if(id==='heli')M.dust=0.1;
   ppGrade(id);
   camera.position.copy(M.camPos);yaw=M.yaw0;pitch=M.pitch0;
@@ -1853,7 +1854,7 @@ function buildMountainRoad(){
     c.setRGB(mx(mx(g[0],r[0],t1),sn[0],t2),mx(mx(g[1],r[1],t1),sn[1],t2),mx(mx(g[2],r[2],t1),sn[2],t2));},1000,150,tile(noiseTex(256,[238,238,238],16),80,80));
   // tie
   add(new T.BoxGeometry(1400,0.04,13),0,0,0.02,-72,{cast:false,mat:new T.MeshLambertMaterial({map:tile(realTex('asph','#d0d0d4',512,[70,71,75],26),350,3.2)})});
-  for(let x=-300;x<300;x+=9)add(new T.BoxGeometry(3.5,0.05,0.22),0xeeeeee,x,0.05,-72,{cast:false,hit:false});
+  { const g=new T.BoxGeometry(3.5,0.05,0.22),im=new T.InstancedMesh(g,mat(0xeeeeee),67),m=new T.Matrix4();for(let i=0;i<67;i++)im.setMatrixAt(i,m.makeTranslation(-300+i*9,0.05,-72));im.frustumCulled=false;scene.add(im);}
   for(const z of [-78.3,-65.7])add(new T.BoxGeometry(1400,0.05,0.18),0xdddddd,0,0.05,z,{cast:false,hit:false});
   for(const z of [-64.4,-79.6])add(new T.BoxGeometry(1400,0.03,1.6),0x8a8478,0,0.03,z,{cast:false,hit:false});
   // kaide (etelälaita) ja paaluja
@@ -1878,7 +1879,7 @@ function buildHarborRoad(){
   const conc=new T.MeshLambertMaterial({map:tile(realTex('conc','#a6a49c',256,[152,150,144],20,(c,w,h)=>{c.strokeStyle='rgba(70,70,70,.35)';c.lineWidth=2;c.strokeRect(1,1,w-2,h-2);}),90,32)});
   add(new T.BoxGeometry(1400,3,320),0,0,-1.5,63.5,{mat:conc,cast:false});
   add(new T.BoxGeometry(1400,0.04,13),0,0,0.02,-72,{cast:false,mat:new T.MeshLambertMaterial({map:tile(realTex('asph','#d0d0d4',512,[70,71,75],26),350,3.2)})});
-  for(let x=-300;x<300;x+=9)add(new T.BoxGeometry(3.5,0.05,0.22),0xeeeeee,x,0.05,-72,{cast:false,hit:false});
+  { const g=new T.BoxGeometry(3.5,0.05,0.22),im=new T.InstancedMesh(g,mat(0xeeeeee),67),m=new T.Matrix4();for(let i=0;i<67;i++)im.setMatrixAt(i,m.makeTranslation(-300+i*9,0.05,-72));im.frustumCulled=false;scene.add(im);}
   for(const z of [-78.3,-65.7])add(new T.BoxGeometry(1400,0.05,0.18),0xdddddd,0,0.05,z,{cast:false,hit:false});
   add(new T.BoxGeometry(1400,0.04,0.5),0xe0b81e,0,0.02,-95.9,{cast:false,hit:false});
   for(let x=-300;x<=300;x+=9)add(new T.CylinderGeometry(0.45,0.45,0.5,10),0x141414,x,-1.1,-96.8,{rx:Math.PI/2,cast:false,hit:false});
@@ -1917,34 +1918,34 @@ function buildHarborRoad(){
 }
 function buildCity(kind){if(kind==='armored'){buildHarborRoad();return;}if(kind==='convoy'){buildMountainRoad();return;}const night=kind==='night'||kind==='copter',nightM=kind==='night',parade=kind==='parade',dusk=kind==='convoy';
   H=(x,z)=>(Math.abs(z+63.2)<2.25||Math.abs(z+80.8)<2.25)?0.2:(Math.abs(z+72)<6.5?0.04:0);
-  baseScene(night?{fog:0x0b1120,fogN:70,fogF:430,top:0x03060e,bot:0x18223a,sun:[0.35,0.42,-0.83],sunCol:0xc8d8ff,hemiS:0x5a6e96,hemiG:0x15151c,hemiI:0.5,dirC:0x8aa4d0,dirI:0.32,focusZ:-72}:dusk?{fog:0xd9a77a,fogN:70,fogF:470,top:0x4d6396,bot:0xf2a766,sun:[0.3,0.2,-0.9],sunCol:0xffa24a,hemiS:0xf0b890,hemiG:0x4a3c34,hemiI:0.66,dirC:0xffb066,dirI:1.0,focusZ:-72}:{fog:0xbcc7c5,fogN:90,fogF:520,top:0x6f92ad,bot:0xd3dcd9,sun:[-0.5,0.55,-0.6],sunCol:0xfff1c8,hemiS:0xdfe8ec,hemiG:0x6b6258,hemiI:0.75,dirC:0xfff0d8,dirI:0.85,focusZ:-72});
-  if(night)starSky();else clouds(12,dusk?0xffc9a0:0xeef1ef,200);
+  baseScene(night?{fog:0x0b1120,fogN:70,fogF:430,top:0x03060e,bot:0x18223a,sun:[0.35,0.42,-0.83],sunCol:0xc8d8ff,hemiS:0x5a6e96,hemiG:0x15151c,hemiI:0.5,dirC:0x8aa4d0,dirI:0.32,focusZ:-72}:dusk?{fog:0xd9a77a,fogN:70,fogF:470,top:0x4d6396,bot:0xf2a766,sun:[0.3,0.2,-0.9],sunCol:0xffa24a,hemiS:0xf0b890,hemiG:0x4a3c34,hemiI:0.66,dirC:0xffb066,dirI:1.0,focusZ:-72}:g2Day());const g2d=!night&&!dusk,low=!kind||kind==='rescue';
+  if(night)starSky();else clouds(12,dusk?0xffc9a0:0xffffff,230);
   const g=new T.Mesh(new T.PlaneGeometry(1400,1400),new T.MeshLambertMaterial({map:tile(realTex('conc','#8e8a82',256,[126,122,114],26),140,140)}));g.rotation.x=-Math.PI/2;g.receiveShadow=true;scene.add(g);M.hitList.push(g);
   add(new T.BoxGeometry(1400,0.04,13),0,0,0.02,-72,{cast:false,mat:new T.MeshLambertMaterial({map:tile(realTex('asph','#d0d0d4',512,[70,71,75],26),350,3.2)})});
-  for(let x=-300;x<300;x+=9)add(new T.BoxGeometry(3.5,0.05,0.22),0xeeeeee,x,0.05,-72,{cast:false,hit:false});
+  { const g=new T.BoxGeometry(3.5,0.05,0.22),im=new T.InstancedMesh(g,mat(0xeeeeee),67),m=new T.Matrix4();for(let i=0;i<67;i++)im.setMatrixAt(i,m.makeTranslation(-300+i*9,0.05,-72));im.frustumCulled=false;scene.add(im);}
   for(const z of [-78.3,-65.7])add(new T.BoxGeometry(1400,0.05,0.18),0xdddddd,0,0.05,z,{cast:false,hit:false});
   const swm=new T.MeshLambertMaterial({map:tile(realTex('conc','#b8b0a2',128,[164,159,149],18,(c,w,h)=>{c.strokeStyle='rgba(70,64,58,.5)';c.lineWidth=2;c.strokeRect(1,1,w-2,h-2);c.beginPath();c.moveTo(w/2,0);c.lineTo(w/2,h);c.moveTo(0,h/2);c.lineTo(w,h/2);c.stroke();}),622,2)});
   add(new T.BoxGeometry(1400,0.2,4.5),0,0,0.1,-63.2,{cast:false,mat:swm});add(new T.BoxGeometry(1400,0.2,4.5),0,0,0.1,-80.8,{cast:false,mat:swm});
   const T4=night?NT4():[tex.b1,tex.b2,tex.b3,tex.b4];
-  const bldg=(x,z,w,h,d,t)=>{const tx=(t||pick(T4)).clone();tx.needsUpdate=true;tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.repeat.set(Math.max(1,Math.round(w/12)),Math.max(1,Math.round(h/12)));
-    const m=add(new T.BoxGeometry(w,h,d),0,x,h/2,z,{mat:night?nightMat(tx):new T.MeshLambertMaterial({map:tx}),cast:true});facadeAdd(x,z,w,h,d);(M.bl||(M.bl=[])).push({x,z,w,h,d});
-    add(new T.BoxGeometry(w+0.6,0.6,d+0.6),0x4a4440,x,h+0.3,z,{cast:false});
+  const bldg=(x,z,w,h,d,t)=>{const tx=g2d?{repeat:{set(){}}}:(t||pick(T4)).clone();tx.needsUpdate=true;tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.repeat.set(Math.max(1,Math.round(w/12)),Math.max(1,Math.round(h/12)));
+    const m=g2d?add(g2Box(w,h,d),0,x,h/2,z,{mat:g2Mat(Math.floor(rnd(0,24))),cast:true}):add(new T.BoxGeometry(w,h,d),0,x,h/2,z,{mat:night?nightMat(tx):new T.MeshLambertMaterial({map:tx}),cast:true});facadeAdd(x,z,w,h,d);(M.bl||(M.bl=[])).push({x,z,w,h,d});
+    add(new T.BoxGeometry(w+0.6,0.6,d+0.6),g2d?pick([0xb5684a,0xa85c42,0xc27a56,0xd8ccb8]):0x4a4440,x,h+0.3,z,{cast:false});
     if(h>10&&!(Math.abs(x)<1&&z>0)){const R=()=>[x+rnd(-0.35,0.35)*w,z+rnd(-0.35,0.35)*d];
       if(Math.random()<0.5){const [px,pz]=R();add(new T.BoxGeometry(rnd(1.4,2.6),1.1,rnd(1.2,2.2)),0x9a9c9e,px,h+1.15,pz,{cast:false,hit:false});}
       if(Math.random()<0.25){const [px,pz]=R();add(new T.CylinderGeometry(1.1,1.1,1.9,12),0x7a6a58,px,h+1.6,pz,{cast:false,hit:false});add(new T.ConeGeometry(1.15,0.5,12),0x5a4a3a,px,h+2.8,pz,{cast:false,hit:false});}
       if(Math.random()<0.3){const [px,pz]=R();add(new T.CylinderGeometry(0.05,0.07,rnd(3,7),5),0x3a3a3a,px,h+2.5,pz,{cast:false,hit:false});}}
     return m;};
-  for(let x=-280;x<280;){const w=rnd(12,24),h=rnd(12,38),d=rnd(14,22);bldg(x+w/2,-83.5-d/2,w,h,d);x+=w+rnd(0,3);}
-  for(let x=-320;x<320;){const w=rnd(20,36),h=rnd(30,75),d=rnd(18,26);bldg(x+w/2,-125-d/2,w,h,d);x+=w+rnd(2,8);}
+  for(let x=-280;x<280;){const w=rnd(12,24),h=low?rnd(12,30):rnd(12,38),d=rnd(14,22);bldg(x+w/2,-83.5-d/2,w,h,d);x+=w+rnd(0,3);}
+  for(let x=-320;x<320;){const w=rnd(20,36),h=low?rnd(22,37):rnd(30,75),d=rnd(18,26);bldg(x+w/2,-125-d/2,w,h,d);x+=w+rnd(2,8);}
   // kaukaiset pilvenpiirtäjät usvassa
-  for(let x=-480;x<480;){const w=rnd(18,40),h=rnd(70,170),d=rnd(18,30),z=-rnd(205,330);const tx=pick(T4).clone();tx.needsUpdate=true;tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.repeat.set(Math.max(1,Math.round(w/11)),Math.max(1,Math.round(h/11)));
-    add(new T.BoxGeometry(w,h,d),0,x+w/2,h/2,z,{mat:night?nightMat(tx,0x9aa4b0):new T.MeshLambertMaterial({map:tx,color:pick([0xb9c6c9,0xa7b6bb,0xc9cfcf])}),cast:false,hit:false});
+  for(let x=-480;x<480;){const w=rnd(18,40),h=low?rnd(30,56):rnd(70,170),d=rnd(18,30),z=-rnd(205,330);const tx=g2d?{repeat:{set(){}}}:pick(T4).clone();tx.needsUpdate=true;tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.repeat.set(Math.max(1,Math.round(w/11)),Math.max(1,Math.round(h/11)));
+    if(g2d)add(g2Box(w,h,d),0,x+w/2,h/2,z,{mat:g2Mat(Math.floor(rnd(0,24))),cast:false,hit:false});else add(new T.BoxGeometry(w,h,d),0,x+w/2,h/2,z,{mat:night?nightMat(tx,0x9aa4b0):new T.MeshLambertMaterial({map:tx,color:pick([0xb9c6c9,0xa7b6bb,0xc9cfcf])}),cast:false,hit:false});
     if(Math.random()<0.3)add(new T.BoxGeometry(w*0.5,rnd(8,20),d*0.5),0x8a9599,x+w/2,h+5,z,{cast:false,hit:false});
     x+=w+rnd(6,26);}
   for(const side of [-1,1])for(let k=0;k<3;k++){const w=rnd(14,20),h=rnd(3,5.5);bldg(side*(28+k*24+rnd(0,6)),-33-rnd(0,3),w,h,rnd(8,12));}
   for(const side of [-1,1]){bldg(side*32,8,24,rnd(18,26),30);bldg(side*60,-6,24,rnd(22,32),24);}
   bldg(0,13,36,20,26,night?NT4()[1]:tex.b2);
-  add(new T.BoxGeometry(36.5,1.0,0.5),0x8a8478,0,20.5,-0.05);add(new T.BoxGeometry(0.5,1.0,26),0x8a8478,-18,20.5,13);add(new T.BoxGeometry(0.5,1.0,26),0x8a8478,18,20.5,13);
+  add(new T.BoxGeometry(36.5,1.0,0.5),g2d?0x9c907c:0x8a8478,0,20.5,-0.05);add(new T.BoxGeometry(0.5,1.0,26),0x8a8478,-18,20.5,13);add(new T.BoxGeometry(0.5,1.0,26),0x8a8478,18,20.5,13);
   add(new T.BoxGeometry(2.4,1.4,1.8),0xb5b8ba,-6,20.7,5);add(new T.CylinderGeometry(0.35,0.35,1.6,10),0x8a8d90,5,20.8,4);add(new T.BoxGeometry(1.6,0.9,1.0),0x6b5a3a,2.2,20.45,1.2);
   for(let x=-120;x<=120;x+=24)for(const z of [-61.5,-82.5]){const dz=z>-70?-1:1;
     add(new T.CylinderGeometry(0.07,0.11,6.2,8),0x2f3133,x,3.3,z);add(new T.CylinderGeometry(0.035,0.035,1.5,6),0x2f3133,x,6.3,z+dz*0.72,{rx:Math.PI/2,cast:false});
@@ -2052,12 +2053,10 @@ function buildField(){
   H=(x,z)=>{let h=2.2*Math.sin(x*0.03+0.5)*Math.cos(z*0.027)+1.2*Math.sin(x*0.07)*Math.sin(z*0.05+1);
     h+=6*Math.exp(-(x*x+(z-6)*(z-6))/700);h+=Math.max(0,-z-190)*0.35*(1+0.4*Math.sin(x*0.02));h+=Math.max(0,Math.abs(x)-150)*0.25;
     const k=Math.exp(-(x*x+(z+85)*(z+85))/1600);return h*(1-k);};
-  baseScene({fog:0xbcd3e3,fogN:110,fogF:560,top:0x2f74c4,bot:0xcfe2ef,sun:[0.5,0.6,-0.5],sunCol:0xfff6d8,hemiS:0xd9ecff,hemiG:0x5a6a3a,hemiI:0.75,dirC:0xfff4dc,dirI:0.95,focusZ:-80});
-  clouds(14,0xffffff,220);
-  terrain(H,(c,x,y,z)=>{const k=Math.exp(-(x*x+(z+85)*(z+85))/900);const n=0.5+0.5*Math.sin(x*0.3)*Math.cos(z*0.27);
-    c.setRGB(0.26+0.08*n,0.42+0.1*n,0.17);c.lerp(new T.Color(0x8a7454),k*0.8);if(y>9)c.lerp(new T.Color(0x6a7a5a),clamp((y-9)/20,0,0.6));},1000,140,tile(noiseTex(256,[232,232,232],46),110,110));
-  const mound=add(new T.SphereGeometry(1,16,10),0x4a6b2c,0,H(0,1.5)-0.2,1.5,{cast:false});mound.scale.set(4,1.25,1.3);
-  for(let i=0;i<14;i++){const x=rnd(-4,4),z=rnd(0.8,2.2);add(new T.ConeGeometry(0.08,rnd(0.4,0.8),4),pick([0x5b7a2a,0x6b8a35,0x4a6a22]),x,H(x,z)+0.95+rnd(0,0.2),z,{cast:false,hit:false});}
+  baseScene({fog:0xc6d9e6,fogN:140,fogF:760,top:0x2f78c8,bot:0xdfeaf0,sun:[0.55,0.62,0.42],sunCol:0xfff2cc,hemiS:0xe2effc,hemiG:0x74804a,hemiI:0.72,dirC:0xffecc4,dirI:0.98,focusZ:-80});
+  clouds(14,0xffffff,260);
+  terrain(H,g2FieldCol,1000,230,tile(noiseTex(256,[240,240,238],30),110,110));
+  const mound=add(new T.SphereGeometry(1,16,10),0x6f8f3e,0,H(0,1.5)-0.2,1.5,{cast:false});mound.scale.set(4,1.25,1.3);
   // leiri
   const tank=makeVehicle(-6,-84,'tank',{ry:0.35});
   barrels(-2.2,-80,5);barrels(-11,-79,3);barrels(15,-98,4);barrels(9,-74,2);
@@ -2091,14 +2090,13 @@ function buildField(){
   M.goal='Tuhoa panssarivaunu';
 }
 
-function buildSnow(){
+function buildSnow(){const lo=M.def.id==='snow'?0.42:1;
   H=(x,z)=>{let h=3*Math.sin(x*0.025)*Math.cos(z*0.03+1)+1.5*Math.sin(x*0.06+2)*Math.sin(z*0.05);
-    h+=24*Math.exp(-(x*x+(z-10)*(z-10))/2600);h+=Math.max(0,-z-170)*0.7*(1+0.5*Math.sin(x*0.015));h+=Math.max(0,Math.abs(x)-110)*0.5;
+    h+=24*Math.exp(-(x*x+(z-10)*(z-10))/2600);h+=Math.max(0,-z-170)*0.7*(1+0.5*Math.sin(x*0.015))*lo;h+=Math.max(0,Math.abs(x)-110)*0.5*lo;
     const k=Math.exp(-(x*x+(z+95)*(z+95))/1800);return h*(1-k);};
-  baseScene({fog:0xdde5ec,fogN:70,fogF:430,top:0x8ea3b8,bot:0xe4ebf0,sun:[-0.3,0.35,-0.8],sunCol:0xfdfcf4,hemiS:0xeef4fa,hemiG:0x8a96a2,hemiI:0.85,dirC:0xffffff,dirI:0.6,focusZ:-95});
+  baseScene(M.def.id==='snow'?{fog:0xdbe6f0,fogN:110,fogF:620,top:0x5a92cc,bot:0xf2ece4,sun:[-0.62,0.40,0.30],sunCol:0xfff0d4,hemiS:0xeef4fd,hemiG:0xb4c2d6,hemiI:0.80,dirC:0xffe9c6,dirI:0.62,focusZ:-95}:{fog:0xdde5ec,fogN:70,fogF:430,top:0x8ea3b8,bot:0xe4ebf0,sun:[-0.3,0.35,-0.8],sunCol:0xfdfcf4,hemiS:0xeef4fa,hemiG:0x8a96a2,hemiI:0.85,dirC:0xffffff,dirI:0.6,focusZ:-95});
   clouds(12,0xf2f4f6,160);
-  terrain(H,(c,x,y,z)=>{const n=0.5+0.5*Math.sin(x*0.4)*Math.cos(z*0.33);c.setRGB(0.9+0.06*n,0.93+0.05*n,0.97);
-    const k=Math.exp(-(x*x+(z+95)*(z+95))/600);c.lerp(new T.Color(0x9a958c),k*0.5);},1000,140,tile(noiseTex(256,[250,250,252],16),110,110));
+  terrain(H,g2SnowCol,1000,210,tile(noiseTex(256,[250,250,252],14),64,64));
   for(const [x,z,s] of [[-3.2,1.2,1.3],[3.5,1.6,1.1],[0.4,1.0,0.8]])rock(x,z,s,0x6a6e72,true);
   // varikko
   makeBarrel(-14,-102,{big:true,R:16,power:3});makeBarrel(-14,-110,{big:true,R:16,power:3});
@@ -2968,9 +2966,9 @@ function grassTex(){if(GRT)return GRT;GRT=canvasTex(64,64,(c,w,h)=>{c.clearRect(
   c.strokeStyle='rgb('+(g*0.75|0)+','+g+','+(g*0.55|0)+')';c.lineWidth=1.6+Math.random()*2.2;c.beginPath();c.moveTo(x,64);c.quadraticCurveTo(x+lean*0.3,40,x+lean,6+Math.random()*24);c.stroke();}});return GRT;}
 function grass(n,cols,hgt,ok){if(!gfxHigh()||!T.InstancedMesh||!T.InstancedBufferAttribute)return;
   const g=new T.BufferGeometry(),P=[],U=[],I=[];for(let k=0;k<2;k++){const a=k*Math.PI/2,cx=Math.cos(a)*0.5,cz=Math.sin(a)*0.5,b=k*4;
-    P.push(-cx,0,-cz, cx,0,cz, cx,1,cz, -cx,1,-cz);U.push(0,0,1,0,1,1,0,1);I.push(b,b+1,b+2,b,b+2,b+3);}
-  g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.setIndex(I);g.computeVertexNormals();
-  const m=new T.MeshLambertMaterial({map:grassTex(),alphaTest:0.45,side:T.DoubleSide});
+    P.push(-cx,0,-cz, cx,0,cz, cx,1,cz, -cx,1,-cz);U.push(0,0,1,0,1,1,0,1);I.push(b,b+1,b+2,b,b+2,b+3,b,b+2,b+1,b,b+3,b+2);}
+  g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.setIndex(I);g.setAttribute('normal',new T.Float32BufferAttribute([0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0],3));
+  const m=new T.MeshLambertMaterial({map:grassTex(),alphaTest:0.45});
   const im=new T.InstancedMesh(g,m,n),o=new T.Object3D(),c=new T.Color();let k=0;
   for(let t=0;t<n*3&&k<n;t++){const z=-rnd(10,190),w=30+Math.abs(z)*0.95,x=rnd(-w,w);if(ok&&!ok(x,z))continue;
     o.position.set(x,H(x,z)-0.03,z);o.rotation.set(0,rnd(0,TAU),0);const s=rnd(0.7,1.3)*hgt;o.scale.set(s*1.3,s,s*1.3);o.updateMatrix();im.setMatrixAt(k,o.matrix);
@@ -5772,6 +5770,101 @@ function duEnd(dt,play){const R=M.du,s=R.s,n=R.nz[R.n];if(!play)return;R.t+=dt;c
   const c=M.camPos,gp=s.g.position,mx=0.35+0.15*k,tx=gp.x+(bx-gp.x)*mx,tz=gp.z+(bz-gp.z)*mx,ty=(gp.y+1.2)*(1-0.5*mx),ty_=Math.atan2(-(tx-c.x),-(tz-c.z)),tp=Math.atan2(ty-c.y,Math.hypot(tx-c.x,tz-c.z)),q=e(clamp(t/2.2,0,1));M.yawLim=9;yaw=R.y0+angDiff(ty_,R.y0)*q;pitch=R.p0+(tp-R.p0)*q;
   R.li=R.li||0;if(R.li<DUSAY.length&&t>=DUSAY[R.li][0]&&t<12){sub(DUSAY[R.li][1],R.li===4?2600:1900);R.li++;}
   if(t>12.3&&!R.done)R.done=true;}
+/* ======================= ALKUPÄÄN KENTTIEN ULKOASU (23.12.2026) =======================
+   Vain ulkonäköä: vihollisten paikat, reitit, tynnyrit, säännöt ja osumat ovat ennallaan. Uudet esineet eivät ole osumalistalla, eivätkä ne jää pelaajan ja vihollisten väliin.
+   - päiväkaupunki: aurinko paistaa julkisivuihin (ennen talot olivat varjossa), vaaleat rapatut talot, kaupat kadun varrella, matalammat takarivit ja kellotorni, tori, istutukset
+   - mätäs: ruoho saa valon oikein (ennen tupot näkyivät mustina), tilkkupellot, tie, lato, tuulimylly, heinäpaalit, kukat ja vuoret
+   - lumivuori: kalliot, vuorijono, tiheämpi metsä ja matala talviaurinko
+   Poistaminen: poista tämä lohko ja rivit joissa lukee g2 */
+function g2Day(){return {fog:0xc3d6e4,fogN:130,fogF:680,top:0x3b82cc,bot:0xe4edf0,sun:[-0.56,0.60,0.54],sunCol:0xfff0c8,hemiS:0xe6eff8,hemiG:0x94846c,hemiI:0.70,dirC:0xffe6bc,dirI:0.92,focusZ:-72};}
+/* rapattu julkisivu, 12 m x 12 m: neljä kerrosta ja neljä ikkunaa */
+function g2Fac(o){return canvasTex(512,512,(g,S)=>{g.fillStyle=o.w;g.fillRect(0,0,S,S);
+  for(let i=0;i<260;i++){const x=Math.random()*S,y=Math.random()*S,r=rnd(14,70),q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,'rgba('+(Math.random()<0.5?'70,50,30':'255,250,240')+','+rnd(0.03,0.09)+')');q.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=q;g.fillRect(x-r,y-r,r*2,r*2);}
+  if(o.brick){for(let y=0;y<S;y+=8)for(let x=-(y%16?10:0);x<S;x+=20){g.fillStyle='rgba('+(Math.random()<0.5?'60,20,10':'255,190,150')+','+rnd(0.03,0.16)+')';g.fillRect(x,y,19,7);}g.fillStyle='rgba(235,215,195,.16)';for(let y=7;y<S;y+=8)g.fillRect(0,y,S,1);}
+  for(let f=0;f<4;f++){const y0=f*128;g.fillStyle=o.t;g.fillRect(0,y0,S,7);g.fillStyle='rgba(0,0,0,.22)';g.fillRect(0,y0+7,S,3);
+    for(let c=0;c<4;c++){const x=c*128+36,y=y0+30,w=56,h=74;g.fillStyle='rgba(0,0,0,.24)';g.fillRect(x-7,y-4,w+16,h+14);g.fillStyle=o.t;g.fillRect(x-8,y-9,w+16,h+17);
+      const lit=Math.random()<0.10,q=g.createLinearGradient(0,y,0,y+h);if(lit){q.addColorStop(0,'#f6dfa4');q.addColorStop(1,'#c99a52');}else{q.addColorStop(0,o.g||'#7fa6c4');q.addColorStop(0.45,'#48677f');q.addColorStop(1,'#22323f');}g.fillStyle=q;g.fillRect(x,y,w,h);
+      if(!lit){g.fillStyle='rgba(255,255,255,.20)';g.beginPath();g.moveTo(x,y+h*0.55);g.lineTo(x+w*0.7,y);g.lineTo(x+w,y);g.lineTo(x+w,y+4);g.lineTo(x+8,y+h);g.lineTo(x,y+h);g.fill();}
+      if(Math.random()<0.5){g.fillStyle=pick(['rgba(250,244,230,.75)','rgba(226,196,160,.7)','rgba(214,226,232,.7)']);g.fillRect(x,y,w*0.26,h);g.fillRect(x+w*0.74,y,w*0.26,h);}
+      g.fillStyle=o.t;g.fillRect(x+w/2-2.5,y,5,h);g.fillRect(x,y+h*0.36,w,4);g.fillStyle='rgba(255,255,255,.35)';g.fillRect(x-9,y+h+4,w+18,4);
+      if(o.s){for(const sx of [x-28,x+w+9]){g.fillStyle=o.s;g.fillRect(sx,y-4,19,h+8);g.fillStyle='rgba(0,0,0,.20)';for(let k=0;k<h;k+=7)g.fillRect(sx+2,y+k,15,2);}}
+      if(o.f&&Math.random()<0.45){g.fillStyle='#7a4a30';g.fillRect(x-4,y+h-3,w+8,9);for(let k=0;k<16;k++){g.fillStyle=pick(['#3f7a34','#4f8f3c','#d8433a','#e8a03a','#e9e2d6']);g.beginPath();g.arc(x+rnd(-2,w+2),y+h-4-rnd(0,8),rnd(2.5,5),0,7);g.fill();}}}}});}
+function g2Tex(){if(!tex.day)tex.day=[g2Fac({w:'#ead9b4',t:'#f6efe0',s:'#5d7d62',f:1}),g2Fac({w:'#d99c7a',t:'#f3e6d6',f:1}),g2Fac({w:'#b9cbd4',t:'#f2f4f2',s:'#4d6478'}),g2Fac({w:'#dfb064',t:'#f5ead2',s:'#7a4f34',f:1}),g2Fac({w:'#ebe6da',t:'#cfc7b6',g:'#8fb4d0'}),g2Fac({w:'#a8604a',t:'#ead9c8',brick:1})].map(t=>{t.wrapS=t.wrapT=T.RepeatWrapping;return sharpTex(t);});return tex.day;}
+/* talo, jonka kuvioinnin toisto on pisteissä: kaikki talot jakavat samat kuusi pintaa */
+function g2Box(w,h,d){const g=new T.BoxGeometry(w,h,d),u=g.attributes.uv,q=(a,b,x,y)=>{for(let i=a;i<b;i++)u.setXY(i,u.getX(i)*x,u.getY(i)*y);},n=Math.max(1,Math.round(h/12*4))/4,W=Math.max(1,Math.round(w/3))/4,D=Math.max(1,Math.round(d/3))/4;q(0,8,D,n);q(8,16,0.02,0.02);q(16,24,W,n);return g;}
+function g2Mat(k){const R=M.g2m||(M.g2m={}),L=[0xffffff,0xf2ebe2,0xfff4e4,0xe9eef2],i=k%6,c=L[Math.floor(k/6)%4],id=i+'_'+c;return R[id]||(R[id]=new T.MeshLambertMaterial({map:g2Tex()[i],color:c}));}
+function g2City(kind){const B=(M.bl||[]).filter(b=>b.z<-83&&b.z>-97&&Math.abs(b.x)<170),main=!kind;
+  const Z=(geo,c,x,y,z,o)=>add(geo,c,x,y,z,Object.assign({hit:false,cast:false},o||{}));
+  /* kaupat katutasossa ja markiisit */
+  const st=canvasTex(1024,256,(g,w,h)=>{const N=['CAFÉ','LIBRO','PAN','FLORA','MODA','VINO'],C=['#2f5d50','#8c2f2a','#c08a2e','#3a5a86','#5c3a5a','#38423c'];for(let i=0;i<6;i++){const x=i*w/6,W=w/6;g.fillStyle=C[i];g.fillRect(x,0,W,h);g.fillStyle='rgba(0,0,0,.25)';g.fillRect(x,54,W,5);g.fillStyle='#f6ecd2';g.font='700 34px Georgia,serif';g.textAlign='center';g.textBaseline='middle';g.fillText(N[i],x+W/2,29);
+      const q=g.createLinearGradient(0,66,0,h);q.addColorStop(0,'#bcd6e4');q.addColorStop(0.5,'#6d8796');q.addColorStop(1,'#33424c');g.fillStyle=q;g.fillRect(x+10,68,W*0.58,h-108);g.fillRect(x+W*0.70,68,W*0.24,h-72);g.fillStyle='rgba(255,226,160,.35)';g.fillRect(x+10,118,W*0.58,h-158);for(let k=0;k<9;k++){g.fillStyle=pick(['#d9a05a','#e8e0cc','#b5483c','#6a8f58','#e6c65a']);g.fillRect(x+16+rnd(0,W*0.48),h-rnd(56,84),rnd(7,15),rnd(12,26));}g.fillStyle='#e8dcc2';g.fillRect(x+W*0.70+W*0.19,h-96,4,18);g.fillStyle='rgba(0,0,0,.35)';g.fillRect(x,0,3,h);}});
+  st.wrapS=T.RepeatWrapping;sharpTex(st);const sm=new T.MeshLambertMaterial({map:st});
+  const aw=[[],[],[]];for(const b of B){if(b.w<8)continue;const n=Math.max(2,Math.round(b.w/3.6)),pg=new T.PlaneGeometry(b.w-0.3,3.5),u=pg.attributes.uv,o=Math.floor(rnd(0,6))/6;for(let i=0;i<u.count;i++)u.setX(i,o+u.getX(i)*n/6);Z(pg,0,b.x,1.95,b.z+b.d/2+0.05,{mat:sm});
+    for(let i=0;i<n;i++)if(Math.random()<0.62)aw[Math.floor(rnd(0,3))].push([b.x-b.w/2+(i+0.40)*b.w/n,3.02,b.z+b.d/2+0.62]);}
+  { const g=new T.BoxGeometry(2.5,0.07,1.25);g.rotateX(0.42);const o=new T.Object3D(),C=[[0xb8322a,0xf4ead8],[0x2f6f5a,0xf0ead6],[0x2f5f9a,0xeef2f4]];aw.forEach((L,k)=>{if(!L.length)return;const im=new T.InstancedMesh(g,new T.MeshLambertMaterial({map:stripeTex(C[k][0],C[k][1])}),L.length);L.forEach((p,i)=>{o.position.set(p[0],p[1],p[2]);o.updateMatrix();im.setMatrixAt(i,o.matrix);});im.castShadow=true;im.frustumCulled=false;scene.add(im);});}
+  if(!main&&kind!=='rescue')return;
+  /* katupuut takana olevalla jalkakäytävällä: latvat alkavat talojen puolelta, eivät peitä katua */
+  for(let x=-132;x<=132;x+=12){if(Math.abs(x%24)<1)continue;TAPlant(T,scene,x+rnd(-1,1),0.2,-83.0,rnd(0.62,0.78),'leaf');}
+  if(!main)return;
+  /* kellotorni ja kirkon kupoli takarivin yllä */
+  { const G=new T.Group();G.position.set(-23,0,-117);scene.add(G);const P=(g,c,x,y,z,o)=>Z(g,c,x,y,z,Object.assign({parent:G,cast:true},o||{})),stone=0xe6d6b6;P(new T.BoxGeometry(8,43,8),0,0,21.5,0,{mat:new T.MeshLambertMaterial({color:stone,map:tile(noiseTex(128,[246,242,234],16),2,9)})});for(const y of [14,28,42.6])P(new T.BoxGeometry(8.8,0.7,8.8),0xf4e9d2,0,y,0);
+    const ct=canvasTex(256,256,(g)=>{g.fillStyle='#f7f1e0';g.beginPath();g.arc(128,128,122,0,7);g.fill();g.strokeStyle='#3a3026';g.lineWidth=9;g.stroke();g.fillStyle='#3a3026';for(let i=0;i<12;i++){g.save();g.translate(128,128);g.rotate(i*Math.PI/6);g.fillRect(-5,-108,10,i%3?17:28);g.restore();}g.lineCap='round';g.strokeStyle='#2a221a';g.lineWidth=12;g.beginPath();g.moveTo(128,128);g.lineTo(92,76);g.stroke();g.lineWidth=8;g.beginPath();g.moveTo(128,128);g.lineTo(176,52);g.stroke();});
+    const cf=P(new T.CircleGeometry(2.7,32),0,0,36,4.08,{mat:new T.MeshBasicMaterial({map:ct,transparent:true}),cast:false});for(const s of [-1,1])P(new T.BoxGeometry(1.5,5,0.3),0x3a3a40,s*1.7,48.0,3.1,{cast:false});P(new T.BoxGeometry(7,8.5,7),0xeadcc0,0,47,0);P(new T.ConeGeometry(6.2,11,4),0x5f9a86,0,56.6,0,{ry:Math.PI/4});P(new T.SphereGeometry(0.5,10,8),0xe8c25a,0,62.4,0);
+    const D=new T.Group();D.position.set(62,0,-128);scene.add(D);const Q=(g,c,y,o)=>Z(g,c,0,y,0,Object.assign({parent:D,cast:true},o||{}));Q(new T.CylinderGeometry(9,9,36,24),0xe9dcc2,18);Q(new T.CylinderGeometry(9.8,9.8,1.2,24),0xf6ecd6,36);Q(new T.SphereGeometry(9.2,26,14,0,TAU,0,Math.PI/2),0x6aa592,36.6);Q(new T.CylinderGeometry(1.5,1.6,3.4,12),0xf0e4cc,47);Q(new T.ConeGeometry(1.8,2.6,12),0x6aa592,49.8);}
+  /* tori: lämmin laatoitus, suihkukaivo, istutukset ja penkit. Kaikki alle 2,5 m eikä yltä kadun näkölinjaan */
+  { const pt=canvasTex(512,512,(g,S)=>{g.fillStyle='#d9c6a2';g.fillRect(0,0,S,S);const n=8,q=S/n;for(let y=0;y<n;y++)for(let x=0;x<n;x++){const v=rnd(-10,10),a=(x+y)%2;g.fillStyle='rgb('+((a?222:204)+v|0)+','+((a?204:184)+v|0)+','+((a?170:150)+v|0)+')';g.fillRect(x*q+1.5,y*q+1.5,q-3,q-3);}for(let i=0;i<70;i++){g.fillStyle='rgba(80,60,40,'+rnd(0.02,0.07)+')';g.beginPath();g.arc(Math.random()*S,Math.random()*S,rnd(6,40),0,7);g.fill();}}),pm=new T.MeshLambertMaterial({map:tile(pt,9,3.4)}),pl=new T.Mesh(new T.PlaneGeometry(76,29),pm);pl.rotation.x=-Math.PI/2;pl.position.set(0,0.03,-46);pl.receiveShadow=true;scene.add(pl);
+    const F=new T.Group();F.position.set(-1,0,-39.5);scene.add(F);const P=(g,c,y,o)=>Z(g,c,0,y,0,Object.assign({parent:F,cast:true},o||{}));P(new T.CylinderGeometry(3.4,3.6,0.62,28),0xe4d8c0,0.31);P(new T.CylinderGeometry(3.05,3.05,0.05,28),0x4f9cc0,0.62,{cast:false});P(new T.CylinderGeometry(0.32,0.5,1.5,12),0xe4d8c0,1.2);P(new T.CylinderGeometry(1.25,0.5,0.32,20),0xe4d8c0,1.9);P(new T.CylinderGeometry(1.08,1.08,0.04,20),0x6fb4d2,2.07,{cast:false});
+    const n=110,a=new Float32Array(n*3),g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(a,3));const J=new T.Points(g,new T.PointsMaterial({color:0xf2fbff,size:0.17,transparent:true,opacity:0.85,depthWrite:false}));J.frustumCulled=false;F.add(J);const ph=[...Array(n)].map((_,i)=>[i*2.399,Math.random(),i%3?1:0.36]);
+    (M.g2u||(M.g2u=[])).push(()=>{for(let i=0;i<n;i++){const t=(time*0.75+ph[i][1])%1,r=ph[i][2]*(i%3?2.3:1.0)*t,k=i%3;a[i*3]=Math.cos(ph[i][0])*r;a[i*3+2]=Math.sin(ph[i][0])*r;a[i*3+1]=k?2.05-1.5*t*t+0.25*t:2.1+3.0*t-3.6*t*t;}g.attributes.position.needsUpdate=true;});
+    const bed=[],fl=[[],[],[],[]];for(const [x,z,w] of [[-22,-49,7],[22,-49,7],[-24,-34,8],[24,-34,8],[-8.4,-33.4,4.4],[7.2,-33.4,4.4]]){Z(new T.BoxGeometry(w,0.55,2),0xcbb894,x,0.27,z,{cast:true});for(let i=0;i<w*3.2;i++)bed.push([x+rnd(-0.46,0.46)*w,0.60,z+rnd(-0.8,0.8),rnd(0.28,0.46)]);for(let i=0;i<w*9;i++)fl[Math.floor(rnd(0,4))].push([x+rnd(-0.47,0.47)*w,rnd(0.82,1.02),z+rnd(-0.85,0.85),rnd(0.07,0.12)]);}
+    g2Inst(new T.IcosahedronGeometry(1,1),0x4c8a3a,bed,0.8);fl.forEach((L,i)=>g2Inst(new T.IcosahedronGeometry(1,0),[0xe04a3c,0xf2c23a,0xf4efe6,0xd46aa4][i],L,1));
+    for(const [x,z,ry] of [[-6.6,-38,0.7],[4.6,-38,-0.7],[-22,-46.6,0],[22,-46.6,0]]){const G=new T.Group();G.position.set(x,0,z);G.rotation.y=ry;scene.add(G);for(const y of [0.46,0.78,0.98])Z(new T.BoxGeometry(2,0.07,y<0.5?0.5:0.06),0x8a5a34,0,y,y<0.5?0:-0.25,{parent:G,cast:true});for(const s of [-0.8,0.8])Z(new T.BoxGeometry(0.07,0.95,0.5),0x33383c,s,0.47,0,{parent:G});}
+    /* kahvilan päivänvarjot */
+    [[-30,-55,0xc8493a],[-26,-57,0xf0e6d0],[-34,-57.4,0x3a7a68],[31,-55,0xf0e6d0],[35,-57,0xc8493a]].forEach(([x,z,c])=>{Z(new T.CylinderGeometry(0.04,0.04,2.3,6),0xe8e2d4,x,1.15,z);Z(new T.ConeGeometry(1.45,0.55,8),c,x,2.35,z,{cast:true});Z(new T.CylinderGeometry(0.5,0.5,0.05,14),0xf4efe4,x,0.75,z);});}
+  g2Birds(0,44,-95,34,11);}
+function g2Inst(geo,col,L,sy){const im=new T.InstancedMesh(geo,new T.MeshLambertMaterial({color:col}),L.length),o=new T.Object3D(),c=new T.Color();L.forEach((p,i)=>{o.position.set(p[0],p[1],p[2]);o.scale.set(p[3],p[3]*sy,p[3]);o.rotation.set(0,i*1.7,0);o.updateMatrix();im.setMatrixAt(i,o.matrix);im.setColorAt(i,c.setScalar(rnd(0.82,1.12)));});im.frustumCulled=false;im.castShadow=true;im.receiveShadow=true;scene.add(im);return im;}
+/* lintuparvi kiertää kaukana */
+function g2Birds(x,y,z,r,n){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([0,0,0.2, 0,0,-0.2, -0.8,0.22,-0.05, 0,0,0.2, 0,0,-0.2, 0.8,0.22,-0.05],3));const m=new T.MeshBasicMaterial({color:0x2a3036,side:T.DoubleSide}),L=[];for(let i=0;i<n;i++){const b=new T.Mesh(g,m);b.frustumCulled=false;scene.add(b);L.push([b,rnd(-0.5,0.5),rnd(-4,4),rnd(-3,3),rnd(0,6)]);}
+  (M.g2u||(M.g2u=[])).push(()=>{for(const [b,a,q,h,p] of L){const w=time*0.16+a;b.position.set(x+Math.cos(w)*(r+q),y+h+Math.sin(time*0.5+p),z+Math.sin(w)*(r+q)*0.6);b.rotation.y=-w;b.scale.y=0.4+1.6*Math.sin(time*9+p);}});}
+/* vuorijono taustalla: [etäisyys, korkeus, vaihtelu, väri, siemen, lumiraja 0-1 tai 0] */
+function g2Ridges(L,cz,haze){const rows=[0,0.30,0.55,0.76,0.90,1];for(const [r,h0,am,col,s,sn] of L){const P=[],C=[],I=[],n=190,R=rows.length,c1=new T.Color(col),hz=new T.Color(haze),cs=new T.Color(0xf6f9fd),cb=new T.Color(0xc3d2e6),c=new T.Color(),hh=a=>h0+am*(0.55*Math.sin(a*3.1+s)+0.30*Math.sin(a*7.3+s*2)+0.17*Math.sin(a*17+s)+0.11*Math.sin(a*37+s*3)+0.05*Math.sin(a*83+s));
+    for(let i=0;i<=n;i++)for(let k=0;k<R;k++){const j=k===R-1?0:0.42*Math.sin(i*2.3+k*4.1+s),a=-2.2+4.4*(i+j)/n,q=hh(a),t=rows[k],y=-12+(q+12)*t,f=t*t*34,x=Math.sin(a),z=-Math.cos(a);P.push(x*(r+f),y,cz+z*(r+f));
+      const sl=clamp((hh(a+0.012)-hh(a-0.012))/(am*0.16),-1,1),u=Math.sin(a*61+k*2.7+s)*Math.sin(a*23-k*1.9),lit=clamp(0.5+0.40*sl+0.28*u,0,1),line=0.62+0.14*Math.sin(a*47+s)+0.08*Math.sin(a*113);
+      if(sn&&t>=line)c.copy(cb).lerp(cs,lit);else c.copy(c1).multiplyScalar(0.80+0.34*lit);c.lerp(hz,0.62*Math.pow(1-t,1.5));C.push(c.r,c.g,c.b);if(i<n&&k<R-1){const b=i*R+k;I.push(b,b+R,b+1,b+1,b+R,b+R+1);}}
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('color',new T.Float32BufferAttribute(C,3));g.setIndex(I);const m=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,fog:false}));m.frustumCulled=false;scene.add(m);}}
+/* mätäs: maaston värit tilkkupeltoineen */
+let G2C=null;
+function g2c(r,g,b){return (G2C||(G2C=new T.Color())).setRGB(r,g,b);}
+function g2FieldCol(c,x,y,z){const n=0.5+0.5*Math.sin(x*0.3)*Math.cos(z*0.27),m=0.5+0.5*Math.sin(x*0.041+2)*Math.sin(z*0.037),dc=Math.hypot(x,z+85),k=Math.exp(-(dc*dc)/900);c.setRGB(0.34+0.07*n+0.06*m,0.50+0.07*n,0.20+0.04*n);
+  const u=x*0.94+z*0.34,v=z*0.94-x*0.34,cu=Math.floor(u/64),cv=Math.floor(v/47+0.5*(Math.floor(u/64)&1)),hs=Math.abs(Math.sin(cu*12.99+cv*78.2)*43758.5)%1,vv=v/47+0.5*(cu&1),eu=Math.min(u/64-cu,1-(u/64-cu))*64,ev=Math.min(vv-cv,1-(vv-cv))*47,far=rvS(62,96,dc);
+  if(far>0){const q=hs<0.20?g2c(0.66,0.61,0.38):hs<0.30?g2c(0.60,0.61,0.31):hs<0.56?g2c(0.30,0.46,0.21):hs<0.66?g2c(0.49,0.44,0.31):g2c(0.40,0.54,0.27);c.lerp(q,far*0.72);c.lerp(g2c(0.20,0.33,0.16),far*0.6*(1-rvS(1.2,4.2,Math.min(eu,ev))));}
+  c.lerp(g2c(0.62+0.05*n,0.52+0.04*n,0.36),k*0.75);
+  /* hiekkatie leiriin */
+  const rx=26*Math.sin((z+85)*0.030)*rvS(-85,-20,z)-1+ (z<-85?(-z-85)*0.55:0),rd=Math.abs(x-rx);if(z<-16)c.lerp(g2c(0.70+0.05*n,0.60+0.04*n,0.43),0.85*rvS(4.6,2.0,rd));}
+function g2Field(){const Z=(geo,c,x,y,z,o)=>add(geo,c,x,y,z,Object.assign({hit:false,cast:true},o||{}));
+  g2Ridges([[470,58,34,0x7f9c86,1.3,0],[640,120,60,0x8fa9ba,4.4,0],[820,190,95,0xa9c0d2,7.7,0]],-60,0xdce8ee);
+  /* punainen lato valkoisin nurkin ja silta mäellä */
+  { const x=-74,z=-190,G=new T.Group();G.position.set(x,H(x,z)-0.3,z);G.rotation.y=0.45;scene.add(G);const P=(g,c,a,b,d,o)=>Z(g,c,a,b,d,Object.assign({parent:G},o||{})),bt=canvasTex(256,128,(g,w,h)=>{g.fillStyle='#a23a2c';g.fillRect(0,0,w,h);for(let i=0;i<w;i+=8){g.fillStyle='rgba(50,10,5,'+rnd(0.12,0.4)+')';g.fillRect(i,0,1.6,h);}g.fillStyle='#f4efe6';g.fillRect(0,0,6,h);g.fillRect(w-6,0,6,h);for(const a of [50,176]){g.fillRect(a-4,40,38,34);g.fillStyle='#33475a';g.fillRect(a,44,30,26);g.fillStyle='#f4efe6';g.fillRect(a+13,44,4,26);}g.fillRect(104,34,50,94);g.fillStyle='#7c2a20';g.fillRect(108,38,42,90);});
+    P(new T.BoxGeometry(15,6,8.5),0,0,3,0,{mat:new T.MeshLambertMaterial({map:bt})});const sh=new T.Shape();sh.moveTo(-5,0);sh.lineTo(0,4);sh.lineTo(5,0);const rg=new T.ExtrudeGeometry(sh,{depth:16.4,bevelEnabled:false});rg.translate(0,0,-8.2);rg.rotateY(Math.PI/2);P(rg,0x4a4d52,0,5.9,0);P(new T.CylinderGeometry(2.1,2.1,11,16),0xd9dde0,11.5,5.5,-1);P(new T.SphereGeometry(2.15,16,8,0,TAU,0,Math.PI/2),0xb9c2c8,11.5,11,-1);}
+  /* tuulimylly pyörii */
+  { const x=78,z=-172,G=new T.Group();G.position.set(x,H(x,z)-0.3,z);G.rotation.y=-0.42;scene.add(G);const P=(g,c,a,b,d,o)=>Z(g,c,a,b,d,Object.assign({parent:G},o||{}));P(new T.CylinderGeometry(2.5,3.9,13,12),0xf0ebdf,0,6.5,0);P(new T.ConeGeometry(3.0,3.4,12),0x8a4a34,0,14.6,0);P(new T.BoxGeometry(1.3,2.4,0.2),0x5a3a26,0,1.4,3.72);P(new T.BoxGeometry(0.9,1.1,0.2),0x33475a,0,7.4,3.05);
+    const B=new T.Group();B.position.set(0,12.2,3.5);G.add(B);for(let i=0;i<4;i++){const A=new T.Group();A.rotation.z=i*Math.PI/2;B.add(A);Z(new T.BoxGeometry(0.22,9,0.16),0x6a4a30,0,4.6,0,{parent:A});Z(new T.BoxGeometry(1.7,7,0.07),0xf7f3ea,0.85,5.4,0,{parent:A});}(M.g2u||(M.g2u=[])).push(()=>{B.rotation.z=time*0.45;});}
+  /* heinäpaalit ja pellon aita */
+  { const g=new T.CylinderGeometry(1.15,1.15,1.7,18);g.rotateZ(Math.PI/2);for(const [x,z] of [[-52,-118],[-60,-126],[-47,-131],[54,-122],[62,-114],[58,-134],[70,-126],[-66,-70],[-73,-78],[66,-72],[74,-80]])Z(g,pick([0xd9b85e,0xcfae56,0xe0c26c]),x,H(x,z)+1.05,z,{ry:rnd(0,3)});}
+  /* kukat niityllä leirin ja mättään välissä: matalia, eivät peitä ketään */
+  { const L=[[],[],[],[]];for(let i=0;i<1500;i++){const z=-rnd(9,58),w=16+Math.abs(z)*0.9,x=rnd(-w,w);if(Math.sin(x*0.21+1)*Math.cos(z*0.24)<0.05)continue;L[i%4].push([x,H(x,z)+rnd(0.32,0.46),z,rnd(0.05,0.085)]);}L.forEach((q,i)=>g2Inst(new T.IcosahedronGeometry(1,0),[0xe5402e,0xf6cf3e,0xfaf6ec,0x7a6ad0][i],q,0.8));}
+  /* mättään reunalla ruohoa: keskeltä avoin, jotta tähtäin on vapaa */
+  { const g=new T.BufferGeometry(),P=[],U=[],N=[],I=[];for(let k=0;k<2;k++){const a=k*Math.PI/2,cx=Math.cos(a)*0.5,cz=Math.sin(a)*0.5,b=k*4;P.push(-cx,0,-cz, cx,0,cz, cx,1,cz, -cx,1,-cz);U.push(0,0,1,0,1,1,0,1);for(let j=0;j<4;j++)N.push(0,1,0);I.push(b,b+1,b+2,b,b+2,b+3,b,b+2,b+1,b,b+3,b+2);}g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setIndex(I);
+    const n=260,im=new T.InstancedMesh(g,new T.MeshLambertMaterial({map:grassTex(),alphaTest:0.45}),n),o=new T.Object3D(),c=new T.Color(),y0=H(0,1.5)-0.2;let k=0;for(let i=0;i<900&&k<n;i++){const u=rnd(-1,1),v=rnd(-0.95,0.7);if(u*u+v*v>0.94)continue;const x=u*4,z=1.5+v*1.3,mid=Math.abs(x)<1.1,h=mid?rnd(0.07,0.13):rnd(0.16,0.34);o.position.set(x,y0+1.25*Math.sqrt(1-u*u-v*v)-0.03,z);o.rotation.set(0,rnd(0,6),0);o.scale.set(h*1.1,h,h*1.1);o.updateMatrix();im.setMatrixAt(k,o.matrix);c.setHex(pick([0x86a24a,0x9ab458,0x76963e]));im.setColorAt(k,c);k++;}im.count=k;im.frustumCulled=false;scene.add(im);}
+  g2Birds(-30,46,-190,46,9);}
+/* lumivuori: kalliot rinteissä ja vuorijono */
+function g2SnowCol(c,x,y,z){const n=0.5+0.5*Math.sin(x*0.4)*Math.cos(z*0.33),s=(Math.abs(H(x+3,z)-H(x-3,z))+Math.abs(H(x,z+3)-H(x,z-3)))/6,r=0.5+0.5*Math.sin(x*0.09+z*0.05)*Math.sin(z*0.11-x*0.03);c.setRGB(0.90+0.05*n,0.93+0.04*n,0.98);c.lerp(g2c(0.72,0.80,0.92),0.35*(1-n)*rvS(0.05,0.4,s));c.lerp(g2c(0.80,0.86,0.95),0.30*rvS(0.5,0.9,r)*rvS(4,18,y));
+  const k=Math.exp(-(x*x+(z+95)*(z+95))/600);c.lerp(g2c(0.60,0.585,0.55),k*0.5);}
+function g2Snow(){g2Ridges([[330,92,46,0x8b9fb6,2.2,1],[460,150,80,0x9fb3ca,5.1,1],[620,215,110,0xb9cadd,8.4,1]],-40,0xe9eff5);
+  for(let i=0,n=0;i<900&&n<84;i++){const a=rnd(-1.9,1.9),d=rnd(75,250),x=Math.sin(a)*d,z=-95-Math.cos(a)*d;if(Math.hypot(x,z+95)<58||z>-60&&Math.abs(x)<60)continue;n++;TAPlant(T,scene,x,H(x,z)-0.3,z,rnd(1,1.9),'snow');}
+  /* kalliopaljastumat, joiden päällä on lunta */
+  { const A=[],B=[];for(let i=0;i<700&&A.length<70;i++){const a=rnd(-1.7,1.7),d=rnd(95,240),x=Math.sin(a)*d,z=-95-Math.cos(a)*d,y=H(x,z);if(y<9||z>-70&&Math.abs(x)<80)continue;const s=rnd(1.6,5);A.push([x,y+s*0.10,z,s]);B.push([x-0.12*s,y+s*0.52,z-0.10*s,s*0.86]);}g2Inst(new T.DodecahedronGeometry(1,0),0x7c828c,A,0.62);g2Inst(new T.DodecahedronGeometry(1,0),0xf6f9fd,B,0.34);}}
+function g2Apply(id){try{if(id==='city')g2City(null);else if(['guard','parade','bank','summit','prison','bomb','rescue','chopper','chase'].includes(id))g2City(id);else if(id==='field')g2Field();else if(id==='snow')g2Snow();}catch(e){console.warn('ulkoasu',e);}}
 CAMO.duel=[0x9a9468,0x847e54,0xaaa078,0x6f6a48];REV.duel=REV.field||REV.harbor;GRADE.duel={s:1.10,c:1.05,t:[1.01,1.0,0.98],l:[0.002,0.004,0.006],b:0.2,thr:0.92};
 HINTS.duel='Älä katso kallioita vaan vettä. Kun järvessä välähtää, hän on suoraan sen yläpuolella pensaan takana, ja pensaan läpi saa ampua. Kun hän vaihtaa paikkaa, linnut lähtevät vanhasta paikasta ja kivi putoaa veteen uuden alla. Hattu pensaan päällä voi olla kepissä: katso vedestä, onko sen alla ketään.';
 Object.assign(TRD,{
@@ -6559,7 +6652,7 @@ function waterMat(night){if(!gfxHigh()||!T.RawShaderMaterial)return null;try{con
 function rainStart(n){if(!gfxHigh())return;const LS=T.LineSegments||T.Line;if(!LS)return;const P=new Float32Array(n*6),V=[];
   for(let i=0;i<n;i++){V.push(rnd(18,24));const x=rnd(-70,70),y=rnd(0,45),z=rnd(-150,-5);P.set([x,y,z,x+0.08,y-0.9,z],i*6);}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));const l=new LS(g,new T.LineBasicMaterial({color:0xa8b8cc,transparent:true,opacity:0.4,depthWrite:false}));l.frustumCulled=false;scene.add(l);M.rain={l,P,V,n};}
-function weatherUpd(dt){const R=M.rain;if(R){const P=R.P;for(let i=0;i<R.n;i++){const k=i*6,dy=R.V[i]*dt;P[k+1]-=dy;P[k+4]-=dy;if(P[k+4]<H(P[k],P[k+2])){const y=rnd(30,45);P[k+1]=y;P[k+4]=y-0.9;}}R.l.geometry.attributes.position.needsUpdate=true;}
+function weatherUpd(dt){if(M.g2u)for(const f of M.g2u)f(dt);const R=M.rain;if(R){const P=R.P;for(let i=0;i<R.n;i++){const k=i*6,dy=R.V[i]*dt;P[k+1]-=dy;P[k+4]-=dy;if(P[k+4]<H(P[k],P[k+2])){const y=rnd(30,45);P[k+1]=y;P[k+4]=y-0.9;}}R.l.geometry.attributes.position.needsUpdate=true;}
   if(M.dust&&gfxHigh()){M.dust-=dt;if(M.dust<=0){M.dust=0.35;const z=-rnd(30,200),x=rnd(-80,80);puff(new T.Vector3(x,H(x,z)+rnd(0.5,2),z),0xd8c49a,rnd(5,10),4.5,0.25,2.2,0.22);}}
   if(M.waterM)M.waterM.uniforms.uT.value+=dt;
   if(gfxHigh())for(const v of M.vehicles){if(v.dead||v.type==='boat'||v.type==='heli'||v.type==='tank')continue;const p=v.g.position;if(!v.lp){v.lp=p.clone();continue;}
@@ -7930,7 +8023,7 @@ function buildForest(){
     h+=7*Math.exp(-(x*x+(z-6)*(z-6))/900);return h;};
   baseScene({fog:0xdde5ec,fogN:120,fogF:560,top:0x8ea3b8,bot:0xe4ebf0,sun:[-0.3,0.35,-0.8],sunCol:0xfdfcf4,hemiS:0xeef4fa,hemiG:0x8a96a2,hemiI:0.85,dirC:0xffffff,dirI:0.6,focusZ:-120});
   clouds(12,0xf2f4f6,160);
-  terrain(H,(c,x,y,z)=>{const n=0.5+0.5*Math.sin(x*0.4)*Math.cos(z*0.33);c.setRGB(0.9+0.06*n,0.93+0.05*n,0.97);},1000,140,tile(noiseTex(256,[250,250,252],16),110,110));
+  terrain(H,(c,x,y,z)=>{const n=0.5+0.5*Math.sin(x*0.4)*Math.cos(z*0.33);c.setRGB(0.9+0.06*n,0.93+0.05*n,0.97);},1000,140,tile(noiseTex(256,[250,250,252],12),64,64));
   const uni={uni:0xe3e7ea,pants:0xd5dade,vest:0xc0c8ce,helm:0xe8ecef,pack:0xaab2b8};
   /* vartijat: lähemmäs 90-110 m, keskellä 120-140 m, kaukana 160-210 m */
   const W=[[[-40,-92],[-26,-96]],[[34,-100],[48,-96]],[[-70,-124],[-54,-128]],[[10,-130],[26,-126]],[[72,-122],[84,-130]],
