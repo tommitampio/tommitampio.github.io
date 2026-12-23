@@ -167,7 +167,7 @@
       '<div class="fSub">Kaikki kampanjan tehtävät läpäisty</div>' +
       '<div class="fReel">' + cards + '</div>' +
       '<div class="fSimo">Simo nyökkää kerran.</div>' +
-      '<div class="fNext">Kierros 2 avautui: ' + esc(nextName) + '. Kratit ja päivän palkinto odottavat.</div>' +
+      '<div class="fNext">Kierros 2 avautui: ' + esc(nextName) + '. Laatikot ja päivän palkinto odottavat.</div>' +
       '<button>Jatka</button>';
 
     o.classList.add('on');
