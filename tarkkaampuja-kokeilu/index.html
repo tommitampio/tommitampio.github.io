@@ -961,6 +961,7 @@ function makeSoldier(x,z,o){
   const vest=o.vest||(snow?0xc4ccd2:pick([0x3a4430,0x4a4a36,0x2e3428])),helm=o.helm||(snow?0xe8ecef:pick([0x46523a,0x4f5a3e,0x3d4632]));
   const skin=pick(SKIN),hair=pick(HAIR),boot=0x1d1a16,glove=pick([0x2a2622,0x3a342c,skin]),gunC=0x1b1b1b;
   const hg=o.cap?'cap':o.bare?'none':snow?pick(['helm','helm','helm','cap']):pick(['helm','helm','helm','cap','bare']);
+  const capC=pick([helm,0x3a3f2c,0x2a2d33]);
   const g=new T.Group();g.rotation.order='YXZ';s.g=g;
   const P=(geo,m,px,py,pz,part,parent,sh)=>{const me=new T.Mesh(geo,typeof m==='number'?mat(m):m);me.position.set(px,py,pz);me.castShadow=!!sh;me.userData={sol:s,part};if(KEEPT)me.userData.keep=KEEPT;parent.add(me);M.hitList.push(me);return me;};
   const UP=new T.Vector3(0,1,0);
@@ -996,7 +997,7 @@ function makeSoldier(x,z,o){
   P(new T.BoxGeometry(0.045,0.008,0.01),0x7a4a3a,0,0.127,0.116,'head',Hd);
   if(hg==='helm'){P(new T.SphereGeometry(0.14,14,8,0,TAU,0,Math.PI/2),helm,0,0.2,0,'head',Hd,true).scale.set(0.97,0.95,1.06);
     P(new T.CylinderGeometry(0.145,0.152,0.028,14),shade(helm,-10),0,0.21,0,'head',Hd);}
-  else if(hg==='cap'){P(new T.CylinderGeometry(0.122,0.118,0.085,12),o.cap?helm:pick([helm,0x3a3f2c,0x2a2d33]),0,0.27,0,'head',Hd,true);P(new T.BoxGeometry(0.17,0.014,0.09),0x15160f,0,0.24,0.11,'head',Hd);}
+  else if(hg==='cap'){P(new T.CylinderGeometry(0.122,0.118,0.085,12),o.cap?helm:capC,0,0.27,0,'head',Hd,true);P(new T.BoxGeometry(0.17,0.014,0.09),0x15160f,0,0.24,0.11,'head',Hd);}
   else if(hg!=='none'){const hm=P(new T.SphereGeometry(0.124,12,8,0,TAU,0,Math.PI*0.42),hair,0,0.18,-0.004,'head',Hd,true);hm.scale.set(0.92,1.02,1.03);hm.rotation.x=-0.35;}
   // kädet pitävät asetta
   const shR=[-0.215,0.56,0],shL=[0.215,0.56,0],eR=[-0.27,0.32,-0.04],hR=[-0.07,0.34,0.2],eL=[0.12,0.33,0.2],hL=[-0.05,0.36,0.48];
@@ -1018,7 +1019,9 @@ function makeSoldier(x,z,o){
   g.position.set(x,H(x,z),z);scene.add(g);
   const ar=new T.Sprite(new T.SpriteMaterial({map:tex.arrow,sizeAttenuation:false,depthTest:false,fog:false,transparent:true}));ar.renderOrder=10;scene.add(ar);s.arrow=ar;
   Object.assign(s,o.extra||{});
-  skBuild(s,{pants:cm,shoe:boot,top:cm,hand:glove,neck:skin});
+  {const gone=[];g.traverse(q=>{if(q.isMesh&&q.userData.keep==='torso')gone.push(q);});
+   if(o.suit)skBuild(s,{pants:o.suit,shoe:0x2a2622,top:o.suit,hand:skin,neck:skin},{kd:'civ',hg:'bare',hair,skin,hv:0,beard:pick([1,2]),gone});else
+   skBuild(s,{pants:cm,shoe:boot,top:cm,hand:glove,neck:skin},{kd:'mil',camo:CAMO[id]?id:'city',vest,pack:o.pack||(snow?0xaab2b8:0x4a4736),helm:hg==='cap'&&!o.cap?capC:helm,hg,hair,skin,hv:hg==='helm'?(Math.random()<0.5?1:0):0,beard:o.bare?2:pick([0,1,1,2]),gone});}
   M.soldiers.push(s);return s;
 }
 /* ---------- siviilit, puhuja ja terroristit (Henkivartija-tehtävä) ---------- */
@@ -1045,7 +1048,7 @@ function makePerson(x,z,o){
   s.body=new T.Group();s.body.position.y=0.02;s.hip.add(s.body);const B=s.body;
   P(new T.CylinderGeometry(0.175,0.165,0.2,9),pants,0,0.02,0,'body',B).scale.z=0.72;
   s.bm=P(new T.LatheGeometry(TORSO.map(p=>new T.Vector2(p[0]*0.95,p[1])),10),top,0,0,0,'body',B,true);s.bm.scale.z=0.6;
-  KEEPT='torso';if(top!==shirt){P(new T.BoxGeometry(0.13,0.36,0.02),shirt,0,0.4,0.128,'body',B);if(suit)P(new T.BoxGeometry(0.04,0.3,0.015),o.kind==='vip'?0xb3001b:0x0b0b0b,0,0.41,0.14,'body',B);}KEEPT=0;
+  KEEPT='torso';const n1=M.hitList.length;if(top!==shirt){P(new T.BoxGeometry(0.13,0.36,0.02),shirt,0,0.4,0.128,'body',B);if(suit)P(new T.BoxGeometry(0.04,0.3,0.015),o.kind==='vip'?0xb3001b:0x0b0b0b,0,0.41,0.14,'body',B);}KEEPT=0;const gone=M.hitList.slice(n1);
   // pää
   s.head=new T.Group();s.head.position.y=0.62;B.add(s.head);const Hd=s.head;
   P(new T.CylinderGeometry(0.048,0.055,0.11,7),skin,0,0.05,0,'body',Hd);
@@ -1054,7 +1057,7 @@ function makePerson(x,z,o){
   if(o.kind==='guard')P(new T.BoxGeometry(0.11,0.03,0.02),0x050505,0,0.19,0.115,'head',Hd);
   else for(const sx of [-1,1])P(new T.BoxGeometry(0.03,0.014,0.012),0x1a1714,sx*0.04,0.19,0.113,'head',Hd);
   P(new T.BoxGeometry(0.022,0.042,0.034),shade(skin,-8),0,0.167,0.124,'head',Hd);
-  if(Math.random()<0.2&&!suit){P(new T.CylinderGeometry(0.12,0.117,0.08,10),pick([0x2a2d33,0xb03a2e,0x1f4f8f,0xd8d0c0]),0,0.27,0,'head',Hd,true);P(new T.BoxGeometry(0.16,0.014,0.09),0x15160f,0,0.24,0.11,'head',Hd);}
+  const capC=Math.random()<0.2&&!suit?pick([0x2a2d33,0xb03a2e,0x1f4f8f,0xd8d0c0]):null;if(capC!=null){P(new T.CylinderGeometry(0.12,0.117,0.08,10),capC,0,0.27,0,'head',Hd,true);P(new T.BoxGeometry(0.16,0.014,0.09),0x15160f,0,0.24,0.11,'head',Hd);}
   else{const hm=P(new T.SphereGeometry(0.121,10,7,0,TAU,0,Math.PI*0.42),hair,0,0.18,-0.004,'head',Hd);hm.scale.set(0.92,1.02,1.03);hm.rotation.x=-0.35;}
   // kädet olkapäästä kääntyvinä ryhminä (heiluvat kävellessä)
   s.arms=[];
@@ -1081,7 +1084,7 @@ function makePerson(x,z,o){
   if(o.kind==='vip'||o.kind==='guard')g.scale.set(1.02,1.02,1.02);else{const k=rnd(0.93,1.06);g.scale.set(k,rnd(0.92,1.05),k);}
   g.position.set(x,H(x,z)+s.baseY,z);if(o.ry!=null)g.rotation.y=o.ry;scene.add(g);
   const ar=new T.Sprite(new T.SpriteMaterial({map:tex.arrow,sizeAttenuation:false,depthTest:false,fog:false,transparent:true}));ar.visible=false;scene.add(ar);s.arrow=ar;
-  skBuild(s,{pants:pants,shoe:shoe,top:top,hand:skin,neck:skin});
+  skBuild(s,{pants:pants,shoe:shoe,top:s.prop==='coat'?0x4a3f30:top,hand:skin,neck:skin},{kd:s.prop==='coat'?'coat':suit?'suit':top!==shirt?'jac':'civ',shirt:s.prop==='coat'?0xd0332a:shirt,tie:o.kind==='vip'?0x9a1024:0x141416,helm:capC,hg:capC!=null?'cap':'bare',hair,skin,hv:o.kind==='guard'?3:0,beard:suit?0:pick([0,0,1,2]),gone:s.prop==='coat'?gone.concat(M.hitList.slice(nB).filter(q=>q.userData.keep==='torso')):gone});
   (s.civ?M.civs:M.soldiers).push(s);return s;}
 /* henkilöiden liike: vaeltelu, puhujaa kohti hiipiminen, pako ja suojautuminen */
 function updPerson(s,dt){
@@ -4013,7 +4016,7 @@ function prisonEscape(sl){
   msg('Vanki pääsi pakoon! ('+P.esc+'/'+P.MAXE+')',1600);snd.alarm();}
 function spawnPrisoner(side){
   const P=M.pr,z0=-82+rnd(-1,1),x0=side*66;const dr=P.doors&&P.doors[side];if(dr&&dr.visible){dr.visible=false;if(P.first)msg('HÄLYTYS! Vankilan portti murtui',1800);}
-  const sl=makeSoldier(x0,z0,{vest:0xe8751a,helm:0xe8751a});
+  const sl=makeSoldier(x0,z0,{vest:0xe8751a,helm:0xe8751a,suit:0xd96a18});
   if(sl.gun)sl.gun.visible=false;
   sl.rubber=true;sl.noAlert=true;sl.spd=rnd(3.4,4.6);sl.wi=0;
   const zz=()=>-72+rnd(-4.5,4.5),W=[[side*58,zz()],[side*30,zz()],[side*4,zz()],[-side*24,zz()],[-side*52,zz()],[-side*68,-72]];
@@ -7321,7 +7324,222 @@ function skMat(c){const C=CH;
   return C.mats[c]||(C.mats[c]=new T.MeshLambertMaterial({color:c,skinning:true}));}
 function holder(bone,d){const h=new T.Object3D();h.position.copy(d.p);h.quaternion.copy(d.q);h.scale.copy(d.s);bone.add(h);return h;}
 /* rakentaa oikean hahmon palikkahahmon tilalle: look={pants,shoe,top,hand,neck} */
-function skBuild(s,look){
+/* ===== HAHMOJEN UUSI ULKOASU (24.12.2026) =====
+   Sama luuranko ja samat liikkeet kuin ennen (CH), mutta näkyvä keho, vaatteet, varusteet, pää, päähine ja ase muotoillaan tässä.
+   Vanhat osat jäävät näkymättömiksi osumakappaleiksi, ja luihin lisätään ohuet osumakappaleet, jotta näkyvään kehoon osuu aina.
+   Lepoasento: kädet sivuilla, katse +z, metrit. Luut: 1 lantio, 2-4 selkä, 5 kaula, 6 pää, 7-10 vasen käsi (+x), 11-14 oikea, 15-18 vasen jalka, 19-22 oikea. */
+const SBG={},SBM={},SBT={};
+const sbL=(a,b,t)=>a+(b-a)*t,sbS=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);},sbG=(x,s)=>Math.exp(-x*x/(2*s*s));
+const sbI=(L,x,k)=>{k=k||1;if(x<=L[0][0])return L[0][k];for(let i=1;i<L.length;i++)if(x<=L[i][0]){const t=(x-L[i-1][0])/(L[i][0]-L[i-1][0]);return sbL(L[i-1][k],L[i][k],0.5*t+0.5*t*t*(3-2*t));}return L[L.length-1][k];};
+const sbHash=(a,b)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.floor(s);},sbN=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j,a=u*u*(3-2*u),b=v*v*(3-2*v);return sbL(sbL(sbHash(i,j),sbHash(i+1,j),a),sbL(sbHash(i,j+1),sbHash(i+1,j+1),a),b);};
+const sbRGB=c=>[(c>>16&255)/255,(c>>8&255)/255,(c&255)/255];
+/* kokoaja: ruudukot ryhmittäin yhdeksi verkoksi; W = nahkaverkon luupainot */
+function sbNew(){return {p:[],n:[],u:[],c:[],j:[],w:[],g:{}};}
+function sbGrid(G,g,R,o){o=o||{};const m=R[0].length,n=R.length,b0=G.p.length/3,P=[],I=[];for(const r of R)for(const q of r)P.push(q[0],q[1],q[2]);
+  for(let i=0;i<n-1;i++)for(let j=0;j<m-1;j++){const a=i*m+j;I.push(a,a+m,a+1,a+1,a+m,a+m+1);}
+  const N=new Float32Array(P.length);let s=0;const mid=o.ctr?null:R.map(r=>{let x=0,y=0,z=0;for(const q of r){x+=q[0];y+=q[1];z+=q[2];}return [x/m,y/m,z/m];});
+  for(let k=0;k<I.length;k+=3){const a=I[k]*3,b=I[k+1]*3,d=I[k+2]*3,ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],vx=P[d]-P[a],vy=P[d+1]-P[a+1],vz=P[d+2]-P[a+2],x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx,c=o.ctr||mid[Math.floor(I[k]/m)];s+=x*(P[a]-c[0])+y*(P[a+1]-c[1])+z*(P[a+2]-c[2]);for(const q of [a,b,d]){N[q]+=x;N[q+1]+=y;N[q+2]+=z;}}
+  const fl=s<0?-1:1;if(o.wrap)for(let i=0;i<n;i++){const a=i*m*3,b=(i*m+m-1)*3;for(let k=0;k<3;k++)N[a+k]=N[b+k]=N[a+k]+N[b+k];}
+  let L=[];for(let i=0;i<n;i++){const cx=mid?mid[i]:o.ctr;let d=0;for(let j=0;j<m;j++){const v=i*m+j,a=v*3,l=Math.hypot(N[a],N[a+1],N[a+2])||1,q=R[i][j];if(j)d+=Math.hypot(q[0]-R[i][j-1][0],q[1]-R[i][j-1][1],q[2]-R[i][j-1][2]);
+    G.p.push(P[a],P[a+1],P[a+2]);G.n.push(N[a]/l*fl,N[a+1]/l*fl,N[a+2]/l*fl);if(o.uv){const t=o.uv(i,j,q);G.u.push(t[0],t[1]);}else{if(!L[j])L[j]=0;if(i){const e=R[i-1][j];L[j]+=Math.hypot(q[0]-e[0],q[1]-e[1],q[2]-e[2]);}G.u.push(j/(m-1)*(o.ru||1),L[j]*2+(o.v0||0));}
+    const c=typeof o.c==='function'?o.c(q,i,j):o.c==null?1:o.c,C=typeof c==='number'?[c,c,c]:c;G.c.push(C[0],C[1],C[2]);const w=o.w?(typeof o.w==='function'?o.w(q,i,j):o.w):[[0,1]];for(let k=0;k<4;k++){G.j.push(w[k]?w[k][0]:0);G.w.push(w[k]?w[k][1]:0);}}}
+  const T_=G.g[g]||(G.g[g]=[]);for(let k=0;k<I.length;k+=3)fl>0?T_.push(b0+I[k],b0+I[k+1],b0+I[k+2]):T_.push(b0+I[k],b0+I[k+2],b0+I[k+1]);}
+/* laatikko viistetyin reunoin: keskipiste, koko, kierto [x,y,z], väri */
+function sbBox(G,g,c,s,o){o=o||{};if(o.e!=null&&o.e<=0.0045){const M4=new T.Matrix4().makeRotationFromEuler(new T.Euler(...(o.r||[0,0,0]))).setPosition(c[0],c[1],c[2]),v=new T.Vector3(),q=(a,b,d)=>{v.set(a*s[0]/2,b*s[1]/2,d*s[2]/2).applyMatrix4(M4);return [v.x,v.y,v.z];};for(const k of [-1,1])for(const F of [(a,b)=>q(k,a,b),(a,b)=>q(a,k,b),(a,b)=>q(a,b,k)])sbGrid(G,g,[[F(-1,-1),F(1,-1)],[F(-1,1),F(1,1)]],{ctr:c,w:o.w,c:o.c});return;}const e=Math.min(o.e==null?0.006:o.e,s[0]/2.1,s[1]/2.1,s[2]/2.1),E=new T.Euler(...(o.r||[0,0,0])),M4=new T.Matrix4().makeRotationFromEuler(E).setPosition(c[0],c[1],c[2]),v=new T.Vector3(),tp=o.t==null?1:o.t;
+  const R=[],pr=[[-0.5,1],[-0.5,0],[0.5,0],[0.5,1]];
+  pr.forEach(([y,q],i)=>{const r=[],yy=s[1]*y+(i===1?e:i===2?-e:0),ex=q?e:0,k=y>0?tp:1,hx=(s[0]/2)*k-ex,hz=(s[2]/2)*k-ex,b=e*0.8;const P=[[hx,hz-b],[hx-b,hz],[-hx+b,hz],[-hx,hz-b],[-hx,-hz+b],[-hx+b,-hz],[hx-b,-hz],[hx,-hz+b],[hx,hz-b]];for(const [x,z] of P){v.set(x,yy,z).applyMatrix4(M4);r.push([v.x,v.y,v.z]);}R.push(r);});
+  const cap=y=>{const hx=s[0]/2*(y>0?tp:1)-e,hz=s[2]/2*(y>0?tp:1)-e,q=(x,z)=>{v.set(x,y*s[1],z).applyMatrix4(M4);return [v.x,v.y,v.z];};return [[q(hx,hz),q(-hx,hz)],[q(hx,-hz),q(-hx,-hz)]];};
+  const w=o.w||[[0,1]],ctr=c,C=o.c;sbGrid(G,g,R,{ctr,w,c:C,wrap:true,ru:0.5});sbGrid(G,g,cap(0.5),{ctr,w,c:C});sbGrid(G,g,cap(-0.5),{ctr,w,c:C});}
+/* putki pisteiden läpi, säde piste kerrallaan */
+function sbTube(G,g,P,r,o){o=o||{};const n=o.n||8,V=P.map(p=>new T.Vector3(p[0],p[1],p[2])),R=[];let up=new T.Vector3(o.up?o.up[0]:0.3,o.up?o.up[1]:0.9,o.up?o.up[2]:0.2);
+  V.forEach((p,i)=>{const d=(V[Math.min(V.length-1,i+1)].clone().sub(V[Math.max(0,i-1)])).normalize(),a=new T.Vector3().crossVectors(up,d).normalize(),b=new T.Vector3().crossVectors(d,a),row=[],q=Array.isArray(r)?r[i]:r;for(let k=0;k<=n;k++){const t=k/n*TAU,x=Math.cos(t)*q*(o.fx||1),y=Math.sin(t)*q;row.push([p.x+a.x*x+b.x*y,p.y+a.y*x+b.y*y,p.z+a.z*x+b.z*y]);}R.push(row);});
+  if(o.cap!==false){const c0=V[0],c1=V[V.length-1];R.unshift(R[0].map(()=>[c0.x,c0.y,c0.z]));R.push(R[R.length-1].map(()=>[c1.x,c1.y,c1.z]));}sbGrid(G,g,R,{wrap:true,w:o.w,c:o.c,ru:0.5});}
+function sbGeo(G,order,skin){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(G.p,3));g.setAttribute('normal',new T.Float32BufferAttribute(G.n,3));g.setAttribute('uv',new T.Float32BufferAttribute(G.u,2));g.setAttribute('color',new T.Float32BufferAttribute(G.c,3));
+  if(skin){g.setAttribute('skinIndex',new T.Uint16BufferAttribute(G.j,4));g.setAttribute('skinWeight',new T.Float32BufferAttribute(G.w,4));}
+  const I=[];order.forEach((k,i)=>{const a=G.g[k]||[];g.addGroup(I.length,a.length,i);for(const v of a)I.push(v);});g.setIndex(I);g.computeBoundingSphere();if(skin)g.boundingSphere=new T.Sphere(new T.Vector3(0,0.8,0),2.3);return g;}
+
+/* ---------- vartalon muoto ---------- */
+const SBTR=[/* korkeus, keskikohta z, puolileveys, puolisyvyys */[0.90,-0.006,0.170,0.120],[0.955,-0.006,0.172,0.122],[1.00,-0.003,0.166,0.119],[1.08,0.004,0.150,0.112],[1.16,0.006,0.151,0.113],[1.25,-0.004,0.164,0.124],[1.34,-0.014,0.177,0.133],[1.41,-0.024,0.180,0.131],[1.455,-0.033,0.166,0.117],[1.49,-0.036,0.128,0.094],[1.517,-0.032,0.088,0.074],[1.535,-0.026,0.071,0.066]];
+/* piste vartalon pinnalla: a = 0 edessä, + vasemmalle (+x); k = etäisyys pinnasta */
+function sbTor(a,y,k){const z=sbI(SBTR,y,1),rx=sbI(SBTR,y,2)+(k||0),rz=sbI(SBTR,y,3)+(k||0),e=2/2.35,s=Math.sin(a),c=Math.cos(a);return [Math.sign(s)*Math.pow(Math.abs(s),e)*rx,y,z+Math.sign(c)*Math.pow(Math.abs(c),e)*rz];}
+const sbWT=y=>{const L=[[1,0.985],[2,1.11],[3,1.245],[4,1.39]];if(y<=L[0][1])return [[1,1]];for(let i=1;i<4;i++)if(y<=L[i][1]){const t=sbS(L[i-1][1],L[i][1],y);return [[L[i-1][0],1-t],[L[i][0],t]];}return [[4,1]];};
+const sbWLg=(sd,y)=>{const b=sd>0?15:19,h=1-sbS(0.83,0.97,y),k=1-sbS(0.47,0.595,y),f=1-sbS(0.085,0.135,y),W=[];if(h<1)W.push([1,1-h]);W.push([b,h*(1-k)]);if(k>0)W.push([b+1,h*k*(1-f)]);if(f>0)W.push([b+2,h*k*f]);return W;};
+const sbWAr=(sd,x)=>{const b=sd>0?7:11,q=sbS(0.10,0.165,x),u=sbS(0.155,0.245,x),e=sbS(0.415,0.515,x),h=sbS(0.715,0.755,x),W=[];if(q<1)W.push([4,1-q]);W.push([b,q*(1-u)]);W.push([b+1,q*u*(1-e)]);W.push([b+2,q*u*e*(1-h)],[b+3,q*u*e*h]);return W.filter(w=>w[1]>0.001).sort((p,q)=>q[1]-p[1]).slice(0,4);};
+/* kangas: ryppyjen syvyys nivelten kohdalla, laaksot tummemmat */
+const sbFold=(t,a,k)=>{const n=sbN(t*46+a*1.1+7,a*2.2+t*9+3)-0.5,m=Math.sin(t*150+Math.sin(a*2+t*20)*1.7+a)*0.5;return (n*1.15+m*0.55)*k;};
+/* tyyppi: mil = sotilas, civ = paita, jac = avotakki, suit = puku. Palauttaa verkon, jonka ryhmät ovat järjestyksessä SBO[tyyppi] */
+const SBO={mil:['cam','dark','hand','neck','vest','pack'],civ:['pants','shoe','top','hand','neck'],jac:['pants','shoe','top','hand','neck','shirt'],suit:['pants','shoe','top','hand','neck','shirt','tie'],coat:['pants','shoe','top','hand','neck','shirt']};
+function sbBody(kd){if(SBG[kd])return SBG[kd];const G=sbNew(),mil=kd==='mil',gp=mil?'cam':'pants',gt=mil?'cam':'top',gs=mil?'dark':'shoe',BT=mil?sbRGB(0x2c261f):[1,1,1],mul=(c,k)=>[c[0]*k,c[1]*k,c[2]*k];
+  /* housut: lantio */
+  {const L=[[0.815,-0.004,0.060,0.060],[0.84,-0.006,0.128,0.098],[0.875,-0.010,0.166,0.121],[0.92,-0.012,0.173,0.126],[0.97,-0.008,0.168,0.121],[1.02,-0.003,0.156,0.114],[1.055,0,0.148,0.109]],R=L.map(q=>{const r=[];for(let j=0;j<=20;j++){const a=j/20*TAU,s=Math.sin(a),c=Math.cos(a),e=0.86,bk=c<0?1+0.10*Math.max(0,1-Math.abs(q[0]-0.90)/0.07):1;r.push([Math.sign(s)*Math.pow(Math.abs(s),e)*q[2],q[0],q[1]+Math.sign(c)*Math.pow(Math.abs(c),e)*q[3]*bk]);}return r;});
+   sbGrid(G,gp,R,{wrap:true,ru:2,c:q=>q[1]<0.85?0.62:0.93-0.10*(Math.abs(q[0])<0.012&&q[2]>0?1:0),w:q=>{const t=(1-sbS(0.84,0.95,q[1]))*sbS(0.0,0.10,Math.abs(q[0]))*0.62;return t>0.01?[[1,1-t],[q[0]>0?15:19,t]]:[[1,1]];}});}
+  /* lahkeet */
+  const LG=mil?[[0.205,-0.044,0.056],[0.225,-0.045,0.072],[0.25,-0.046,0.083],[0.29,-0.046,0.085],[0.34,-0.041,0.084],[0.415,-0.028,0.081],[0.485,-0.006,0.080],[0.515,0.004,0.082],[0.545,0.008,0.083],[0.58,0.008,0.083],[0.65,0.009,0.088],[0.73,0.010,0.095],[0.80,0.007,0.100],[0.86,0.002,0.101],[0.91,-0.002,0.095],[0.96,-0.004,0.075]]
+    :[[0.060,-0.030,0.076],[0.085,-0.033,0.075],[0.12,-0.036,0.071],[0.17,-0.040,0.069],[0.24,-0.042,0.070],[0.32,-0.038,0.073],[0.39,-0.028,0.074],[0.45,-0.013,0.073],[0.49,0,0.074],[0.53,0.006,0.076],[0.57,0.007,0.076],[0.63,0.009,0.080],[0.70,0.010,0.086],[0.77,0.009,0.092],[0.83,0.005,0.097],[0.88,0,0.097],[0.93,-0.004,0.084]];
+  for(const sd of [-1,1]){const R=[],C=[];for(const q of LG){const r=[],cr=[];for(let j=0;j<=12;j++){const a=(j%12)/12*TAU+0.22,kn=sbG(q[0]-0.50,0.06)+0.75*sbG(q[0]-(mil?0.27:0.10),0.045)+0.55*sbG(q[0]-0.86,0.05)+0.22,f=sbFold(q[0]*(sd>0?1:1.07)+(sd>0?0:3.1),a,0.0105*kn),rr=q[2]+f,inn=Math.sin(a)*sd<0&&q[0]>0.78?0.92:1;r.push([sd*0.089+Math.sin(a)*rr*0.93*inn,q[0],q[1]+Math.cos(a)*rr*1.02]);cr.push(clamp(0.90+f*24,0.62,1.0)*(Math.sin(a)*sd<-0.4&&q[0]>0.7?0.80:1));}R.push(r);C.push(cr);}
+    sbGrid(G,gp,R,{wrap:true,ru:1.2,v0:sd*0.37,c:(q,i,j)=>C[i][j],w:q=>sbWLg(sd,q[1])});
+    /* reisitasku */
+    if(mil){sbBox(G,'cam',[sd*0.180,0.70,0.004],[0.026,0.135,0.105],{e:0.010,c:0.84,w:[[sd>0?15:19,1]],r:[0,0,sd*0.05]});sbBox(G,'cam',[sd*0.185,0.757,0.004],[0.026,0.034,0.112],{e:0.007,c:0.97,w:[[sd>0?15:19,1]],r:[0,0,sd*0.05]});
+      /* polvisuoja: kaareva kilpi ja hihna */
+      const K=[];for(let i=0;i<=5;i++){const y=0.462+i*0.0245,r=[],ed=i===0||i===5;for(let j=0;j<=6;j++){const a=-0.95+j/6*1.9,q=(ed||j===0||j===6?0.079:0.099-0.010*Math.abs(j-3)/3);r.push([sd*0.089+Math.sin(a)*q*0.95,y,0.004+Math.cos(a)*q*1.02]);}K.push(r);}sbGrid(G,'dark',K,{ctr:[sd*0.089,0.52,-0.05],c:(q,i,j)=>mul(sbRGB(0x34362f),i===0||i===5||j===0||j===6?0.7:1.05),w:q=>sbWLg(sd,q[1]*0.55+0.52*0.45)});}
+    /* kenkä: varsi ja jalkaterä */
+    const b=sd>0?15:19,X=sd*0.093;if(mil){const S=[[0.055,-0.034,0.050],[0.10,-0.036,0.053],[0.14,-0.040,0.052],[0.19,-0.044,0.057],[0.235,-0.045,0.062]].map((q,i)=>{const r=[];for(let j=0;j<=12;j++){const a=(j%12)/12*TAU,k=q[2]*(1+0.02*(i%2));r.push([X-sd*0.003+Math.sin(a)*k*0.92,q[0],q[1]+Math.cos(a)*k*1.08]);}return r;});sbGrid(G,'dark',S,{wrap:true,c:(q,i,j)=>mul(BT,(j===0||j===12||j===1||j===11)?0.62+0.25*(i%2):0.95),w:q=>sbWLg(sd,q[1])});}
+    {const Z=[[-0.100,0.022,0.045],[-0.090,0.036,0.078],[-0.055,0.042,0.108],[0,0.042,0.108],[0.045,0.044,0.088],[0.085,0.049,0.070],[0.125,0.052,0.060],[0.165,0.047,0.052],[0.193,0.034,0.043],[0.205,0.014,0.030]],F=mil?1:0.93,R2=Z.map(([z,w,h])=>{const r=[];for(let j=0;j<=12;j++){const a=(j%12)/12*TAU,s=Math.sin(a),c=Math.cos(a),yy=c<0?Math.max(0.001,0.022+0.05*c):0.022+(h-0.022)*Math.pow(c,0.75);r.push([X+Math.sign(s)*Math.pow(Math.abs(s),0.72)*w*F+(z>0.08?sd*-0.004:0),yy,z*(mil?1.02:1)]);}return r;});R2.unshift(R2[0].map(()=>[X,0.022,-0.101]));R2.push(R2[R2.length-1].map(()=>[X,0.016,0.207]));
+     sbGrid(G,gs,R2,{wrap:true,ctr:[X,0.04,0.05],c:q=>mul(BT,q[1]<0.026?0.42:q[2]>0.13?1.12:0.95),w:q=>{const t=sbS(0.09,0.14,q[2]);return [[b+2,1-t],[b+3,t]];}});}}
+  /* takki tai paita */
+  const YS=mil?[0.885,0.93,0.985,1.035,1.072,1.10,1.14,1.19,1.24,1.29,1.34,1.39,1.43,1.465,1.49,1.51,1.53]:(kd==='coat'?[0.48,0.50,0.60,0.70,0.80,0.89]:[]).concat([0.955,0.985,1.02,1.055,1.09,1.125,1.16,1.20,1.24,1.28,1.32,1.36,1.40,1.435,1.46,1.485,1.505,1.522]);
+  const coat=kd==='coat',opn=kd==='jac'||kd==='suit',belt=y=>mil?sbG(y-1.085,0.022):0,R=[],C=[],n=mil?20:22;
+  for(const y of YS){const r=[],cr=[];for(let j=0;j<=n;j++){const a=(j%n)/n*TAU,wr=0.35+0.9*sbG(y-1.09,0.07)+0.4*sbG(y-0.98,0.05),f=sbFold(y*0.8+1.7,a*1.6,0.0085*wr*(y>1.42?0.3:1)),k=(mil?0.012:0.008)-0.010*belt(y)+f+(y<1.02?(mil?0.012:0.007)*(1.02-y)/0.1:0)+(opn&&y<1.40?0.006:0)+(coat?0.034*(1-sbS(1.34,1.50,y))+0.050*(1-sbS(0.48,1.0,y))+(y<0.49?-0.02:0)-0.012*sbG(y-1.09,0.05):0);const p=sbTor(a,y,k);r.push(p);cr.push(clamp(0.92+f*26-0.18*belt(y),0.62,1)*(Math.abs(p[0])>0.13&&y>1.22&&y<1.38?0.80:1));}R.push(r);C.push(cr);}
+  const pl=(q,i,j)=>C[i][j]*(!opn&&Math.abs(q[0])<0.010&&q[2]>0?0.80:1);
+  sbGrid(G,gt,R,{wrap:true,ru:2,c:pl,w:q=>{const t=coat?0.62*(1-sbS(0.52,0.94,q[1]))*sbS(0,0.09,Math.abs(q[0])):0;return t>0.01?[[1,1-t],[q[0]>0?15:19,t]]:sbWT(q[1]);}});
+  /* pommitakki: johto kulkee takin päällä */
+  if(coat)sbTube(G,'shirt',[1.42,1.34,1.22,1.10,0.98,0.86,0.74].map((y,i)=>{const p=sbTor(0.42+0.05*Math.sin(i*2),Math.max(y,0.9),0.052+0.030*(1-sbS(0.6,1.0,y)));return [p[0],y,p[2]];}),0.0085,{n:6,c:1,w:q=>sbWT(q[1])});
+  /* kaulus */
+  {const K=[[1.492,0.096,0.082,-0.033],[1.508,0.080,0.073,-0.030],[1.530,0.0745,0.0705,-0.026],[1.558,0.076,0.073,-0.022],[1.556,0.070,0.066,-0.022],[1.522,0.062,0.058,-0.026]].map(q=>{const r=[];for(let j=0;j<=16;j++){const a=(j%16)/16*TAU,fr=Math.max(0,Math.cos(a)),d=(opn?0.050:mil?0.020:0.030)*Math.pow(fr,6)*(q[0]>1.52?1:0.3);r.push([Math.sin(a)*q[1],q[0]-d-0.006*fr,q[3]+Math.cos(a)*q[2]]);}return r;});sbGrid(G,opn?'shirt':gt,K,{wrap:true,ctr:[0,1.53,-0.026],c:(q,i)=>i>=4?0.55:i<=1?0.80:0.97,w:[[4,0.65],[5,0.35]]});}
+  /* hihat */
+  const AR=[[0.095,0.045,1.410],[0.125,0.064,1.418],[0.160,0.0725,1.425],[0.20,0.0730,1.431],[0.245,0.0690,1.436],[0.30,0.065,1.439],[0.36,0.0615,1.440],[0.415,0.059,1.441],[0.450,0.0585,1.441],[0.485,0.0585,1.441],[0.525,0.057,1.441],[0.59,0.053,1.441],[0.65,0.0485,1.441],[0.705,0.0445,1.441],[0.730,0.0445,1.441],[0.732,0.036,1.441]];
+  for(const sd of [-1,1]){const R=[],C=[];for(const q of AR){const r=[],cr=[];for(let j=0;j<=11;j++){const a=(j%11)/11*TAU,kn=1.0*sbG(q[0]-0.466,0.05)+0.5*sbG(q[0]-0.22,0.05)+0.55*sbG(q[0]-0.66,0.05)+0.2,f=q[0]>0.70?0:sbFold(q[0]*1.1+(sd>0?0.4:2.3),a,0.0078*kn),rr=(q[1]+f)*(mil?1.03:kd==='coat'&&q[0]<0.72&&q[0]>0.1?1.13:0.97);r.push([sd*q[0],q[2]+Math.cos(a)*rr,-0.067+Math.sin(a)*rr*0.98]);cr.push(clamp(0.92+f*28,0.60,1)*(q[0]>0.705?0.82:1)*(Math.cos(a)<-0.6&&q[0]<0.25?0.72:1));}R.push(r);C.push(cr);}
+    sbGrid(G,gt,R,{wrap:true,ru:1,v0:sd*0.21,c:(q,i,j)=>C[i][j],w:q=>sbWAr(sd,Math.abs(q[0]))});
+    if(mil){sbBox(G,'vest',[sd*0.285,1.503,-0.068],[0.070,0.010,0.060],{e:0.003,c:0.86,w:[[sd>0?8:12,1]]});
+      /* kyynärsuoja */
+      const K=[];for(let i=0;i<=4;i++){const x=0.418+i*0.024,r=[],ed=i===0||i===4;for(let j=0;j<=5;j++){const a=-0.95+j/5*1.9,q=ed||j===0||j===5?0.054:0.069;r.push([sd*x,1.441+Math.sin(a)*q,-0.067-Math.cos(a)*q]);}K.push(r);}sbGrid(G,'dark',K,{ctr:[sd*0.466,1.441,-0.03],c:mul(sbRGB(0x34362f),0.95),w:q=>sbWAr(sd,sbL(Math.abs(q[0]),0.466,0.3))});}
+    /* käsi: kämmen ja sormet, sotilaalla puristusote */
+    const hb=sd>0?10:14,hw=[[hb,1]],cu=mil?1:0.42;{const S=[[0.722,0.028,0.026],[0.750,0.029,0.032],[0.790,0.027,0.042],[0.832,0.020,0.041],[0.842,0.010,0.034]].map(q=>{const r=[];for(let j=0;j<=10;j++){const a=(j%10)/10*TAU;r.push([sd*q[0],1.440-0.10*(q[0]-0.73)*cu+Math.cos(a)*q[1]*0.72,-0.066+Math.sin(a)*q[2]]);}return r;});sbGrid(G,'hand',S,{wrap:true,c:q=>q[1]<1.43?0.80:0.98,w:q=>{const t=sbS(0.715,0.75,Math.abs(q[0]));return [[hb-1,1-t],[hb,t]];}});}
+    for(let f=0;f<4;f++){const z=-0.066+0.030-f*0.0205,l=[0.078,0.088,0.082,0.066][f],P=[];let x=0.828,y=1.430,an=0.10+0.15*cu;P.push([sd*(x-0.012),y+0.002,z]);for(let k=0;k<3;k++){const s=l*[0.46,0.30,0.24][k];x+=Math.cos(an)*s;y-=Math.sin(an)*s;P.push([sd*x,y,z*1]);an+=(k===0?1.05:0.85)*cu;}sbTube(G,'hand',P,[0.0098,0.0100,0.0088,0.0066],{n:5,w:hw,c:q=>0.80+0.18*clamp((q[1]-1.39)/0.05,0,1),up:[0,0,1]});}
+    sbTube(G,'hand',[[sd*0.752,1.430,-0.036],[sd*0.778,1.420,-0.014],[sd*0.805,1.408-0.010*cu,-0.004],[sd*0.826,1.396-0.018*cu,-0.006]],[0.013,0.0125,0.0105,0.0075],{n:5,w:hw,c:0.90,up:[0,1,0]});}
+  /* kaula */
+  sbGrid(G,'neck',[[1.49,0.062,0.058,-0.034],[1.535,0.0565,0.0560,-0.020],[1.575,0.0545,0.0560,-0.010],[1.625,0.0560,0.0600,-0.004]].map(q=>{const r=[];for(let j=0;j<=14;j++){const a=(j%14)/14*TAU;r.push([Math.sin(a)*q[1],q[0],q[3]+Math.cos(a)*q[2]]);}return r;}),{wrap:true,c:q=>q[1]>1.6?0.62:q[1]<1.52?0.7:0.88,w:q=>{const t=sbS(1.53,1.60,q[1]);return [[5,1-t],[6,t]];}});
+  if(opn){/* paidan etumus, takin käänteet ja solmio */
+    const pan=(g,f0,f1,y0,y1,k,nv,c)=>{const R=[];for(let i=0;i<=nv;i++){const y=sbL(y0,y1,i/nv),r=[];for(let j=0;j<=4;j++){const a=sbL(f0(y),f1(y),j/4);r.push(sbTor(a,y,j===0||j===4?0.010:k));}R.push(r);}sbGrid(G,g,R,{ctr:[0,1.25,-0.06],c,w:q=>sbWT(q[1])});},v=y=>0.05+0.46*Math.pow(clamp((y-1.13)/0.36,0,1),0.9)+0.5*sbS(1.48,1.53,y);
+    pan('shirt',y=>-v(y),y=>v(y),kd==='suit'?1.13:0.99,1.528,0.0215,13,q=>Math.abs(q[0])<0.006?0.80:0.96);
+    for(const s of [-1,1])pan('top',y=>s*(v(y)-0.02),y=>s*(v(y)+0.05+0.24*Math.sin(Math.PI*clamp((y-1.12)/0.37,0,1))),1.12,1.530,0.0270,10,q=>0.86);
+    if(kd==='suit'){const R=[[1.518,0.017],[1.494,0.021],[1.487,0.012],[1.40,0.017],[1.32,0.021],[1.24,0.026],[1.175,0.029],[1.135,0.004]].map(([y,w])=>[-1,-0.35,0.35,1].map(f=>{const p=sbTor(0,y,0.030);return [f*w,y,p[2]+(Math.abs(f)<0.5?0.006:0)];}));sbGrid(G,'tie',R,{ctr:[0,1.3,-0.05],c:(q,i)=>i===2?0.7:0.97,w:q=>sbWT(q[1])});}}
+  if(mil){/* levyliivi: etu- ja takakappale, kylkivyö, olkahihnat */
+    const W3=q=>sbWT(q[1]),pan=(g,a0,a1,y0,y1,k,nu,nv,c)=>{const R=[];for(let i=0;i<=nv;i++){const y=sbL(y0,y1,i/nv),r=[];for(let j=0;j<=nu;j++){const a=sbL(a0,a1,j/nu),ed=i===0||i===nv||j===0||j===nu;r.push(sbTor(a,y+(ed?0:0),ed?0.010:k));}R.push(r);}const am=(a0+a1)/2,cc=[0,(y0+y1)/2,-0.02];sbGrid(G,g,R,{ctr:cc,ru:1,c:(q,i,j)=>(i===0||i===nv||j===0||j===nu?0.62:1)*c,w:W3});};
+    pan('vest',-0.98,0.98,1.120,1.455,0.040,10,9,0.98);pan('vest',Math.PI-1.0,Math.PI+1.0,1.120,1.470,0.036,9,8,0.92);
+    for(const s of [-1,1]){pan('vest',s*0.92,s*(Math.PI-0.92),1.125,1.255,0.031,7,4,0.86);
+      const P=[];for(let i=0;i<=8;i++){const t=i/8,a=t*Math.PI,x=s*(0.086+0.012*Math.sin(a)),y=1.425+0.092*Math.sin(a)-0.006,z=sbL(0.100,-0.150,t);P.push([[x-0.027,y-0.006,z],[x-0.024,y+0.014,z],[x+0.024,y+0.010,z],[x+0.027,y-0.012,z]]);}sbGrid(G,'vest',P,{ctr:[s*0.088,1.38,-0.025],c:0.90,w:[[4,1]]});}
+    /* vaakanauhat etuun, lippaat, radio, ensiapupussi */
+    const fz=(x,y,k)=>{let a=0;for(let i=0;i<14;i++){const p=sbTor(a,y,k);a+=(x-p[0])/0.17;}return [sbTor(a,y,k),a];};
+    const po=(g,x,y,s,k,c,o)=>{const [p,a]=fz(x,y,k);sbBox(G,g,[p[0]+Math.sin(a)*s[2]*0.42,y,p[2]+Math.cos(a)*s[2]*0.42],s,Object.assign({e:0.008,c,w:sbWT(y),r:[0,a*0.9,0]},o||{}));};
+    for(const x of [-0.078,0,0.078]){po('vest',x,1.195,[0.068,0.118,0.038],0.038,0.80);po('dark',x,1.262,[0.052,0.034,0.022],0.040,sbRGB(0x26262a),{e:0.004});po('vest',x,1.232,[0.030,0.055,0.012],0.072,0.62,{e:0.003});}
+    po('vest',-0.072,1.375,[0.085,0.060,0.024],0.036,0.86);po('dark',0.092,1.372,[0.048,0.100,0.032],0.036,sbRGB(0x1c1e1f));{const [p]=fz(0.104,1.42,0.05);sbTube(G,'dark',[[p[0],1.42,p[2]],[p[0]+0.006,1.50,p[2]-0.012],[p[0]+0.012,1.585,p[2]-0.030]],[0.0045,0.004,0.003],{n:5,c:sbRGB(0x121314),w:[[4,1]]});}
+    /* vyö, taskut ja pistoolikotelo */
+    {const R=[1.062,1.066,1.102,1.106].map((y,i)=>{const r=[];for(let j=0;j<=20;j++){const a=(j%20)/20*TAU;r.push(sbTor(a,y,i===0||i===3?0.004:0.017));}return r;});sbGrid(G,'dark',R,{wrap:true,ctr:[0,1.084,0],c:sbRGB(0x37342a),w:[[1,0.45],[2,0.55]]});}
+    const wb=[[1,1]],pb=(x,s,c,g)=>{const [p,a]=fz(x,1.06,0.016);sbBox(G,g||'dark',[p[0]+Math.sin(a)*s[2]*0.4,1.045,p[2]+Math.cos(a)*s[2]*0.4],s,{e:0.008,c,w:wb,r:[0,a,0]});};
+    pb(0.115,[0.060,0.090,0.040],0.80,'vest');pb(-0.075,[0.050,0.065,0.034],0.80,'vest');sbBox(G,'vest',[0.095,1.045,-0.130],[0.095,0.100,0.052],{e:0.012,c:0.82,w:wb,r:[0,0.35,0]});sbBox(G,'vest',[-0.085,1.045,-0.134],[0.075,0.090,0.045],{e:0.010,c:0.82,w:wb,r:[0,-0.3,0]});sbBox(G,'dark',[0,1.084,sbTor(0,1.084,0.022)[2]],[0.050,0.040,0.012],{e:0.004,c:sbRGB(0x15161a),w:wb});
+    sbBox(G,'dark',[-0.194,0.850,0.002],[0.030,0.150,0.070],{e:0.010,c:sbRGB(0x2a2a26),w:[[19,1]],r:[0.05,0,-0.05]});sbBox(G,'dark',[-0.198,0.940,-0.010],[0.026,0.062,0.034],{e:0.006,c:sbRGB(0x17181a),w:[[19,1]],r:[0.25,0,-0.05]});sbBox(G,'dark',[-0.182,0.985,0.0],[0.012,0.120,0.040],{e:0.004,c:sbRGB(0x37342a),w:[[1,0.5],[19,0.5]],r:[0,0,-0.12]});
+    /* reppu: pyöristetty säkki, läppä, sivutaskut, makuualusta */
+    {const zf=-0.176,L=[[1.105,0.02,0.02],[1.110,0.112,0.052],[1.14,0.132,0.068],[1.22,0.138,0.075],[1.32,0.137,0.075],[1.40,0.130,0.068],[1.452,0.112,0.054],[1.468,0.070,0.032],[1.470,0.01,0.01]],R=L.map(q=>{const r=[];for(let j=0;j<=14;j++){const a=(j%14)/14*TAU,s=Math.sin(a),c=Math.cos(a),e=0.62,f=(sbN(a*2+4,q[0]*22)-0.5)*0.008;r.push([Math.sign(s)*Math.pow(Math.abs(s),e)*(q[1]+f),q[0],zf-0.045+Math.sign(c)*Math.pow(Math.abs(c),e)*(q[2]+f)]);}return r;});
+      sbGrid(G,'pack',R,{wrap:true,ru:1.4,ctr:[0,1.29,zf-0.045],c:q=>q[1]<1.13?0.62:q[1]>1.40?1:0.90,w:W3});const F=(y0,y1,d,c)=>sbBox(G,'pack',[0,(y0+y1)/2,zf-0.118-d/2+0.012],[0.205,y1-y0,d],{e:0.014,c,w:sbWT((y0+y1)/2)});F(1.135,1.285,0.045,0.84);F(1.355,1.435,0.022,1.0);for(const s of [-1,1]){sbBox(G,'pack',[s*0.146,1.215,zf-0.046],[0.036,0.150,0.090],{e:0.012,c:0.82,w:sbWT(1.215)});sbBox(G,'dark',[s*0.055,1.325,zf-0.120],[0.018,0.120,0.010],{e:0.003,c:sbRGB(0x24241f),w:sbWT(1.32)});}
+      sbTube(G,'dark',[[-0.155,1.480,zf-0.036],[-0.150,1.480,zf-0.036],[0.150,1.480,zf-0.036],[0.155,1.480,zf-0.036]],[0.028,0.040,0.040,0.028],{n:10,c:(q,i)=>mul(sbRGB(0x4c4a3a),i<2||i>3?0.7:1),w:[[4,1]],up:[0,1,0]});}}
+  return SBG[kd]=sbGeo(G,SBO[kd],true);}
+
+/* ---------- pää ---------- */
+const SBF=[[0.050,0.030],[0.056,0.058],[0.066,0.080],[0.082,0.0885],[0.100,0.0850],[0.112,0.0880],[0.120,0.0905],[0.128,0.0905],[0.140,0.0870],[0.160,0.0885],[0.180,0.0885],[0.193,0.0900],[0.206,0.0950],[0.232,0.0955],[0.258,0.0860],[0.280,0.0650],[0.296,0.0330],[0.302,0.002]],
+ SBB=[[0.050,-0.020],[0.066,-0.005],[0.082,0.012],[0.10,0.040],[0.125,0.068],[0.15,0.085],[0.185,0.099],[0.22,0.101],[0.25,0.092],[0.275,0.071],[0.292,0.040],[0.302,0.002]],
+ SBH=[[0.050,0.024],[0.058,0.043],[0.070,0.0535],[0.090,0.0615],[0.115,0.0685],[0.145,0.0745],[0.175,0.0795],[0.205,0.0810],[0.235,0.0780],[0.262,0.0670],[0.284,0.0470],[0.297,0.0240],[0.302,0.002]];
+const sbSA=s=>s-0.6*Math.sin(s),sbAS=a=>{let s=a;for(let i=0;i<12;i++)s-=(s-0.6*Math.sin(s)-a)/(1-0.6*Math.cos(s)+0.05);return s;};
+/* pään pinta: a = 0 nenä, y pään ryhmän mitoissa (leuka 0,05, laki 0,302) */
+function sbHead(a,y,k){k=k||0;const s=Math.sin(a),c=Math.cos(a),w=sbI(SBH,y),f=sbI(SBF,y),b=sbI(SBB,y),e=c>0?0.86:0.98,x=Math.sign(s)*Math.pow(Math.abs(s),e)*(w+k);let z=c>0?Math.pow(c,0.92)*(f+k):c*(b+k);
+  if(c>0.2){const ax=Math.abs(x),nh=y>0.136&&y<0.198?sbL(0.027,0.005,clamp((y-0.142)/0.050,0,1))*sbS(0.134,0.144,y)*(1-sbS(0.188,0.200,y)):0;z+=nh*sbG(ax,sbL(0.0108,0.0068,clamp((y-0.142)/0.04,0,1)))+0.005*sbG(ax-0.013,0.005)*sbG(y-0.144,0.006);z-=0.0115*sbG(ax-0.033,0.0145)*sbG(y-0.1845,0.0095);z+=0.0040*sbG(ax-0.030,0.017)*sbG(y-0.2055,0.0055)+0.0045*sbG(ax-0.049,0.013)*sbG(y-0.156,0.013)+0.003*sbG(ax,0.014)*sbG(y-0.0785,0.009)-0.003*sbG(ax,0.02)*sbG(y-0.1235,0.0022);}
+  return [x,y,z-0.002];}
+const SBYH=[0.050,0.056,0.066,0.079,0.094,0.107,0.1165,0.1225,0.128,0.135,0.142,0.150,0.161,0.173,0.1845,0.195,0.206,0.222,0.244,0.266,0.284,0.296,0.302];
+function sbHeadGeo(){if(SBG.head)return SBG.head;const G=sbNew(),n=28,uv=(s,y)=>[0.5+s/TAU,(y-0.045)/0.262],R=SBYH.map(y=>{const r=[];for(let j=0;j<=n;j++)r.push(sbHead(sbSA(-Math.PI+j/n*TAU),y));return r;});
+  sbGrid(G,'skin',R,{wrap:true,ctr:[0,0.18,0],uv:(i,j)=>uv(-Math.PI+j/n*TAU,SBYH[i]),c:q=>q[1]<0.062?0.72:1});
+  for(const s of [-1,1]){const E=[];for(let i=0;i<=5;i++){const t=i/5*Math.PI,r=[];for(let j=0;j<=8;j++){const a=(j%8)/8*TAU;r.push([s*(0.082+0.011*Math.cos(t)+0.005*Math.sin(a)*Math.sin(t)),0.176+Math.sin(a)*Math.sin(t)*0.031,-0.010+Math.cos(a)*Math.sin(t)*0.017]);}E.push(r);}sbGrid(G,'skin',E,{wrap:true,ctr:[s*0.082,0.176,-0.010],uv:()=>uv(s*1.66,0.168),c:(q,i,j)=>i>0&&i<4?0.98:0.72});}
+  return SBG.head=sbGeo(G,['skin'],false);}
+/* ihon sävyt (hillitymmät kuin ennen) ja kasvojen maalaus: silmät, kulmat, suu, parransänki */
+const SBSK={[0xe0b08a]:0xcfa283,[0xc68a5e]:0xb58260,[0x8d5a3b]:0x7d5440,[0xf1c9a5]:0xdcb497,[0xa8714a]:0x966a4e},sbSkin=c=>SBSK[c]==null?c:SBSK[c];
+function sbFace(skin,hair,v){const key=skin+'_'+hair+'_'+v;if(SBT[key])return SBT[key];const S=256,b=sbRGB(sbSkin(skin)),h=sbRGB(hair),mk=(g,w,hh)=>{const im=g.createImageData(w,hh),D=im.data;
+    for(let py=0;py<hh;py++){const y=0.045+(1-(py+0.5)/hh)*0.262,W=sbI(SBH,y);for(let px=0;px<w;px++){const s=((px+0.5)/w-0.5)*TAU,a=sbSA(s),sn=Math.sin(a),front=Math.cos(a)>0,x=Math.sign(sn)*Math.pow(Math.abs(sn),0.86)*W,ax=Math.abs(x);
+      const n1=sbN(px*0.11,py*0.11),n2=sbHash(px,py);let r=b[0],q=b[1],l=b[2],k=0.95+0.08*(n1-0.5)+0.05*(n2-0.5);
+      const mix=(c,t)=>{r+=(c[0]-r)*t;q+=(c[1]-q)*t;l+=(c[2]-l)*t;};
+      if(front){/* poskien ja nenän puna, silmäkuopan varjo */
+        mix([b[0]*1.02,b[1]*0.80,b[2]*0.76],0.42*sbG(ax-0.046,0.016)*sbG(y-0.150,0.016)+0.45*sbG(ax,0.013)*sbG(y-0.146,0.010));k*=1-0.24*sbG(ax-0.031,0.015)*sbG(y-0.190,0.010);k*=1-0.20*sbG(ax-0.012,0.004)*sbG(y-0.1375,0.0028);k*=1-0.13*sbG(ax-sbL(0.030,0.022,clamp((y-0.118)/0.03,0,1)),0.0035)*sbS(0.108,0.122,y)*(1-sbS(0.140,0.152,y));}
+      const bd=sbS(0.066,0.078,y)*0+((v===1||v===2)?(1-sbS(0.128+0.55*Math.max(0,ax-0.045),0.144+0.55*Math.max(0,ax-0.045),y))*sbS(0.0,0.02,0.10-Math.abs(a)*0.045+0.02)*(1-sbS(1.55,1.95,Math.abs(a))):0);
+      if(bd>0){const lip=sbG(ax,0.020)*sbG(y-0.1225,0.0065),t=bd*(1-0.95*lip)*(v===2?0.86:0.34)*(0.72+0.5*n2);mix([h[0]*0.8+0.02,h[1]*0.8+0.02,h[2]*0.8+0.02],clamp(t,0,0.95));}
+      if(front){/* suu */
+        const up=Math.exp(-Math.pow(ax/0.0215,4))*sbG(y-(0.1262-ax*0.05),0.0026),lo=Math.exp(-Math.pow(ax/0.0190,4))*sbG(y-0.1186,0.0032);mix([b[0]*0.80,b[1]*0.56,b[2]*0.54],clamp(up*0.75+lo*0.62,0,0.8));k*=1-0.62*Math.exp(-Math.pow(ax/0.0235,6))*sbG(y-(0.1226-ax*0.03),0.0011);
+        /* silmä: valkuainen, iiris, luomi */
+        const ex=ax-0.0315,ew=0.0135,uy=0.1845+0.0050*Math.sqrt(Math.max(0,1-ex*ex/(ew*ew))),ly=0.1845-0.0040*Math.sqrt(Math.max(0,1-ex*ex/(ew*ew))),ins=Math.abs(ex)<ew&&y<uy&&y>ly;
+        if(ins){const d=Math.hypot(ex+(x>0?-0.0004:0.0004),y-0.1850),ir=0.0051;let c=[0.80,0.78,0.75];if(d<ir)c=d<0.0022?[0.03,0.03,0.03]:v%2?[0.20,0.15,0.10]:[0.24,0.27,0.27];if(Math.hypot(x-(x>0?0.0332:-0.0298),y-0.1868)<0.0011)c=[1,1,1];r=c[0];q=c[1];l=c[2];k=0.92-0.35*sbS(uy-0.0022,uy,y);}
+        else if(Math.abs(ex)<ew+0.0022){k*=1-0.72*sbG(y-(0.1845+0.0056*Math.sqrt(Math.max(0,1-ex*ex/((ew+0.002)*(ew+0.002))))),0.0011);k*=1-0.28*sbG(y-0.1795,0.0012);k*=1-0.20*sbG(y-0.1945,0.0014);}
+        /* kulmakarvat */
+        const by=0.2015+0.0045*sbS(0.012,0.032,ax)-0.0050*sbS(0.036,0.050,ax),bw=0.0034*(1-0.45*sbS(0.032,0.050,ax));mix([h[0]*0.75,h[1]*0.75,h[2]*0.75],clamp(sbG(y-by,bw*0.72)*sbS(0.010,0.016,ax)*(1-sbS(0.047,0.054,ax))*(0.75+0.45*n2),0,0.92));}
+      /* hiusraja */
+      const hl=sbHL(a),t=sbS(hl-0.004,hl+0.006,y+0.006*(n2-0.5));mix([h[0]*(0.75+0.3*n2),h[1]*(0.75+0.3*n2),h[2]*(0.75+0.3*n2)],t*0.94);
+      const i=(py*w+px)*4;D[i]=clamp(r*k,0,1)*255;D[i+1]=clamp(q*k,0,1)*255;D[i+2]=clamp(l*k,0,1)*255;D[i+3]=255;}}g.putImageData(im,0,0);};
+  const t=canvasTex(S,S,mk);if(renderer&&renderer.capabilities)t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());return SBT[key]=new T.MeshLambertMaterial({map:t,vertexColors:true});}
+/* hiusrajan korkeus kulman mukaan: otsa, ohimot, korvan ympäri, niska */
+const sbHL=a=>{const q=Math.abs(a);return sbI([[0,0.250],[0.55,0.247],[0.85,0.232],[1.10,0.212],[1.35,0.196],[1.50,0.186],[1.62,0.205],[1.95,0.208],[2.10,0.150],[2.5,0.108],[3.15,0.098]],q);};
+function sbHair(G,g,col,k,y1){const n=24,m=7,c=sbRGB(col),R=[];for(let i=0;i<=m;i++){const r=[];for(let j=0;j<=n;j++){const a=-Math.PI+(j%n)/n*TAU,h=sbHL(a),y=sbL(h,y1||0.3015,Math.pow(i/m,0.85)),f=i===0?-0.004:k*(0.65+0.5*sbN(a*5+3,y*70))*Math.min(1,i/2);r.push(sbHead(a,y,f));if(y>0.27)r[r.length-1][1]+=f*0.8*sbS(0.27,0.30,y);}R.push(r);}
+  sbGrid(G,g,R,{wrap:true,ctr:[0,0.18,0],c:(q,i,j)=>{const t=0.80+0.45*sbHash(j%n,i)-0.1;return [c[0]*t,c[1]*t,c[2]*t];}});}
+/* päähine: hg = helm | cap | bare; palauttaa [värillinen osa, tummat osat] */
+function sbHat(hg,hair,v){const key='hat'+hg+(hg==='helm'?'':hair)+v;if(SBG[key])return SBG[key];const G=sbNew(),D=c=>sbRGB(c);
+  if(hg==='helm'){const rim=a=>{const q=Math.abs(a);return sbI([[0,0.226],[0.7,0.222],[1.05,0.203],[1.35,0.168],[1.75,0.158],[2.2,0.142],[3.15,0.136]],q);},pt=(a,f,k)=>{const y0=rim(a),s=Math.sin(a),c=Math.cos(a),q=Math.pow(Math.cos(f),0.80),fl=(1-Math.min(1,f*4))*0.007;return [s*(0.1125+k+fl)*q,y0+(0.3265+k-y0)*Math.pow(Math.sin(f),0.92),-0.004+c*(0.1300+k+fl)*q];},R=[],n=24;
+    const row=(f,k)=>{const r=[];for(let j=0;j<=n;j++)r.push(pt(-Math.PI+(j%n)/n*TAU,f,k));return r;};{const q=row(0,-0.016);q.forEach(p=>{p[1]+=0.012;});R.push(q);}{const q=row(0,-0.004);q.forEach(p=>{p[1]-=0.003;});R.push(q);}for(let i=0;i<=7;i++)R.push(row(i/7*Math.PI/2,0));
+    sbGrid(G,'col',R,{wrap:true,ctr:[0,0.22,-0.004],ru:2,c:(q,i,j)=>i===0?0.30:i===1?0.55:i===2?0.80:0.90+0.10*sbN(j*0.9,i*1.3)});
+    /* kiinnike, kiskot, vastapaino, leukahihna, suojalasit */
+    sbBox(G,'dark',[0,0.262,0.124],[0.034,0.042,0.014],{e:0.004,c:D(0x1c1d1f),r:[-0.32,0,0]});for(const s of [-1,1]){sbBox(G,'dark',[s*0.1060,0.226,-0.002],[0.012,0.017,0.092],{e:0.003,c:D(0x202123),r:[0,0,s*-0.10]});sbTube(G,'dark',[[1.32,0.186],[1.25,0.150],[1.16,0.115],[1.00,0.084],[0.62,0.061],[0,0.053]].map(([a,y])=>sbHead(s*a,y,0.0016)),0.0042,{n:5,c:D(0x23241f),up:[0,0.2,1]});sbTube(G,'dark',[[1.98,0.176],[1.62,0.142],[1.20,0.118]].map(([a,y])=>sbHead(s*a,y,0.0022)),0.0040,{n:5,c:D(0x23241f),up:[0,0.2,1]});}
+    sbBox(G,'dark',[0,0.200,-0.137],[0.062,0.040,0.016],{e:0.006,c:D(0x2a2b26),r:[0.18,0,0]});
+    if(v===1){const L=[],F=[];for(let i=0;i<=4;i++){const l=[],f=[];for(let j=0;j<=12;j++){const a=-0.98+j/12*1.96,y=sbL(0.240,0.284,i/4),p=pt(a,Math.asin(clamp((y-rim(a))/(0.3265-rim(a)),0,1)),(i===0||i===4||j===0||j===12)?0.001:0.014);l.push([p[0],y,p[2]]);}L.push(l);}sbGrid(G,'dark',L,{ctr:[0,0.25,0],c:(q,i,j)=>i===0||i===4||j===0||j===12?D(0x1a1b1c):i===1||i===3||j===1||j===11?D(0x222325):D(0x33383a)});
+      const B=[];for(const y of [0.252,0.274])B.push([...Array(25)].map((_,j)=>{const a=0.94+j/24*(TAU-1.88),aa=a>Math.PI?a-TAU:a,p=pt(aa,Math.asin(clamp((y-rim(aa))/(0.3265-rim(aa)),0,1)),0.0035);return [p[0],y,p[2]];}));sbGrid(G,'dark',B,{ctr:[0,0.26,0],c:D(0x1d1e1e)});}}
+  else{if(hg==='cap'){sbHair(G,'dark',hair,0.006,0.262);const n=26,H=[[0.226,0.0885,0.1065],[0.229,0.0915,0.1095],[0.250,0.0925,0.1105],[0.276,0.0890,0.1070],[0.294,0.0760,0.0920],[0.303,0.0500,0.0620],[0.306,0.002,0.002]],R=H.map(q=>{const r=[];for(let j=0;j<=n;j++){const a=-Math.PI+(j%n)/n*TAU,bk=Math.cos(a)<0?0.010*Math.cos(a)*(q[0]<0.24?1:0.3):0;r.push([Math.sin(a)*q[1],q[0]+bk+(Math.cos(a)>0&&q[0]>0.27&&q[0]<0.304?0.006*Math.cos(a):0),-0.003+Math.cos(a)*q[2]]);}return r;});
+      sbGrid(G,'col',R,{wrap:true,ru:2,ctr:[0,0.24,0],c:(q,i,j)=>(i===0?0.5:i===1?0.78:0.95)*(j%Math.round(n/6)===0?0.86:1)});
+      const B=[],m=10;for(let i=0;i<=5;i++){const t=i/5,r=[];for(let j=0;j<=m;j++){const f=-1+j/m*2,a=f*1.02,ex=0.066*Math.pow(Math.max(0,1-Math.pow(Math.abs(f),2.6)),0.6)*t;r.push([Math.sin(a)*(0.0905+ex*0.12),0.2285-0.020*f*f*t-0.010*t,-0.003+Math.cos(a)*0.1085+ex]);}B.push(r);}const U=B.map(r=>r.map(p=>[p[0],p[1]-0.0045,p[2]]));sbGrid(G,'col',B,{ctr:[0,0.10,0.10],c:(q,i)=>i===5?0.7:0.88});sbGrid(G,'col',U,{ctr:[0,0.40,0.10],c:0.42});}
+    else sbHair(G,'dark',hair,0.011);
+    if(v===3){/* aurinkolasit */const L=[];for(let i=0;i<=3;i++){const r=[];for(let j=0;j<=14;j++){const x=-0.063+j/14*0.126,b=Math.abs(x)<0.010?0.4:1,y=0.186+(i/3-0.5)*0.030*b+0.003;r.push([x,y,0.106-Math.pow(Math.abs(x)/0.063,2.4)*0.040+(i===0||i===3?-0.002:0)]);}L.push(r);}sbGrid(G,'dark',L,{ctr:[0,0.187,0],c:D(0x101114)});for(const s of [-1,1])sbTube(G,'dark',[[s*0.063,0.192,0.066],[s*0.080,0.190,0.030],[s*0.086,0.184,-0.018]],0.0026,{n:5,c:D(0x101114)});}}
+  if(!G.g.col)return SBG[key]=[null,sbGeo(G,['dark'],false)];const mk=k=>{const Q=sbNew(),m={},I=G.g[k];Q.g[k]=I.map(i=>{if(m[i]==null){m[i]=Q.p.length/3;Q.p.push(G.p[i*3],G.p[i*3+1],G.p[i*3+2]);Q.n.push(G.n[i*3],G.n[i*3+1],G.n[i*3+2]);Q.c.push(G.c[i*3],G.c[i*3+1],G.c[i*3+2]);Q.u.push(G.u[i*2],G.u[i*2+1]);}return m[i];});return sbGeo(Q,[k],false);};
+  return SBG[key]=[mk('col'),mk('dark')];}
+
+/* ---------- rynnäkkökivääri ---------- */
+function sbGun(){if(SBG.gun)return SBG.gun;const G=sbNew(),g='dark',K=sbRGB(0x232528),K2=sbRGB(0x1a1b1d),P=sbRGB(0x34352f),B=(c,s,o)=>sbBox(G,g,c,s,Object.assign({e:0.005,c:K},o||{}));
+  B([0,0.034,0.310],[0.046,0.052,0.330]);B([0,-0.004,0.265],[0.042,0.046,0.215],{c:K2});B([0.024,0.036,0.330],[0.004,0.020,0.075],{e:0.0015,c:sbRGB(0x55585c)});B([-0.030,0.052,0.180],[0.016,0.012,0.030],{e:0.003,c:K2});
+  /* lipas kaartuu eteenpäin */
+  for(let i=0;i<5;i++)B([0,-0.040-i*0.030,0.350+i*i*0.0032],[0.028,0.036,0.062-i*0.001],{e:0.004,c:i%2?sbRGB(0x2b2c2a):sbRGB(0x32332f),r:[-0.05-i*0.045,0,0]});
+  /* kahva, liipaisin ja kaari */
+  B([0,-0.064,0.186],[0.032,0.100,0.044],{e:0.010,c:P,r:[0.34,0,0]});sbTube(G,g,[[0,-0.024,0.232],[0,-0.050,0.240],[0,-0.052,0.282],[0,-0.024,0.290]],0.0035,{n:5,c:K2,up:[1,0,0]});B([0,-0.036,0.256],[0.006,0.026,0.008],{e:0.002,c:K2,r:[0.2,0,0]});
+  /* perä */
+  sbTube(G,g,[[0,0.030,0.150],[0,0.030,0.145],[0,0.028,-0.020]],[0.014,0.016,0.016],{n:8,c:K2,up:[1,0,0]});B([0,0.012,-0.030],[0.038,0.088,0.150],{e:0.012,c:P});B([0,0.004,-0.112],[0.040,0.118,0.022],{e:0.007,c:sbRGB(0x17181a)});B([0,-0.032,0.030],[0.022,0.020,0.080],{e:0.006,c:P,r:[0.36,0,0]});
+  /* etutukki kiskoineen, piippu ja suujarru */
+  B([0,0.030,0.595],[0.050,0.056,0.230],{e:0.012,c:P});for(let i=0;i<6;i++)for(const s of [-1,1])B([s*0.0255,0.030,0.505+i*0.036],[0.003,0.018,0.022],{e:0.001,c:sbRGB(0x101112)});B([0,0.064,0.440],[0.024,0.012,0.520],{e:0.003,c:K2});for(let i=0;i<10;i++)B([0,0.0715,0.21+i*0.052],[0.025,0.005,0.020],{e:0.001,c:sbRGB(0x2a2c2f)});
+  const rl=[[0,0.032,0.700],[0,0.032,0.720],[0,0.032,0.930]];sbTube(G,g,rl,[0.013,0.0105,0.0095],{n:8,c:K,up:[1,0,0]});sbTube(G,g,[[0,0.032,0.925],[0,0.032,0.935],[0,0.032,0.965],[0,0.032,0.975],[0,0.032,1.015]],[0.013,0.0165,0.0165,0.014,0.0155],{n:8,c:K2,up:[1,0,0]});B([0,0.062,0.745],[0.010,0.052,0.016],{e:0.003,c:K2});B([0,-0.020,0.640],[0.026,0.066,0.030],{e:0.008,c:P,r:[-0.2,0,0]});
+  /* punapistetähtäin */
+  B([0,0.082,0.330],[0.030,0.016,0.060],{e:0.004,c:K2});sbTube(G,g,[[0,0.112,0.288],[0,0.112,0.292],[0,0.112,0.372],[0,0.112,0.376]],[0.020,0.0235,0.0235,0.020],{n:10,c:q=>q[2]>0.374&&Math.hypot(q[0],q[1]-0.112)<0.019?sbRGB(0x5a2c20):K2,up:[1,0,0]});
+  return SBG.gun=sbGeo(G,[g],false);}
+
+/* ---------- pinnat ---------- */
+function sbCamoT(pal){const key='camo'+pal.join();if(SBT[key])return SBT[key];const t=canvasTex(256,256,(g,w,h)=>{let sd=7;const R=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};g.fillStyle=hexS(pal[0]);g.fillRect(0,0,w,h);
+    for(let c=1;c<pal.length;c++)for(let i=0;i<(c===pal.length-1?16:26);i++){const x=R()*w,y=R()*h,a=R()*3,n=3+Math.floor(R()*3),B=[];for(let k=0;k<n;k++)B.push([(R()-0.5)*34,(R()-0.5)*16,6+R()*13,3+R()*6,R()*3]);g.fillStyle=hexS(pal[c]);for(const ox of [-w,0,w])for(const oy of [-h,0,h])for(const b of B){g.beginPath();g.ellipse(x+ox+Math.cos(a)*b[0]-Math.sin(a)*b[1],y+oy+Math.sin(a)*b[0]+Math.cos(a)*b[1],b[2],b[3],a+b[4]*0.3,0,TAU);g.fill();}}
+    const im=g.getImageData(0,0,w,h),D=im.data;for(let i=0;i<D.length;i+=4){const p=i>>2,x=p%w,y=p/w|0,k=0.93+0.08*((x+y)%4<2?1:0)+0.08*(sbHash(x,y)-0.5);D[i]*=k;D[i+1]*=k;D[i+2]*=k;}g.putImageData(im,0,0);});t.wrapS=t.wrapT=T.RepeatWrapping;return SBT[key]=t;}
+function sbClothT(){if(SBT.cloth)return SBT.cloth;const t=canvasTex(128,128,(g,w,h)=>{const im=g.createImageData(w,h),D=im.data;for(let i=0;i<D.length;i+=4){const p=i>>2,x=p%w,y=p/w|0,k=0.90+0.07*((x+y)%4<2?1:0)+0.07*(sbHash(x,y)-0.5)+0.05*Math.sin(x/w*TAU*2)*Math.sin(y/h*TAU*2);D[i]=D[i+1]=D[i+2]=k*255;D[i+3]=255;}g.putImageData(im,0,0);});t.wrapS=t.wrapT=T.RepeatWrapping;return SBT.cloth=t;}
+const SBCM={city:[0x5d6349,0x474f37,0x6f664f,0x33342a],field:[0x5a6345,0x424c32,0x74694d,0x2e3028],snow:[0xd2d8dc,0xb4bdc4,0x98a3ab,0xc4cbd0]};
+/* kentän oma asukuvio: samat värit kuin ennen, vain hieman hillitympinä */
+function sbPal(id){const p=CAMO[id];if(!p||p===CAMO.city)return SBCM.city;if(p===CAMO.field)return SBCM.field;if(p===CAMO.snow)return SBCM.snow;return p.map(c=>{const q=sbRGB(c),g=(q[0]+q[1]+q[2])/3,f=v=>Math.round(clamp(sbL(v,g,0.14),0,1)*255);return f(q[0])<<16|f(q[1])<<8|f(q[2]);});}
+function sbMat(k,c,skin){const key=k+c+(skin?'s':'');if(SBM[key])return SBM[key];const o={vertexColors:true,skinning:!!skin};if(k==='camo'){o.map=sbCamoT(sbPal(c));return SBM[key]=new T.MeshLambertMaterial(o);}if(k==='dark'){o.color=0xffffff;o.specular=0x161616;o.shininess=18;return SBM[key]=new T.MeshPhongMaterial(o);}o.color=c;if(k==='cloth')o.map=sbClothT();return SBM[key]=new T.MeshLambertMaterial(o);}
+/* osumakappaleet näkyvän kehon mukaan, lepoasennon mitoissa: [luu, alku, loppu, säde alussa, säde lopussa, litistys z] tai laatikko [luu, keskipiste, koko] */
+const SBHT={all:[[1,[0,0.80,-0.008],[0,1.06,-0.003],0.170,0.182,0.76],[3,[0,1.02,0],[0,1.50,-0.020],0.182,0.178,0.84]].concat(...[1,-1].map(d=>{const a=d>0?0:4;return [[8+a,[d*0.13,1.428,-0.067],[d*0.475,1.441,-0.067],0.084,0.068],[9+a,[d*0.45,1.441,-0.067],[d*0.80,1.436,-0.066],0.070,0.052],[10+a,[d*0.858,1.402,-0.064],[0.120,0.105,0.105]],[15+a,[d*0.094,0.93,0],[d*0.090,0.50,0.010],0.114,0.096],[16+a,[d*0.090,0.52,0.010],[d*0.090,0.09,-0.040],0.098,0.070],[17+a,[d*0.093,0.052,0.052],[0.112,0.116,0.320]]];})),
+ mil:[[4,[0,1.30,-0.245],[0.350,0.470,0.185]],[3,[0,1.215,0.150],[0.250,0.150,0.110]],[19,[-0.196,0.885,0],[0.050,0.230,0.090]],[1,[0,1.045,0],[0.400,0.120,0.330]]],coat:[[1,[0,0.48,0],[0,1.0,0],0.240,0.215,0.80]]};
+function sbHitG(q,k){if(SBG[k])return SBG[k];let g;if(q.length===3){g=new T.BoxGeometry(q[2][0],q[2][1],q[2][2]);g.translate(q[1][0],q[1][1],q[1][2]);}else{const a=new T.Vector3(...q[1]),b=new T.Vector3(...q[2]),d=b.clone().sub(a),l=d.length();g=new T.CylinderGeometry(q[4],q[3],l,10,1);g.applyMatrix4(new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),d.normalize())));if(q[5])g.scale(1,1,q[5]);g.translate((a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2);}g.applyMatrix4(CH.ibm[q[0]]);return SBG[k]=g;}
+/* uusi ulkoasu hahmolle s; k0 = skBuildin luut, look = värit, st = tyyppitiedot. Kaatuu tyhjään, jos jokin puuttuu: vanha hahmo jää. */
+function sbDress(s,mesh,bones,look,st){
+  const hid=TASceneryHidden(T),mil=st.kd==='mil',D=sbMat('dark',0,true),sk=sbSkin(look.neck),hd=look.hand===look.neck||SBSK[look.hand]!=null?sbSkin(look.hand):look.hand,C=c=>sbMat('cloth',c,true),P=c=>sbMat('plain',c,true);
+  const geo=sbBody(st.kd),mats=mil?[sbMat('camo',st.camo,true),D,P(hd),P(sk),C(st.vest),C(st.pack)]:[C(look.pants),P(look.shoe),C(look.top),P(sk),P(sk),C(st.shirt==null?0xffffff:st.shirt),C(st.tie||0x222222)].slice(0,SBO[st.kd].length);
+  const hg=sbHat(st.hg==='none'?'bare':st.hg,st.hair,st.hv),face=sbFace(st.skin,st.hair,st.beard),hG=sbHeadGeo();
+  mesh.geometry=geo;mesh.material=mats;mesh.userData.keep='v';mesh.frustumCulled=true; /* yhteinen muoto säilyy kentän vaihtuessa */
+  const own=s.civ?{civ:s,vis:1,keep:'v'}:{sol:s,vis:1,keep:'v'},R=(g,m,p,part)=>{const e=new T.Mesh(g,m);e.castShadow=true;e.receiveShadow=false;e.userData=Object.assign({part},own);p.add(e);return e;};
+  s.head.traverse(o=>{if(o.isMesh){o.material=hid;o.castShadow=false;}});const HV=new T.Group();HV.scale.set(rnd(0.97,1.05),rnd(0.97,1.02),rnd(0.98,1.03));s.head.add(HV);
+  R(hG,face,HV,'head');if(hg[0])R(hg[0],sbMat('cloth',st.helm),HV,'head');if(hg[1])R(hg[1],sbMat('dark',0),HV,'head');
+  if(s.gun){s.gun.traverse(o=>{if(o.isMesh){o.material=hid;o.castShadow=false;}});R(sbGun(),sbMat('dark',0),s.gun,'body');}
+  for(const o of st.gone||[]){o.material=hid;o.castShadow=false;}
+  const HI=(g,p,part)=>{const e=new T.Mesh(g,hid);e.userData=Object.assign({part},own);p.add(e);M.hitList.push(e);return e;};
+  for(const k of ['all',st.kd])(SBHT[k]||[]).forEach((q,i)=>HI(sbHitG(q,'ht'+k+i),bones[q[0]],'body'));
+  if(s.gun)[[[0,0.0,0.27],[0.060,0.290,0.340]],[[0,0.028,0.660],[0.064,0.125,0.460]],[[0,0.010,-0.045],[0.050,0.140,0.180]]].forEach(([c,d],i)=>HI(SBG['htg'+i]||(SBG['htg'+i]=new T.BoxGeometry(d[0],d[1],d[2]).translate(c[0],c[1],c[2])),s.gun,'body'));
+  HI(SBG.hth||(SBG.hth=new T.SphereGeometry(1,12,9)),s.head,'head').position.set(0,0.186,0);const hh=s.head.children[s.head.children.length-1];hh.scale.set(0.120,0.150,0.142);
+}
+/* ===== HAHMOJEN UUSI ULKOASU LOPPUU ===== */
+function skBuild(s,look,st){
   const C=chInit();if(!C)return false;
   try{
     const g=s.g,keep=[],hide=[];
@@ -7343,10 +7561,13 @@ function skBuild(s,look){
     const tor=holder(bones[3],C.torso),hl={};
     const hand=(side)=>hl[side]||(hl[side]=holder(bones[side==='R'?14:10],side==='R'?C.handR:C.handL));
     for(const o of keep){const t=o.userData.keep;
-      if(t==='torso')tor.add(o);
+      if(t==='torso'&&st&&o.userData.bomb)(k.tb||(k.tb=holder(bones[3],{p:s.prop==='coat'?C.torso.p.clone().setY(C.torso.p.y-0.10):C.torso.p,q:C.torso.q,s:s.prop==='coat'?new T.Vector3(0.84,1,0.98):new T.Vector3(0.95,1,1.18)}))).add(o);
+      else if(t==='torso')tor.add(o);
       else if(t==='handR'){hand('R').add(o);o.position.x+=0.02;o.position.y+=0.56;o.position.z-=0.05;}
       else if(t==='handL'){hand('L').add(o);o.position.x-=0.02;o.position.y+=0.56;o.position.z-=0.05;}
       else if(t==='phone'){const h=k.ph||(k.ph=holder(bones[14],C.phone.hold));h.add(o);o.position.set(0.015,0.02,-0.015);}}
+    // uusi ulkoasu (vanha jää, jos tämä ei onnistu)
+    if(st){const g0=mesh.geometry,m0=mesh.material;try{sbDress(s,mesh,bones,look,st);}catch(e){console.warn('hahmon ulkoasu',e);mesh.geometry=g0;mesh.material=m0;}}
     // ase rintakehän luuhun
     if(s.gun){bones[4].add(s.gun);s.gun.scale.copy(C.low.gun.s);}
     skUpd(s,0);
@@ -8485,7 +8706,7 @@ function mzSoldier(x,z,dark){
   const o=dark?{vest:0x8a8f96,helm:0x9a9fa6,pack:0x5a5f66}:{vest:0x2a2a2e,helm:0x1e1e22,pack:0x1a1a1a};
   const s=makeSoldier(x,z,Object.assign({mode:'maze',extra:{}},o));
   s.mzHide=true;s.noArrow=true;s.noAlert=true;s.up=false;s.custom=mzCustom;s.g.position.y=H(x,z);
-  if(dark)s.g.traverse(o=>{if(o.isMesh&&o.material&&o.material.emissive){o.material=o.material.clone();o.material.emissive.setHex(0x3a352d);}});
+  if(dark)s.g.traverse(o=>{if(!o.isMesh||!o.material||o.material.visible===false)return;const em=q=>{if(!q.emissive)return q;q=q.clone();q.emissive.setHex(0x3a352d);return q;};o.material=Array.isArray(o.material)?o.material.map(em):em(o.material);});
   return s;}
 function mzCustom(s,dt){
   const g=s.g,cp=camera.position,A=s.az;let aim=false;s.moving=0;
@@ -9294,7 +9515,7 @@ setInterval(()=>{const fail=botVis('result')&&$('resTitle').classList.contains('
   if(p){p.textContent=t2;p.style.opacity=ok?1:0.5;p.classList.toggle('hidden',BOT.on||endP||!!(M&&M.def&&M.def.id==='rest'));}},400);
 /* mitä ammutaan seuraavaksi: laserampuja ensin, sitten lähestyvät terroristit, muuten lähin */
 /* Simon kohde harjoitusradalla: ensimmäinen pystyssä oleva taulu tai hahmo, pää ensin */
-function botPart(t){let r=null;t.g.traverse(m=>{if(m.isMesh&&m.userData&&m.userData.part==='head')r=m;});if(!r)t.g.traverse(m=>{if(!r&&m.isMesh&&m.userData&&m.userData.part==='body')r=m;});return r;}
+function botPart(t){let r=null;t.g.traverse(m=>{if(m.isMesh&&m.userData&&m.userData.part==='head'&&!m.userData.vis)r=m;});if(!r)t.g.traverse(m=>{if(!r&&m.isMesh&&m.userData&&m.userData.part==='body')r=m;});return r;}
 function botPick(){
   const id=M.def.id;
   if(id==='rescue'){const R=M.resc;return R&&R.st==='swing'&&R.rope.visible?{k:'rope',m:R.rope,R}:null;}
