@@ -171,7 +171,7 @@ root.TAFinishWagon=function(T,g,z,y,x,l,type,col){
   for(let dx of [-4,-2,0,2,4])b.rod(steel,[dx,3.09,-.42],[dx,3.09,.42],.018);
  }else if(type==='gon'){
   for(let s of [-1,1]){
-   b.box(c,0,.75,s*1.30,l-.06,.90,.17);
+   b.box(c,0,.75,s*1.29,l-.06,.90,.15);
    ribs(b,-half+.09,half-.09,.37,1.16,s*1.39,s,c,18);
    b.box(steel,0,1.21,s*1.32,l,.10,.20,'metal');
   }
