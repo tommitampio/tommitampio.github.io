@@ -1,5 +1,6 @@
 HumanForge: https://github.com/abdulrehman043/humanforge
 MakeHuman/MPFB assets: CC0 1.0, see LICENSE.ASSETS.md
+../ta-people.js (siviilit) on tehty naista samoista CC0-aineistoista (kehot, vaatteet, hiukset, ihot).
 
 MIT License
 
