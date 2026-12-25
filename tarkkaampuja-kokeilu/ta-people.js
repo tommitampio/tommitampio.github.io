@@ -73,7 +73,9 @@ function paint(cv,o){const g=cv.getContext('2d'),w=cv.width,h=cv.height,dark=o.t
   ov(4,rgbs(hc,o.h>0x909090?0.72:0.62),o.g==='f'?0.72:1.15);ov(7,'rgb(26,18,15)',o.g==='f'?1.25:0.4);
   /* silmä */const s=w/256,x=217*s,y=2*s,n=36*s,c0=x+n/2,c1=y+n/2;let gr=g.createRadialGradient(c0,c1,n*0.1,c0,c1,n*0.6);gr.addColorStop(0,'#cfcac4');gr.addColorStop(0.7,'#beb7b0');gr.addColorStop(1,'#8d8580');g.fillStyle=gr;g.fillRect(x-1,y-1,n+2,n+2);
   g.fillStyle=EYES[o.e||0];g.beginPath();g.arc(c0,c1,n*0.235,0,7);g.fill();g.lineWidth=n*0.03;g.strokeStyle='rgba(15,10,8,.75)';g.stroke();g.fillStyle='#080808';g.beginPath();g.arc(c0,c1,n*0.10,0,7);g.fill();g.fillStyle='rgba(40,28,24,.42)';g.fillRect(x-1,y-1,n+2,n*0.30);g.fillStyle='#fff';g.beginPath();g.arc(c0+n*0.075,c1-n*0.085,n*0.048,0,7);g.fill();}
-function faceMat(o,low){const k='f'+[o.g,o.v,o.t,o.h,o.scalp,o.beard,o.age,o.e,o.lip,low?1:0].join('_');return mat(k,()=>{const c=document.createElement('canvas');c.width=low?128:256;c.height=low?256:512;const g=c.getContext('2d'),sk=mulHex(o.t>4?DARK:LIGHT,TONES[o.t]);g.fillStyle=rgbs(sk);g.fillRect(0,0,c.width,c.height);const t=new T.CanvasTexture(c);t.flipY=false;t.anisotropy=4;whenReady(()=>{paint(c,o);t.needsUpdate=true;});return new T.MeshLambertMaterial({map:t,vertexColors:true,skinning:true});});}
+const fkey=(o,low)=>[o.g,o.v,o.t,o.h,o.scalp,o.beard,o.age,o.e,o.lip,low?1:0].join('_');
+function faceTex(o,low){const k='f'+fkey(o,low);if(D.tex[k])return D.tex[k];const c=document.createElement('canvas');c.width=low?128:256;c.height=low?256:512;const g=c.getContext('2d'),sk=mulHex(o.t>4?DARK:LIGHT,TONES[o.t]);g.fillStyle=rgbs(sk);g.fillRect(0,0,c.width,c.height);const t=new T.CanvasTexture(c);t.flipY=false;t.anisotropy=4;whenReady(()=>{paint(c,o);t.needsUpdate=true;});return D.tex[k]=t;}
+function faceMat(o,low,rigid){return mat((rigid?'fr':'f')+fkey(o,low),()=>new T.MeshLambertMaterial({map:faceTex(o,low),vertexColors:true,skinning:!rigid}));}
 
 /* ---------- ihmiset: kullakin oma muoto, iho, hiukset ja ikä ---------- */
 const HC={musta:0x17120f,tummanruskea:0x2f2018,ruskea:0x4a3222,pahkina:0x6b4629,tummavaalea:0x8d6c43,vaalea:0xb8955f,punainen:0x8c4523,harmaa:0x86827c,valkoinen:0xc6c3bd};
@@ -149,6 +151,41 @@ function figure(t3,o,pose,low){init(t3);const S=D.sk[o.g],root=new T.Group(),bon
   return {g:root,bones,pose(n){cur=n;const Q=S.pose[n];bones.forEach((b,i)=>{if(i)b.quaternion.copy(Q[i]);});bones[1].position.copy(S.hip[n]);},
     swing(t,k){const Q=S.pose[cur];for(const [i,a,f,p] of [[15,0.20,3.1,0],[19,0.24,2.7,1.9],[16,0.16,3.1,0.8],[20,0.18,2.7,2.6]]){q.setFromAxisAngle(X,a*k*Math.sin(t*f+p));bones[i].quaternion.copy(Q[i]).multiply(q);}q.setFromAxisAngle(Z,0.06*k*Math.sin(t*1.7));bones[2].quaternion.copy(Q[2]).multiply(q);}};}
 
+/* ---------- sotilaat: omat kasvot kypärän, lakin tai hiusten alle ----------
+   Pää on jäykkä kappale pelin päärunkoryhmässä, joten katseen kääntyminen, osumat ja liikkeet pysyvät ennallaan. */
+const TRP=MEN.map((p,i)=>i).filter(i=>!(MEN[i].a>0.5)&&MEN[i].h!=='kalju'),EY=[0,0.1845,0.098],HK=0.965;
+/* mies vuorotellen: samaa ei tule kahdesti, ennen kuin kaikki 16 on käytetty. old = harmaapartainen vanhus */
+function troop(U,old){if(old)return {p:MEN[9],skin:skinHex(MEN[9])};let c=TRP.filter(i=>!U[i]);if(!c.length){for(const i of TRP)delete U[i];c=TRP;}const i=c[Math.floor(Math.random()*c.length)];U[i]=1;return {p:MEN[i],skin:skinHex(MEN[i])};}
+function headRigid(v){const key='r'+v;if(D.geo[key])return D.geo[key];const q=D.head,e=D.sk.m.eye,o=v*q.nv*3,P=[],N=[],U=[],A=[],F=[],I=[],C={};
+  const ax=y=>-0.030+0.62*Math.min(y,0.06),low=(x,y,z)=>{const r=z-ax(y);return y-0.041-0.013*r/(Math.hypot(x,r)||1);};
+  for(let i=0;i<q.nv;i++){const a=o+i*3,x=q.p[a]/16000-e.x+EY[0],y=q.p[a+1]/16000-e.y+EY[1],z=q.p[a+2]/16000-e.z+EY[2];P.push(x,y,z);N.push(q.n[a],q.n[a+1],q.n[a+2]);U.push(q.uv[i*2],q.uv[i*2+1]);A.push(q.ao[i]);F.push(low(x,y,z));}
+  /* pää leikataan leuan alta ja niskasta: alla jatkuu univormun vartalon kaula, joka pysyy kauluksessa, kun pää kääntyy */
+  const cut=(a,b)=>{const K=a<b?a+'_'+b:b+'_'+a;if(C[K]!=null)return C[K];const t=F[a]/(F[a]-F[b]),n=F.length,L=(Q,m)=>{for(let c=0;c<m;c++)Q.push(Q[a*m+c]+(Q[b*m+c]-Q[a*m+c])*t);};L(P,3);L(N,3);L(U,2);L(A,1);F.push(0);return C[K]=n;};
+  for(let i=0;i<q.ni;i+=3){const t=[q.i[i],q.i[i+1],q.i[i+2]],p=[];for(let c=0;c<3;c++){const a=t[c],b=t[(c+1)%3];if(F[a]>0)p.push(a);if((F[a]>0)!==(F[b]>0))p.push(cut(a,b));}for(let c=1;c+1<p.length;c++)I.push(p[0],p[c],p[c+1]);}
+  const nv=F.length,B=new Uint8Array(nv),NN=new Int8Array(nv*3);
+  for(let i=0;i<nv;i++){const x=P[i*3],y=P[i*3+1],c=ax(y),z=P[i*3+2]-c,r=Math.hypot(x,z)||1,d=z/r,u=clamp(1-F[i]/(0.026+0.052*clamp((0.25-d)/0.7,0,1)),0,1),w=(d>0.3&&y>0.056)?0:u*u*(3-2*u),k=1+(Math.min(r,0.0545)/r-1)*w,m=[x/r,-0.12,z/r];P[i*3]=x*k;P[i*3+2]=z*k+c;for(let t=0;t<3;t++)NN[i*3+t]=Math.round(N[i*3+t]*(1-w)+m[t]*126*w);B[i]=Math.round(A[i]*(1-0.13*clamp((0.085-y)/0.03,0,1)));}
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(P,3));geo.setAttribute('normal',new T.BufferAttribute(NN,3,true));geo.setAttribute('uv',new T.BufferAttribute(new Uint16Array(U),2,true));geo.setAttribute('color',new T.BufferAttribute(col3(B,nv),3,true));geo.setIndex(I);geo.computeBoundingSphere();return D.geo[key]=geo;}
+/* kasvojen pinta suunnassa a (0 = nenä) korkeudella y: säde pään keskeltä ulos */
+function surf(v,a,y){const G=headRigid(v),P=G.attributes.position.array,I=G.index.array,dx=Math.sin(a),dz=Math.cos(a);let best=0;
+  for(let i=0;i<I.length;i+=3){const A=I[i]*3,B=I[i+1]*3,C=I[i+2]*3,ya=P[A+1],yb=P[B+1],yc=P[C+1];if((ya<y&&yb<y&&yc<y)||(ya>y&&yb>y&&yc>y))continue;const p=[];for(const [m,n] of [[A,B],[B,C],[C,A]]){const u=P[m+1],w=P[n+1];if((u<y)!==(w<y)){const t=(y-u)/(w-u);p.push([P[m]+(P[n]-P[m])*t,P[m+2]+(P[n+2]-P[m+2])*t]);}}
+    if(p.length<2)continue;const [q,r]=p,ex=r[0]-q[0],ez=r[1]-q[1],d=dx*ez-dz*ex;if(Math.abs(d)<1e-9)continue;const t=(q[0]*ez-q[1]*ex)/d,s=(q[0]*dz-q[1]*dx)/d;if(t>best&&s>=-1e-4&&s<=1.0001)best=t;}
+  return [dx*best,y,dz*best];}
+/* leukahihna kasvojen mukaan, yhdistetään kypärän tummiin osiin (ei lisää piirtokutsuja) */
+function helmGeo(g1,v){const key='hd'+v+g1.uuid;if(D.geo[key])return D.geo[key];const G=headRigid(v),A=G.attributes.position.array;let ch=1;for(let i=0;i<A.length;i+=3)if(Math.abs(A[i])<0.012&&A[i+2]>0.055&&A[i+1]>0.02)ch=Math.min(ch,A[i+1]);
+  const p0=g1.attributes.position,n0=g1.attributes.normal,c0=g1.attributes.color,P=Array.from(p0.array),N=Array.from(n0.array),C=Array.from(c0.array),I=Array.from(g1.index.array),Y=y=>ch+0.006+(y-0.053)*(0.186-ch-0.006)/0.133;
+  const strap=L=>{const b=P.length/3,n=L.length;L.forEach((q,i)=>{const a=L[Math.max(0,i-1)],c=L[Math.min(n-1,i+1)],tx=c[0]-a[0],ty=c[1]-a[1],tz=c[2]-a[2],l=Math.hypot(tx,ty,tz)||1,r=Math.hypot(q[0],q[2])||1,o=[q[0]/r,0,q[2]/r],w=[(ty*o[2]-tz*o[1])/l,(tz*o[0]-tx*o[2])/l,(tx*o[1]-ty*o[0])/l];
+      for(const [u,h] of [[-1,0.0004],[-1,0.0036],[1,0.0036],[1,0.0004]]){for(let k=0;k<3;k++){const z=q[k]+w[k]*u*0.0062+o[k]*h;P.push((z-EY[k])/HK+EY[k]);N.push(o[k]*0.8+w[k]*u*0.6);C.push([0.040,0.041,0.034][k]);}}});
+    for(let i=0;i<n-1;i++)for(let k=0;k<3;k++){const a=b+i*4+k,c=a+1,d=a+4,e=c+4;I.push(a,d,c,c,d,e,a,c,d,c,e,d);}};
+  for(const s of [-1,1]){strap([[1.32,0.190],[1.27,0.160],[1.20,0.128],[1.08,0.098],[0.84,0.073],[0.48,0.058],[0,0.053]].map(([a,y])=>surf(v,s*a,Y(y))));strap([[1.94,0.172],[1.72,0.146],[1.42,0.130],[1.18,0.120]].map(([a,y])=>{const p=surf(v,s*a,Y(y)),k=Math.min(1,0.0755/Math.max(1e-6,Math.abs(p[0])));return [p[0]*k,p[1],p[2]*k];}));}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setAttribute('color',new T.Float32BufferAttribute(C,3));g.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(P.length/3*2),2));g.setIndex(I);g.computeBoundingSphere();return D.geo[key]=g;}
+/* hius- ja lakkimuodot silmistä mitattuina */
+function hairAt(k){const key='y'+k;if(D.geo[key])return D.geo[key];const q=D.hair[k],P=new Float32Array(q.nv*3);for(let i=0;i<q.nv*3;i++)P[i]=q.p[i]/16000+EY[i%3];const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(P,3));geo.setAttribute('normal',new T.BufferAttribute(q.n.slice(0,q.nv*3),3,true));geo.setAttribute('uv',new T.BufferAttribute(q.uv,2,true));geo.setAttribute('color',new T.BufferAttribute(col3(q.ao,q.nv),3,true));geo.setIndex(new T.BufferAttribute(q.i,1));if(q.n1){geo.addGroup(0,q.ni-q.n1,0);geo.addGroup(q.ni-q.n1,q.n1,1);}geo.computeBoundingSphere();return D.geo[key]=geo;}
+function trooper(C){init(C.T);const {HV,tro,hat,col,own,low,helm,mats}=C,p=tro.p,hc=HC[p.c],add=(g,m,par)=>{const e=new T.Mesh(g,m);e.castShadow=true;e.receiveShadow=true;e.userData=Object.assign({part:'head'},own);par.add(e);return e;};
+  add(headRigid(p.v),faceMat({g:'m',v:p.v,t:p.t,h:hc,scalp:p.h==='kaljuna'?0:1,beard:p.b||0,age:p.a||0,e:p.e,lip:null},low,true),HV);
+  if(hat==='helm'){const h=new T.Group();h.scale.setScalar(HK);h.position.set(0,EY[1]*(1-HK),EY[2]*(1-HK));HV.add(h);if(helm[0])add(helm[0],mats[0],h);add(helmGeo(helm[1],p.v),mats[1],h);}
+  else if(hat==='cap')add(hairAt('cap'),D.hair.cap.n1?[M_.hat(col),M_.hat(0x1d1d20)]:M_.hat(col),HV);
+  else if(p.h!=='kaljuna'&&p.h!=='siili')add(hairAt(p.h),M_.hair(hc),HV);}
+
 /* ---------- seisoma-asento: rento ryhti taisteluasennon tilalle, hengitys ja katse ---------- */
 const LEGS=[1,15,16,17,18,19,20,21,22];let QA=null,AY=null,AX=null;
 function stance(s,k,dt,want){const HL_=k.ppl&&k.ppl.hl;if(HL_&&!s.alive&&HL_.scale.y>0.4)HL_.scale.y=Math.max(0.4,HL_.scale.y-dt*1.6); /* kaatuessa pitkät hiukset eivät työnny rinnan läpi */
@@ -162,5 +199,5 @@ function stance(s,k,dt,want){const HL_=k.ppl&&k.ppl.hl;if(HL_&&!s.alive&&HL_.sca
 function phone(k){const p=k.ppl;if(!p)return false;const Q=D.sk[p.g].pose[8];for(let i=11;i<15;i++)k.b[i].quaternion.copy(Q[i]);return true;}
 function phoneSeat(g){init(T||root.THREE);const S=D.sk[g],m=new T.Matrix4().makeTranslation(S.eye.x-0.103,S.eye.y-0.004,S.eye.z-0.070);m.multiply(new T.Matrix4().makeRotationFromEuler(new T.Euler(-0.30,0.12,0.14)));return new T.Matrix4().multiplyMatrices(S.ibm[6],m);}
 function height(g){const R=Math.random;return g==='f'?0.855+R()*0.095:0.955+R()*0.115;}
-root.TAPeople={init,pick,dress,figure,stance,phone,phoneSeat,height,N:{m:MEN.length,f:WOMEN.length},MEN,WOMEN,get data(){return D;}};
+root.TAPeople={init,pick,dress,figure,troop,trooper,stance,phone,phoneSeat,height,N:{m:MEN.length,f:WOMEN.length},MEN,WOMEN,get data(){return D;}};
 })(window);
