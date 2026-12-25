@@ -523,7 +523,7 @@ body.coaching #hint{display:none!important}
   <div class="rbtns"><button id="bNext">Seuraava</button><div class="row"><button id="bRetry" class="alt">Uudelleen</button><button id="bRShop" class="alt">Asepaja</button><button id="bMenu" class="alt">Tehtävät</button></div><button id="bHint" class="alt hidden" style="margin-top:6px;background:#5a4a10;border:1px solid #ffd84a">💡 Vihje</button><button id="bBot" class="alt hidden" style="margin-top:6px;background:#1c2a1c;border:1px solid #7dff9a">🤫 Simo hoitaa</button></div>
 </div></div>
 
-<script src="ta-people.js?v=4"></script>
+<script src="ta-people.js?v=5"></script>
 <script>
 window.addEventListener('error',e=>{const d=document.createElement('div');d.style.cssText='position:fixed;bottom:0;left:0;right:0;background:#a00;color:#fff;padding:8px;font:13px sans-serif;z-index:99';d.textContent='Virhe: '+e.message+(e.lineno?' (rivi '+e.lineno+')':'');document.body.appendChild(d);});
 (function(){
@@ -3273,16 +3273,16 @@ function setTherm(on){M.thApplied=on;document.body.classList.toggle('therm',on);
   scene.traverse(o=>{
     if(o.isSprite){if(on){if(o.scale.x>60&&o.visible){o.userData.thHid=true;o.visible=false;}}else if(o.userData.thHid){o.visible=true;delete o.userData.thHid;}return;}
     if(!o.isMesh||(M.du&&o===M.du.wat)||(o.material&&o.material.visible===false))return;
-    if(on){if(o.userData.m0th)return;const u=o.userData||{},q=u.sol||u.civ;let m;
+    if(on){if(o.m0th)return;const u=o.userData||{},q=u.sol||u.civ;let m;
       if(o.isSkinnedMesh)m=u.thB?(TH.skb||(TH.skb=new T.MeshBasicMaterial({color:0xff3a10,skinning:true}))):(TH.sk||(TH.sk=new T.MeshBasicMaterial({color:0xffd98a,skinning:true})));
       else if(q)m=u.bomb?TH.bomb:u.part==='head'?TH.hot:(q.gun&&o.parent===q.gun)?TH.gun:TH.hot2;
       else if(u.veh)m=u.veh.hot&&!u.cool?TH.hot2:TH.warm;
       else if(o.material&&o.material.side===T.BackSide&&o.material.vertexColors)m=TH.sky;
       else m=TH.cold;
-      o.userData.m0th=o.material;o.material=m;
+      o.m0th=o.material;o.material=m;
       /* yhteinen lämpöpinta: esineryhmän omat värit pois lämpökuvan ajaksi. Muuten kolmiulotteisuuskirjasto kaatuu, kun samaa pintaa käyttää myös väritön ryhmä */
       if(o.isInstancedMesh&&o.instanceColor){o.userData.ic0=o.instanceColor;o.instanceColor=null;}}
-    else if(o.userData.m0th){o.material=o.userData.m0th;delete o.userData.m0th;if(o.userData.ic0){o.instanceColor=o.userData.ic0;delete o.userData.ic0;}}});}
+    else if(o.m0th){o.material=o.m0th;delete o.m0th;if(o.userData.ic0){o.instanceColor=o.userData.ic0;delete o.userData.ic0;}}});}
 
 /* ---------- jumal-moodi: napauta Äänitehosteet-nappia 20 kertaa ---------- */
 let godTaps=[],sfx0=null;
@@ -5610,7 +5610,11 @@ function buildBase(){
   /* vartiotorni ja kyläläinen olkihatussa */
   if(b.u.tower){const G=new T.Group(),x=14.6,z=-13.6;G.position.set(x,0,z);G.rotation.y=-0.8;scene.add(G);for(const a of [-1,1])for(const c of [-1,1])Z(new T.CylinderGeometry(0.09,0.12,4.2,7),wood,a*0.85,2.1,c*0.85,{parent:G,cast:true});for(const y of [1.3,2.9])for(const c of [-1,1]){Z(new T.BoxGeometry(1.8,0.08,0.06),wood2,0,y,c*0.88,{parent:G,rz:c*0.5});}
     Z(new T.BoxGeometry(2.3,0.14,2.3),wood2,0,4.2,0,{parent:G,cast:true});for(const c of [-1,1]){Z(new T.BoxGeometry(2.3,0.09,0.07),wood,0,5.05,c*1.1,{parent:G});Z(new T.BoxGeometry(0.07,0.09,2.3),wood,c*1.1,5.05,0,{parent:G});}
-    const m=R.gd=new T.Group();m.position.set(0,4.27,-0.3);G.add(m);Z(new T.CylinderGeometry(0.2,0.26,0.95,10),0x9c917a,0,1.1,0,{parent:m,cast:true});Z(new T.CylinderGeometry(0.17,0.15,0.75,8),0x3f5570,0,0.4,0,{parent:m});Z(new T.SphereGeometry(0.15,12,10),0x7c5238,0,1.75,0,{parent:m});Z(new T.CylinderGeometry(0.40,0.42,0.04,18),0xa8894e,0,1.84,0,{parent:m});Z(new T.CylinderGeometry(0.15,0.19,0.18,14),0xa8894e,0,1.93,0,{parent:m});Z(new T.BoxGeometry(0.06,0.09,1.25),0x3a2a1c,0.14,1.42,-0.45,{parent:m});R.gm=new T.Vector3(0.14,1.44,-1.1);R.gG=G;}
+    const m=R.gd=new T.Group();m.position.set(0,4.27,-0.3);G.add(m);Z(new T.CylinderGeometry(0.2,0.26,0.95,10),0x9c917a,0,1.1,0,{parent:m,cast:true});Z(new T.CylinderGeometry(0.17,0.15,0.75,8),0x3f5570,0,0.4,0,{parent:m});Z(new T.SphereGeometry(0.15,12,10),0x7c5238,0,1.75,0,{parent:m});Z(new T.CylinderGeometry(0.40,0.42,0.04,18),0xa8894e,0,1.84,0,{parent:m});Z(new T.CylinderGeometry(0.15,0.19,0.18,14),0xa8894e,0,1.93,0,{parent:m});Z(new T.BoxGeometry(0.06,0.09,1.25),0x3a2a1c,0.14,1.42,-0.45,{parent:m});R.gm=new T.Vector3(0.14,1.44,-1.1);R.gG=G;
+    /* oikea kyläläinen metsästyskivääreineen (ta-people.js) */
+    try{if(window.TAPeople&&TAPeople.figure&&chInit()){const f=TAPeople.figure(T,{g:'m',p:{v:4,t:3,c:'tummanruskea',h:'short',b:3,e:0,r:1},b:1,kit:'shirt',top:0xb5a888,bot:0x3f5570,shoe:0x4a3424,inner:0,ext:0,pat:'plain',hat:'straw',hatc:0xc2a566,x:null},10,!gfxHigh()),q=new T.Group(),P=(geo,c,y,z,rx)=>{const e=new T.Mesh(geo,mat(c));e.position.set(0,y,z);e.rotation.x=rx||0;e.castShadow=true;q.add(e);};
+      P(new T.BoxGeometry(0.040,0.088,0.27),0x6b4426,-0.030,-0.185,0.13);P(new T.BoxGeometry(0.034,0.048,0.17),0x6b4426,-0.004,0.010);P(new T.BoxGeometry(0.040,0.044,0.36),0x6b4426,0,0.265);P(new T.CylinderGeometry(0.0105,0.0125,0.66,8),0x2a2d31,0.024,0.545,Math.PI/2);P(new T.BoxGeometry(0.030,0.030,0.15),0x2a2d31,0.018,0.060);P(new T.BoxGeometry(0.006,0.020,0.010),0x2a2d31,0.044,0.850);
+      q.position.set(-0.070,1.425,0.300);q.rotation.y=0.09;f.g.add(q);f.g.rotation.y=Math.PI;f.g.scale.setScalar(0.98);for(const c of m.children.slice())c.visible=false;m.add(f.g);R.gf=f;R.gm.set(-0.01,1.42,-1.16);}}catch(e){console.warn('vartija',e);}}
   /* valonheitin seuraa pelaajan katsetta */
   if(b.u.lamp){const L=R.spot=new T.SpotLight(0xfff0cc,1.5,240,0.17,0.55,0.35);L.position.set(1.6,BASE.camY-1.2,0.2);scene.add(L);scene.add(L.target);const len=120,bt=canvasTex(8,256,(g,w,h)=>{const q=g.createLinearGradient(0,0,0,h);q.addColorStop(0,'rgba(255,255,255,.55)');q.addColorStop(0.3,'rgba(255,255,255,.22)');q.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=q;g.fillRect(0,0,w,h);}),cg=new T.ConeGeometry(Math.tan(0.15)*len,len,26,1,true);cg.translate(0,-len/2,0);cg.rotateX(Math.PI/2);R.beam=new T.Mesh(cg,R.bm=new T.MeshBasicMaterial({map:bt,color:0xfff2d2,transparent:true,opacity:0.15,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,fog:false}));R.beam.position.copy(L.position);R.beam.renderOrder=5;scene.add(R.beam);}
   /* rinteen kivet ja pensaat matalina, reiteiltä sivussa; ampujien kivet */
@@ -5662,6 +5666,7 @@ function updBase(dt){const R=M.bs;if(!R)return;M.dark=false;
     for(const W of R.rams)if(W.st==='wait'&&W.wv===R.wave&&t>=W.dl){W.st='go';W.x=W.rt[0][0];W.z=W.rt[0][1];W.a=Math.atan2(W.rt[1][0]-W.x,W.rt[1][1]-W.z);W.g.visible=true;for(const s of W.men){s.rst='ram';s.g.visible=true;s.mzHide=false;bsStep(s,0.001);}if(!R.rs){R.rs=1;sub('Muurinmurtaja! Jokainen osuma hidastaa sitä.',2200);}}
     for(const s of R.men)if(s.alive&&s.rst==='wait'&&!s.ram&&s.wv===R.wave&&t>=s.dl){const p=s.rt[0];s.rst='run';s.g.visible=true;s.mzHide=false;const x=p[0]+s.ox*0.6,z=p[1]+s.oz*0.6;s.g.position.set(x,H(x,z),z);s.g.rotation.y=Math.atan2(-p[0],-p[1]);}
     /* vartija ampuu lähintä, mutta jättää viimeisen pelaajalle */
+    if(R.gf)R.gf.wave(0,time*6);
     if(R.gd){R.gT-=dt;if(R.gT<=0){R.gT=rnd(7,10);const L=R.men.filter(s=>s.alive&&!s.mzHide&&bsRad(s.g.position.x,s.g.position.z)<72);if(L.length&&R.men.filter(s=>s.alive).length>1){L.sort((a,b)=>bsRad(a.g.position.x,a.g.position.z)-bsRad(b.g.position.x,b.g.position.z));const s=L[0],p=s.g.position;R.gd.rotation.y=Math.atan2(-(p.x-R.gG.position.x),-(p.z-R.gG.position.z))-R.gG.rotation.y;R.gG.updateMatrixWorld(true);const q=R.gd.localToWorld(R.gm.clone());muzzleFlash(q,1.3);try{snd.enemyShot(q);}catch(e){}if(Math.random()<0.7)killSoldier(s,false,new T.Vector3(p.x-q.x,0,p.z-q.z).normalize(),null,true);else puff(new T.Vector3(p.x+rnd(-0.8,0.8),p.y+0.2,p.z+0.6),0xb0a080,0.6,0.7,0.8,1.2,0.6);}}}}
   for(const W of R.rams)bsRam(W,dt);
   const left=R.men.filter(s=>s.alive).length;
@@ -6596,7 +6601,10 @@ function ptOk(){return ptOk.t||(ptOk.t=canvasTex(96,96,g=>{g.fillStyle='#1f9a4c'
 function ptMan(v,ud,x,y,z,i){const g=new T.Group();g.position.set(x,y,z);v.g.add(g);const sk=[0xc98d63,0x9a6540,0xe0ac84][i%3],sh=[0xe2533a,0x2f9fd0,0xf0b82e,0xf4f0e6,0xe87aa0,0x4fae5a][i%6],P=(G,geo,c,X,Y,Z,o)=>vpart(G,ud,geo,c,X,Y,Z,o);
   for(const s of [-0.1,0.1])P(g,new T.CylinderGeometry(0.085,0.075,0.8,8),0x46546a,0,0.4,s);P(g,new T.CylinderGeometry(0.21,0.17,0.64,12),sh,0,1.1,0,{sh:true});P(g,new T.CylinderGeometry(0.06,0.06,0.1,8),sk,0,1.45,0);P(g,new T.SphereGeometry(0.135,14,12),sk,0,1.58,0);
   P(g,new T.CylinderGeometry(0.29,0.31,0.035,18),0xe6cf90,0,1.66,0);P(g,new T.CylinderGeometry(0.12,0.155,0.13,14),0xe6cf90,0,1.73,0);P(g,new T.CylinderGeometry(0.157,0.157,0.035,14),sh,0,1.69,0);
-  const arm=s=>{const a=new T.Group();a.position.set(0,1.36,0.24*s);a.rotation.x=-0.14*s;g.add(a);P(a,new T.CylinderGeometry(0.065,0.055,0.3,8),sh,0,-0.14,0);P(a,new T.CylinderGeometry(0.048,0.042,0.32,8),sk,0,-0.42,0);P(a,new T.SphereGeometry(0.055,8,8),sk,0,-0.6,0);return a;};arm(-1);g.userData={arm:arm(1)};return g;}
+  const arm=s=>{const a=new T.Group();a.position.set(0,1.36,0.24*s);a.rotation.x=-0.14*s;g.add(a);P(a,new T.CylinderGeometry(0.065,0.055,0.3,8),sh,0,-0.14,0);P(a,new T.CylinderGeometry(0.048,0.042,0.32,8),sk,0,-0.42,0);P(a,new T.SphereGeometry(0.055,8,8),sk,0,-0.6,0);return a;};arm(-1);g.userData={arm:arm(1)};ptVill(g,i);return g;}
+/* oikea kyläläinen (ta-people.js): vanhan hahmon osat jäävät näkymättömiksi osuma-alueiksi. Jos data puuttuu, vanha hahmo jää. */
+function ptVill(g,i){try{if(!(window.TAPeople&&TAPeople.figure&&chInit()))return;const U=M.ptU||(M.ptU={}),w=i%3===1,G=w?'f':'m',K=w?['tee','dress','skirt','long']:['tee','shirt','shorts'];let o=null;for(let n=0;n<60;n++){o=TAPeople.pick({g:G,kind:'civ',used:Object.assign({},U)});if(K.includes(o.kit))break;}
+  U[G+o.i]=1;o.top=o.pat==='breton'?0xf4f0e6:[0xd8503a,0x3a95c0,0xe6b43a,0xece8dc,0xdc7898,0x4fa45a][i%6];/* kyläläisten kirkkaat paidat kuten ennenkin */o.hat=i%4===3?null:'straw';o.hatc=null;const f=TAPeople.figure(T,o,[0,1,2,5][i%4],!gfxHigh()),hid=TASceneryHidden(T);f.g.rotation.y=Math.PI/2;f.g.scale.setScalar(w?rnd(0.90,0.95):rnd(0.96,1.02));g.traverse(e=>{if(e.isMesh){e.material=hid;e.castShadow=false;}});g.add(f.g);g.userData.fig=f;}catch(e){console.warn('kylalaiset',e);}}
 /* vihreä lippu: kyläläisten merkki */
 function ptFlag(v,ud,x,y,z,h){vpart(v.g,ud,new T.CylinderGeometry(0.03,0.04,h,6),0xe8e2d4,x,y+h/2,z);const f=new T.Mesh(new T.PlaneGeometry(1.05,0.66,8,1),new T.MeshBasicMaterial({color:0x2fc764,side:T.DoubleSide}));f.position.set(x-0.54,y+h-0.36,z);v.g.add(f);v.flag=f;}
 /* avoin kalavene: katos tolppien päällä, masto ja keulassa verkot (kalastaja) tai laatikot (naamioitu) */
@@ -6695,7 +6703,7 @@ function updPatrol(dt){const R=M.pt;if(!R)return;({smug:updSmug,coast:updCoast,r
     if(B.spd>1.4&&!B.sink){B.wk-=dt;if(B.wk<=0){B.wk=0.07;const nc=R.pl==='smug'?0x5f7698:0xf3ebe2;puff(g.localToWorld(new T.Vector3(-3.9,0.12,0)),nc,rnd(0.6,1.05),1.5,0.12,1.6,0.52);if(B.spd>4.5)for(const z of [-0.95,0.95])puff(g.localToWorld(new T.Vector3(2.7,0.12,z)),nc,rnd(0.3,0.6),0.7,0.22,0.9,0.48);}}
     if(v.flag){v.flag.rotation.y=0.28*Math.sin(time*3.1+B.i);v.flag.rotation.x=0.10*Math.sin(time*2.3+B.i);}
     /* tunnistettu kyläläinen vilkuttaa */
-    for(let j=0;j<B.men.length;j++){const a=B.men[j].userData.arm,up=B.id&&M.time-B.idT<4.5+j,q=up?-2.65+0.32*Math.sin(time*9+j):-0.14;a.rotation.x+=(q-a.rotation.x)*Math.min(1,dt*9);}
+    for(let j=0;j<B.men.length;j++){const a=B.men[j].userData.arm,up=B.id&&M.time-B.idT<4.5+j,q=up?-2.65+0.32*Math.sin(time*9+j):-0.14;a.rotation.x+=(q-a.rotation.x)*Math.min(1,dt*9);const f=B.men[j].userData.fig;if(f)f.wave(clamp((-0.14-a.rotation.x)/2.3,0,1),time*9+j);}
     for(const s of B.crew){if(s.alive||s.esc2)continue;
       if(s.on&&!s.ovb){s.ovb=1;s.blood=1;if(!s.vel){const sd=s.seat[2]>=0?1:-1,q=new T.Vector3(-0.2,0,sd).applyAxisAngle(new T.Vector3(0,1,0),g.rotation.y);s.vel=new T.Vector3(q.x*2.6,3.2,q.z*2.6);s.spin=sd*3.4;}s.tower=false;}
       if(s.ovb===2){s.snk=(s.snk||0)+dt;if(s.snk>5&&s.g.position.y>-3)s.g.position.y-=dt*0.18;}
