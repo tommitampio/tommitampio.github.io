@@ -537,7 +537,7 @@ body.coaching #hint{display:none!important}
 
 <script src="ta-avatar.js?v=2"></script>
 <script src="ta-people.js?v=6"></script>
-<script src="ta-hahmo.js?v=1"></script>
+<script src="ta-hahmo.js?v=2"></script>
 <script>
 window.addEventListener('error',e=>{const d=document.createElement('div');d.style.cssText='position:fixed;bottom:0;left:0;right:0;background:#a00;color:#fff;padding:8px;font:13px sans-serif;z-index:99';d.textContent='Virhe: '+e.message+(e.lineno?' (rivi '+e.lineno+')':'');document.body.appendChild(d);});
 (function(){
@@ -7943,7 +7943,7 @@ bindBtn('bAvatar',()=>{if(!AVATAR_ON||!T||!window.TAAvatar||!p2Open())return;con
     onSave:a=>{SAVE.avatar=a;saveSave();toast('Oma hahmo tallennettu.',2000);},
     onDefault:()=>{delete SAVE.avatar;saveSave();toast('Simo valittu.',2000);}});});
 Object.assign(TRD,{'Valitse hahmosi':['Choose your character','Välj din figur','Wähle deine Figur','Choisis ton personnage','Elige tu personaje'],'Vaihda asu':['Change outfit','Byt kläder','Outfit wechseln','Changer de tenue','Cambiar de ropa'],
-  'Arki':['Casual','Vardag','Alltag','Casual','Casual'],'Ranta':['Beach','Strand','Strand','Plage','Playa'],'Työ':['Office','Jobb','Büro','Bureau','Trabajo'],'Ilta':['Evening','Kväll','Abend','Soirée','Noche'],'Luksus':['Luxury','Lyx','Luxus','Luxe','Lujo'],'Mies':['Man','Man','Mann','Homme','Hombre'],'Nainen':['Woman','Kvinna','Frau','Femme','Mujer'],
+  'Arki':['Casual','Vardag','Alltag','Casual','Casual'],'Ranta':['Beach','Strand','Strand','Plage','Playa'],'Työ':['Office','Jobb','Büro','Bureau','Trabajo'],'Ilta':['Evening','Kväll','Abend','Soirée','Noche'],'Luksus':['Luxury','Lyx','Luxus','Luxe','Lujo'],'Mies #':['Man #','Man #','Mann #','Homme #','Hombre #'],'Nainen #':['Woman #','Kvinna #','Frau #','Femme #','Mujer #'],
   'Asu avautuu, kun ostat: {}':['Buy this to unlock the outfit: {}','Köp detta för att låsa upp kläderna: {}','Kaufe dies für das Outfit: {}','Achète ceci pour débloquer la tenue : {}','Compra esto para desbloquear la ropa: {}'],'Uusi asu: {}':['New outfit: {}','Nya kläder: {}','Neues Outfit: {}','Nouvelle tenue : {}','Ropa nueva: {}']});
 Object.assign(TRD,{'Oma hahmo':['My avatar','Min avatar','Mein Avatar','Mon avatar','Mi avatar'],
   'Oma hahmo tallennettu.':['Avatar saved.','Avatar sparad.','Avatar gespeichert.','Avatar enregistré.','Avatar guardado.'],

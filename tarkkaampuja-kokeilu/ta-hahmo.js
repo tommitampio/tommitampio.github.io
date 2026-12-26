@@ -1,11 +1,12 @@
-/* Oma hahmo: pelaaja valitsee miehen tai naisen ja pukee hänet kaupasta ostamillaan vaatteilla.
+/* Oma hahmo: pelaaja valitsee yhden kuudesta hahmosta ja pukee hänet kaupasta ostamillaan vaatteilla.
    Hahmo seisoo Omaisuus-näytön yläreunassa kalleimman ajoneuvon vieressä. Ei vaikuta pelaamiseen eikä pakota valitsemaan mitään.
    Kuvat: kuvat/tarkkaampuja/hahmot/<hahmo>-<asu>.webp (410x928, kaikki samassa kehyksessä), <hahmo>-asut.webp (viisi pikkukuvaa rivissä a1-a5), <hahmo>-kasvot.webp.
    Uusi hahmo = nämä kuvat ja yksi rivi CH-listaan. Asu aukeaa, kun pelaaja omistaa FIT-rivin tuotteen (k); ensimmäinen on aina auki.
    Tallennus: SAVE.hc = hahmo, SAVE.ha = asu. */
 (function(){'use strict';
 const DIR='kuvat/tarkkaampuja/hahmot/',V='?v=1';
-const CH=[{id:'h1',n:'Mies',s:'m'},{id:'h4',n:'Nainen',s:'f'}];
+/* s: m = mies, f = nainen; järjestys on sama kuin rivikuvassa */
+const CH=[{id:'h1',s:'m'},{id:'h4',s:'f'},{id:'h2',s:'m'},{id:'h5',s:'f'},{id:'h3',s:'m'},{id:'h6',s:'f'}];
 const FIT=[{id:'a1',n:'Arki'},{id:'a2',n:'Ranta',k:'s_shades'},{id:'a3',n:'Työ',k:'s_suit'},{id:'a4',n:'Ilta',k:{m:'s_cuffs',f:'l_dress'}},{id:'a5',n:'Luksus',k:'s_coat'}];
 /* pienet kulkupelit oikeassa koossa ihmisen vieressä (pituus metreinä); isommat näkyvät kauempana */
 const LEN={bike:1.8,ebike:1.9,scooter:1.25};
@@ -13,6 +14,7 @@ const CSS=`
 #propHero{position:relative;display:block;width:min(960px,96vw);height:min(250px,43vw,40vh);margin:2px 0 8px;border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,.2);cursor:pointer;flex-shrink:0;touch-action:manipulation}
 #propHero canvas{position:static;display:block;width:100%;height:100%;touch-action:manipulation}
 #propHero span{position:absolute;right:8px;top:8px;padding:6px 13px;border-radius:999px;background:rgba(10,14,20,.78);color:#fff;font-size:14px;font-weight:700}
+#propHero.pick span{top:auto;right:auto;left:50%;bottom:9px;transform:translateX(-50%);padding:8px 18px;background:linear-gradient(#ff9a34,#e86c00);white-space:nowrap}
 #propHero:focus-visible{outline:3px solid #ff8a1e}
 #heroOv{z-index:13;justify-content:flex-start;padding:22px 10px 12px;background:#070a10}
 @media (orientation:portrait){body:has(#heroOv:not(.hidden)) #toast{top:auto;bottom:66px}}
@@ -22,8 +24,9 @@ const CSS=`
 #heroOv .hoS::after{content:'';position:absolute;left:50%;bottom:2.2%;width:46%;height:5%;transform:translateX(-50%);background:radial-gradient(ellipse at center,rgba(15,20,26,.5),rgba(15,20,26,0) 70%)}
 #heroOv .hoP{position:absolute;z-index:1;left:50%;bottom:4%;height:92%;transform:translateX(-50%);opacity:0;transition:opacity .25s;pointer-events:none}
 #heroOv .hoP.on{opacity:1}
-#heroOv .hoC{position:absolute;z-index:2;left:10px;top:10px;bottom:10px;display:flex;flex-flow:column wrap;align-content:flex-start;gap:10px;pointer-events:none}
-#heroOv .hoC button{pointer-events:auto;width:58px;height:58px;margin:0;padding:0;border-radius:50%;border:3px solid rgba(255,255,255,.85);background:#93a5b4 center/cover no-repeat;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+#heroOv .hoC{position:absolute;z-index:2;left:10px;top:10px;display:flex;flex-direction:column;gap:10px}
+#heroOv .hoC.r{left:auto;right:10px}
+#heroOv .hoC button{width:58px;height:58px;margin:0;padding:0;border-radius:50%;border:3px solid rgba(255,255,255,.85);background:#93a5b4 center/cover no-repeat;box-shadow:0 2px 6px rgba(0,0,0,.3)}
 #heroOv .hoC button.on{border-color:#ff8a1e;box-shadow:0 0 0 3px rgba(255,138,30,.45)}
 #heroOv .hoA{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 #heroOv .hoA button{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;margin:0;padding:6px 2px 7px;border:2px solid transparent;border-radius:10px;background:rgba(255,255,255,.1);font-size:14px;font-weight:700;letter-spacing:0;text-transform:none}
@@ -65,7 +68,8 @@ window.TAHahmo=function(G){
     r=g.createLinearGradient(0,fy,0,H);r.addColorStop(0,'#c4ced6');r.addColorStop(.12,'#b4bfc9');r.addColorStop(1,'#8290a0');g.fillStyle=r;g.fillRect(0,fy,W,H-fy);
     const shade=(x,y,rx,ry,a)=>{g.save();g.translate(x,y);g.scale(rx,ry);const q=g.createRadialGradient(0,0,0,0,0,1);q.addColorStop(0,'rgba(18,24,32,'+a+')');q.addColorStop(.6,'rgba(18,24,32,'+a*0.45+')');q.addColorStop(1,'rgba(18,24,32,0)');g.fillStyle=q;g.beginPath();g.arc(0,0,1,0,TAU);g.fill();g.restore();};
     const man=(id,a,x)=>{const i=img(pic(id,a)),h=H*0.92,w=h*410/928;shade(x,H*0.955,w*0.62,13,.5);if(i.ok)g.drawImage(i,x-w/2,H*0.965-h,w,h);};
-    if(!c){const st=Math.min(190,(W-60)/CH.length);CH.forEach((q,n)=>man(q.id,'a1',W*0.38+(n-(CH.length-1)/2)*st));lab.textContent='Valitse hahmosi';hero.setAttribute('aria-label','Valitse hahmosi');return;}
+    hero.classList.toggle('pick',!c);
+    if(!c){const st=Math.min(190,(W-50)/CH.length);CH.forEach((q,n)=>{const x=W/2+(n-(CH.length-1)/2)*st;q.x=x/W;man(q.id,'a1',x);});lab.textContent='Valitse hahmosi';hero.setAttribute('aria-label','Valitse hahmosi');return;}
     lab.textContent='Vaihda asu';hero.setAttribute('aria-label','Vaihda asu');
     if(photo){/* valokuva taustoineen täyttää koko kuvan */const k=Math.max(W/vi.naturalWidth,H/vi.naturalHeight),w=vi.naturalWidth*k,h=vi.naturalHeight*k;g.drawImage(vi,(W-w)/2,(H-h)*0.6,w,h);man(c.id,fit(c).id,Math.max(110,W/2-300));return;}
     if(!v){man(c.id,fit(c).id,W/2);return;}
@@ -76,21 +80,22 @@ window.TAHahmo=function(G){
 
   /* ---------- pukuhuone ---------- */
   const ov=document.createElement('div');ov.id='heroOv';ov.className='ov hidden cf';
-  ov.innerHTML='<h1>Oma hahmo</h1><div class="hoW"><div class="hoS"><img class="hoP" alt=""><img class="hoP" alt=""><div class="hoC"></div></div><div class="hoA"></div><div class="hoI"></div><button class="hoD" type="button">Valmis</button></div>';
+  ov.innerHTML='<h1>Oma hahmo</h1><div class="hoW"><div class="hoS"><img class="hoP" alt=""><img class="hoP" alt=""><div class="hoC"></div><div class="hoC r"></div></div><div class="hoA"></div><div class="hoI"></div><button class="hoD" type="button">Valmis</button></div>';
   const host=$('prop');host.parentNode.insertBefore(ov,host.nextSibling);
   const q=s=>ov.querySelector(s),two=ov.querySelectorAll('.hoP');let cur=0,shown='',look=null;/* look = sovitettava asu, jota ei vielä omisteta */
   function show(src){if(src===shown)return;shown=src;const n=two[1-cur],o=two[cur];n.onload=()=>{if(shown!==src)return;n.classList.add('on');o.classList.remove('on');cur=1-cur;};n.onerror=()=>{shown='';};n.src=src;}
   function paint(){const c=who(SAVE.hc)||CH[0],f=look||fit(c),own=has(c,f);show(pic(c.id,f.id));
-    q('.hoC').innerHTML=CH.map(x=>'<button type="button" data-c="'+x.id+'" aria-label="'+x.n+'" class="'+(x===c?'on':'')+'" style="background-image:url('+DIR+x.id+'-kasvot.webp'+V+')"></button>').join('');
+    ov.querySelectorAll('.hoC').forEach((d,i)=>{d.innerHTML=CH.filter(x=>x.s===(i?'f':'m')).map((x,n)=>'<button type="button" data-c="'+x.id+'" aria-label="'+(i?'Nainen ':'Mies ')+(n+1)+'" class="'+(x===c?'on':'')+'" style="background-image:url('+DIR+x.id+'-kasvot.webp'+V+')"></button>').join('');});
     q('.hoA').innerHTML=FIT.map((x,i)=>'<button type="button" data-a="'+x.id+'" class="'+(x===f?'on ':'')+(has(c,x)?'':'lk')+'"><i style="background-image:url('+DIR+c.id+'-asut.webp'+V+');background-position:'+i*25+'% 0"></i>'+x.n+'</button>').join('');
     const I=q('.hoI');I.textContent='';if(own)return;const o=item(need(c,f));if(!o)return;
     const t=document.createElement('span'),b=document.createElement('button');t.textContent=trF('Asu avautuu, kun ostat: {}',o.n);b.type='button';b.textContent='Osta '+fmt(o.c);b.disabled=SAVE.pts<o.c;
     b.onclick=e=>{e.stopPropagation();if(SAVE.own[o.k]||SAVE.pts<o.c)return;quiet=true;try{G.buyOwn(OWN2.indexOf(o));}finally{quiet=false;}if(SAVE.own[o.k]){SAVE.ha=f.id;look=null;G.saveSave();}paint();};I.append(t,b);}
   let quiet=false;
-  function open(){G.initAudio();G.snd.click();look=null;if(!who(SAVE.hc)){SAVE.hc=CH[0].id;SAVE.ha='a1';G.saveSave();}ov.classList.remove('hidden');ov.scrollTop=0;paint();}
+  /* ensimmäisellä kerralla valitaan se hahmo, jota rivikuvassa napautettiin */
+  function open(e){G.initAudio();G.snd.click();look=null;if(!who(SAVE.hc)){let c=CH[0];if(e&&e.clientX){const r=hero.getBoundingClientRect(),x=(e.clientX-r.left)/r.width;c=CH.reduce((a,b)=>Math.abs(b.x-x)<Math.abs(a.x-x)?b:a);}SAVE.hc=c.id;SAVE.ha='a1';G.saveSave();}ov.classList.remove('hidden');ov.scrollTop=0;paint();}
   function close(){ov.classList.add('hidden');G.renderProp();}
   hero.addEventListener('click',open);hero.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}});
-  q('.hoC').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;G.snd.click();SAVE.hc=b.dataset.c;if(look&&has(who(SAVE.hc),look)){SAVE.ha=look.id;look=null;}G.saveSave();paint();});
+  q('.hoS').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;G.snd.click();SAVE.hc=b.dataset.c;if(look&&has(who(SAVE.hc),look)){SAVE.ha=look.id;look=null;}G.saveSave();paint();});
   q('.hoA').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;G.snd.click();const c=who(SAVE.hc),f=FIT.find(x=>x.id===b.dataset.a);if(has(c,f)){SAVE.ha=f.id;look=null;G.saveSave();}else look=f;paint();});
   q('.hoD').addEventListener('click',()=>{G.snd.click();close();});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.classList.contains('hidden')){e.preventDefault();e.stopPropagation();close();}},true);
