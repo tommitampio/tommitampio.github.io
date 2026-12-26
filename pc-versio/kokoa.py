@@ -41,9 +41,9 @@ for p in sorted(P):
     if p.startswith(('/','.')) or p=='ta-sw.js' or not os.path.isfile(s):continue
     d=os.path.join(g,p);os.makedirs(os.path.dirname(d),exist_ok=True);shutil.copy(s,d);n+=1;sz+=os.path.getsize(s)
 # nimet, jotka kootaan koodissa osista: koko kuvakansio mukaan
-for s in glob.glob(R+'/kuvat/tarkkaampuja/*'):
-    d=os.path.join(g,'kuvat/tarkkaampuja',os.path.basename(s))
-    if os.path.isfile(s) and not os.path.exists(d):shutil.copy(s,d);n+=1;sz+=os.path.getsize(s)
+for s in glob.glob(R+'/kuvat/tarkkaampuja/**/*',recursive=True):
+    d=os.path.join(g,os.path.relpath(s,R))
+    if os.path.isfile(s) and not os.path.exists(d):os.makedirs(os.path.dirname(d),exist_ok=True);shutil.copy(s,d);n+=1;sz+=os.path.getsize(s)
 for f in glob.glob(g+'/*.js'):
     t=open(f,encoding='utf-8').read();u=pinot(t)
     if u!=t and 'three' not in f:open(f,'w',encoding='utf-8').write(u)

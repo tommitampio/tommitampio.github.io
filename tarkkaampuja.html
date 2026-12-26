@@ -533,6 +533,7 @@ body.coaching #hint{display:none!important}
 </div></div>
 
 <script src="ta-people.js?v=6"></script>
+<script src="ta-hahmo.js?v=3"></script>
 <script>
 window.addEventListener('error',e=>{const d=document.createElement('div');d.style.cssText='position:fixed;bottom:0;left:0;right:0;background:#a00;color:#fff;padding:8px;font:13px sans-serif;z-index:99';d.textContent='Virhe: '+e.message+(e.lineno?' (rivi '+e.lineno+')':'');document.body.appendChild(d);});
 (function(){
@@ -3555,10 +3556,12 @@ function renderProp(){$('propPts').textContent=fmt(SAVE.pts);const VL=ownL(),n=V
   OWN2.forEach((o,i)=>{if(VL.indexOf(o)<0)return;const own=!!SAVE.own[o.k],lk=!own&&!islOk(o);if(o.cat!==cat&&(!lk||o.cat==='Saari')){cat=o.cat;h+='<div class="shead">'+cat.toUpperCase()+'</div>'+(cat==='Saari'?camBanner():'');}if(lk)return;
     h+='<div class="up" data-o="'+i+'"><div class="ic'+(o.img?' ph':'')+'">'+(o.img?'<img class="cimg" src="'+o.img+'" alt="" loading="lazy" decoding="async">':o.ic)+'</div><div class="tx"><b>'+o.n+'</b><span>'+o.d+'</span>'+wearHtml(o)+(o.isl&&!o.img?'':'<span class="look">'+(o.img?'Katso ›':'Katso 3D ›')+'</span>')+'</div><div class="acts"><button data-i="'+i+'"'+(!own&&SAVE.pts<o.c?' disabled':'')+(own?' class="on"':'')+'>'+(own?'Myy '+fmt(Math.round(o.c*0.8)):'Osta '+fmt(o.c))+'</button>'+(own&&o.rd?'<button class="rdb" data-rd="'+o.k+'">Lue</button>':'')+(own&&o.cat==='Kulkuneuvot'?'<button class="lend" data-l="'+i+'">'+(SAVE.lent===o.k?'Lainassa ✓':'Lainaa')+'</button>':'')+'</div></div>';});
   if(natOwn())h+=islLocks();
-  $('propList').innerHTML=rdBanner()+h;{const g=$('rdGo');if(g)g.onclick=e=>{e.stopPropagation();SAVE.rnd=rdNext();saveSave();$('prop').classList.add('hidden');renderCards();toast('🏆 '+RDN[SAVE.rnd],2200);};}$('propList').querySelectorAll('button[data-i]').forEach(b=>b.onclick=e=>{e.stopPropagation();buyOwn(+b.dataset.i);});$('propList').querySelectorAll('.up[data-o]').forEach(d=>d.onclick=()=>{const q=OWN2[+d.dataset.o];if(q&&q.isl&&!q.img)return;srOpen(+d.dataset.o);});drawProp();}
+  $('propList').innerHTML=rdBanner()+h;{const g=$('rdGo');if(g)g.onclick=e=>{e.stopPropagation();SAVE.rnd=rdNext();saveSave();$('prop').classList.add('hidden');renderCards();toast('🏆 '+RDN[SAVE.rnd],2200);};}$('propList').querySelectorAll('button[data-i]').forEach(b=>b.onclick=e=>{e.stopPropagation();buyOwn(+b.dataset.i);});$('propList').querySelectorAll('.up[data-o]').forEach(d=>d.onclick=()=>{const q=OWN2[+d.dataset.o];if(q&&q.isl&&!q.img)return;srOpen(+d.dataset.o);});drawProp();if(HERO)HERO.draw();}
 window.OWN2=OWN2;/* ta-watch-cards.js tarvitsee tämän (OWN2 on muuten tämän skriptin sisäinen) */
+/* oma hahmo ja asut: ta-hahmo.js */
+var HERO=null;try{if(window.TAHahmo)HERO=TAHahmo({SAVE,OWN2,$,trF,fmt,saveSave,initAudio,toast,snd,buyOwn:i=>buyOwn(i),renderProp:()=>renderProp()});}catch(e){console.warn('hahmo',e);}
 function sellOwn(o){SAVE.pts+=Math.round(o.c*0.8);SAVE.own[o.k]=0;saveSave();snd.click();refreshShopBtn();renderProp();renderCards();toast(o.ic+' '+trF('{} myyty: +{}',o.n,fmt(Math.round(o.c*0.8))),1800);}
-function buyOwn(i){const o=OWN2[i];initAudio();if(o&&SAVE.own[o.k]){if(M&&M.state==='play'){toast('Myy tauolla tai tulosruudulla',1600);return;}if(confirm(trF('Myydäänkö {} 80 % hinnasta?',o.n)))sellOwn(o);return;}if(!o||!islOk(o)||SAVE.pts<o.c)return;SAVE.pts-=o.c;SAVE.own[o.k]=1;saveSave();snd.buy();refreshShopBtn();renderProp();renderCards();toast(o.ic+' '+trF('{} on nyt sinun!',o.n),1800);if(o.k==='i_b_man')setTimeout(()=>{if(!$('bkRd'))islRead('i_b_man');},700);if(o.k==='island')islandRest();if(o.k==='nation')setTimeout(()=>{try{natNews();}catch(e){}},1900);}
+function buyOwn(i){const o=OWN2[i];initAudio();if(o&&SAVE.own[o.k]){if(M&&M.state==='play'){toast('Myy tauolla tai tulosruudulla',1600);return;}if(confirm(trF('Myydäänkö {} 80 % hinnasta?',o.n)))sellOwn(o);return;}if(!o||!islOk(o)||SAVE.pts<o.c)return;SAVE.pts-=o.c;SAVE.own[o.k]=1;saveSave();snd.buy();refreshShopBtn();renderProp();renderCards();toast(o.ic+' '+trF('{} on nyt sinun!',o.n),1800);if(HERO)HERO.bought(o.k);if(o.k==='i_b_man')setTimeout(()=>{if(!$('bkRd'))islRead('i_b_man');},700);if(o.k==='island')islandRest();if(o.k==='nation')setTimeout(()=>{try{natNews();}catch(e){}},1900);}
 function worth(){return SAVE.pts+OWN2.reduce((a,o)=>a+(SAVE.own[o.k]?o.c:0),0);}
 function nextOwn(){return OWN2.filter(o=>!SAVE.own[o.k]&&!o.sec&&islOk(o)).sort((a,b)=>a.c-b.c)[0];}
 
@@ -7841,6 +7844,9 @@ bindBtn('bAvatar',()=>{if(!AVATAR_ON||!T||!window.TAAvatar||!p2Open())return;con
   window.TAAvatar.open({T,C,meta:CH_META,initial:SAVE.avatar,lang:LANG,
     onSave:a=>{SAVE.avatar=a;saveSave();toast('Oma hahmo tallennettu.',2000);},
     onDefault:()=>{delete SAVE.avatar;saveSave();toast('Simo valittu.',2000);}});});
+Object.assign(TRD,{'Valitse hahmosi':['Choose your character','Välj din figur','Wähle deine Figur','Choisis ton personnage','Elige tu personaje'],'Vaihda asu':['Change outfit','Byt kläder','Outfit wechseln','Changer de tenue','Cambiar de ropa'],
+  'Arki':['Casual','Vardag','Alltag','Casual','Casual'],'Ranta':['Beach','Strand','Strand','Plage','Playa'],'Työ':['Office','Jobb','Büro','Bureau','Trabajo'],'Ilta':['Evening','Kväll','Abend','Soirée','Noche'],'Luksus':['Luxury','Lyx','Luxus','Luxe','Lujo'],'Mies #':['Man #','Man #','Mann #','Homme #','Hombre #'],'Nainen #':['Woman #','Kvinna #','Frau #','Femme #','Mujer #'],
+  'Asu avautuu, kun ostat: {}':['Buy this to unlock the outfit: {}','Köp detta för att låsa upp kläderna: {}','Kaufe dies für das Outfit: {}','Achète ceci pour débloquer la tenue : {}','Compra esto para desbloquear la ropa: {}'],'Uusi asu: {}':['New outfit: {}','Nya kläder: {}','Neues Outfit: {}','Nouvelle tenue : {}','Ropa nueva: {}']});
 Object.assign(TRD,{'Oma hahmo':['My avatar','Min avatar','Mein Avatar','Mon avatar','Mi avatar'],
   'Oma hahmo tallennettu.':['Avatar saved.','Avatar sparad.','Avatar gespeichert.','Avatar enregistré.','Avatar guardado.'],
   'Simo valittu.':['Simo selected.','Simo vald.','Simo ausgewählt.','Simo sélectionné.','Simo seleccionado.'],

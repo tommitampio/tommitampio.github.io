@@ -54,7 +54,7 @@ window.TAHahmo=function(G){
   const hero=document.createElement('div');hero.id='propHero';hero.tabIndex=0;hero.setAttribute('role','button');
   const cv=document.createElement('canvas'),lab=document.createElement('span');hero.append(cv,lab);
   const pc=$('propCv');pc.parentNode.insertBefore(hero,pc);
-  const IM={},img=s=>{let i=IM[s];if(!i){i=IM[s]=new Image();i.onload=()=>{i.ok=true;if(!$('prop').classList.contains('hidden'))draw();};i.src=s;}return i;};
+  const IM={},img=s=>{let i=IM[s];if(!i){i=IM[s]=new Image();const f=ok=>()=>{i.ok=ok;i.bad=!ok;if(!$('prop').classList.contains('hidden'))draw();};i.onload=f(true);i.onerror=f(false);i.src=s;}return i;};
   /* kuvan näkyvä osa, jotta renkaat ja köli osuvat lattiaan kaikissa ajoneuvoissa */
   function bounds(i){if(i.bx)return i.bx;const w=220,h=Math.max(1,Math.round(w*i.naturalHeight/i.naturalWidth)),c=document.createElement('canvas');c.width=w;c.height=h;let b=[0,0,1,1,false];
     try{const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(i,0,0,w,h);const d=g.getImageData(0,0,w,h).data;let x0=w,y0=h,x1=-1,y1=-1,n=0;
@@ -69,6 +69,7 @@ window.TAHahmo=function(G){
     const shade=(x,y,rx,ry,a)=>{g.save();g.translate(x,y);g.scale(rx,ry);const q=g.createRadialGradient(0,0,0,0,0,1);q.addColorStop(0,'rgba(18,24,32,'+a+')');q.addColorStop(.6,'rgba(18,24,32,'+a*0.45+')');q.addColorStop(1,'rgba(18,24,32,0)');g.fillStyle=q;g.beginPath();g.arc(0,0,1,0,TAU);g.fill();g.restore();};
     const man=(id,a,x)=>{const i=img(pic(id,a)),h=H*0.92,w=h*410/928;shade(x,H*0.955,w*0.62,13,.5);if(i.ok)g.drawImage(i,x-w/2,H*0.965-h,w,h);};
     hero.classList.toggle('pick',!c);
+    if(!c&&CH.every(q=>img(pic(q.id,'a1')).bad)){hero.style.display='none';return;}/* ei verkkoa eikä kuvia: ei näytetä tyhjää laatikkoa */
     if(!c){const st=Math.min(190,(W-50)/CH.length);CH.forEach((q,n)=>{const x=W/2+(n-(CH.length-1)/2)*st;q.x=x/W;man(q.id,'a1',x);});lab.textContent='Valitse hahmosi';hero.setAttribute('aria-label','Valitse hahmosi');return;}
     lab.textContent='Vaihda asu';hero.setAttribute('aria-label','Vaihda asu');
     if(photo){/* valokuva taustoineen täyttää koko kuvan */const k=Math.max(W/vi.naturalWidth,H/vi.naturalHeight),w=vi.naturalWidth*k,h=vi.naturalHeight*k;g.drawImage(vi,(W-w)/2,(H-h)*0.6,w,h);man(c.id,fit(c).id,Math.max(110,W/2-300));return;}
