@@ -397,6 +397,9 @@ body.coaching #msg{visibility:hidden}
 /* summa näkyy aina nappien yläpuolella, vaikka pitkä tulosluettelo vierii */
 #resTotal{position:sticky;z-index:2;background:#2b2d31;box-shadow:0 -6px 12px rgba(0,0,0,.35)}
 #result .rbtns{box-shadow:none}
+/* pelin nimen pisteet ja aksentit (Ü, É) eivät leikkaudu pois; pisteet asepajan napissa pysyvät yhdellä rivillä */
+#menu h1{padding-top:.2em;margin-top:-.2em;background-origin:content-box;background-repeat:no-repeat;background-color:#fff3d6}
+#mBtns #bShop small{white-space:nowrap}
 </style>
 <script src="ta-city-avaron.js"></script>
 <script src="ta-city-nimbus.js"></script>
@@ -5637,7 +5640,7 @@ HINTS.beacon='Kun valokeila osuu viholliseen, hän jähmettyy paikalleen. Se on 
 Object.assign(TRD,{
 "Majakan yö":["Lighthouse Night","Fyrens natt","Nacht am Leuchtturm","La nuit du phare","La noche del faro"],"Kapinalliset":["Rebels","Rebeller","Rebellen","Rebelles","Rebeldes"],
 "Viimeinen laiva tuo asukkaat kotiin. Vartioi majakkaa: valossa viholliset jähmettyvät, pimeässä he lähestyvät.":["The last ship is bringing the islanders home. Guard the lighthouse: in the light the enemies freeze, in the dark they close in.","Det sista skeppet för hem öborna. Vakta fyren: i ljuset stelnar fienderna, i mörkret kommer de närmare.","Das letzte Schiff bringt die Bewohner nach Hause. Bewache den Leuchtturm: Im Licht erstarren die Feinde, im Dunkeln kommen sie näher.","Le dernier bateau ramène les habitants. Garde le phare : à la lumière, les ennemis se figent ; dans le noir, ils approchent.","El último barco trae a los isleños a casa. Vigila el faro: con la luz los enemigos se quedan quietos, en la oscuridad se acercan."],
-"Valossa he jähmettyvät, pimeässä he lähestyvät. Suojaa keltaista aggregaattia.":["They freeze in the light and close in in the dark. Protect the yellow generator.","De stelnar i ljuset och närmar sig i mörkret. Skydda det gula elverket.","Im Licht erstarren sie, im Dunkeln kommen sie näher. Schütze den gelben Generator.","À la lumière ils se figent, dans le noir ils approchent. Protège le groupe électrogène jaune.","Con la luz se quedan quietos, en la oscuridad se acercan. Protege el generador amarillo."],
+"Valossa he jähmettyvät, pimeässä he lähestyvät. Suojaa keltaista aggregaattia.":["In the light they freeze, in the dark they close in. Protect the yellow generator.","De stelnar i ljuset och närmar sig i mörkret. Skydda det gula elverket.","Im Licht erstarren sie, im Dunkeln kommen sie näher. Schütze den gelben Generator.","À la lumière ils se figent, dans le noir ils approchent. Protège le groupe électrogène jaune.","Con la luz se quedan quietos, en la oscuridad se acercan. Protege el generador amarillo."],
 "Hän on aggregaatilla!":["He's at the generator!","Han är vid elverket!","Er ist am Generator!","Il est au groupe électrogène !","¡Está en el generador!"],"Valo sammui! #/#":["The light went out! #/#","Ljuset slocknade! #/#","Das Licht ist aus! #/#","La lumière s'est éteinte ! #/#","¡Se apagó la luz! #/#"],"Se syttyy kohta uudestaan":["It will come back on in a moment","Det tänds snart igen","Es geht gleich wieder an","Elle va bientôt se rallumer","Enseguida se vuelve a encender"],
 "Majakka sammui":["The lighthouse went dark","Fyren slocknade","Der Leuchtturm ist erloschen","Le phare s'est éteint","El faro se apagó"],"Laiva on satamassa. Kaikki ovat kotona.":["The ship is in harbour. Everyone is home.","Skeppet är i hamn. Alla är hemma.","Das Schiff ist im Hafen. Alle sind zu Hause.","Le bateau est au port. Tout le monde est rentré.","El barco está en el puerto. Todos están en casa."],
 "Kapinallisia jäljellä #":["Rebels left #","Rebeller kvar #","Rebellen übrig #","Rebelles restants #","Rebeldes restantes #"],"Valo sammunut #/#":["Light out #/#","Ljuset släckt #/#","Licht aus #/#","Lumière éteinte #/#","Luz apagada #/#"],"Valo sammui":["Light went out","Ljuset slocknade","Licht ging aus","Lumière éteinte","Luz apagada"],
@@ -8332,7 +8335,7 @@ function renderCards(){syncAvatarButton();islandIncome();try{const eb=$('bEndles
   const tg=$('tagL');if(tg)tg.textContent=SAVE.god?'⚡ Jumal-moodi päällä':'Valitse tehtävä';
   const pb=$('bProp');if(pb){const L=ownL();pb.innerHTML='<em>🏝️</em>Omaisuus <small>'+L.filter(o=>SAVE.own[o.k]).length+'/'+L.length+'</small>';}}
 
-function refreshShopBtn(){const b=$('bShop');if(b)b.innerHTML='<em>🔧</em>Asepaja <small>💰 '+fmt(SAVE.pts)+'</small>';}
+function refreshShopBtn(){const b=$('bShop');if(b){b.innerHTML='<em>🔧</em>Asepaja <small>💰 '+fmt(SAVE.pts)+'</small>';requestAnimationFrame(()=>{try{if(LANG!=='fi')fitZoomLbl();}catch(e){}});}}
 (function(){const lab={bDaily:['📅','Päivän palkinto'],bSlots:['💾','Tallennukset'],bSet:['⚙️','Asetukset']};for(const id in lab){const b=$(id);if(b)b.innerHTML='<em>'+lab[id][0]+'</em>'+lab[id][1];}})();
 
 /* uusi peli: nollaa kampanjan, säilyttää tallennuspaikat, asetukset ja päivän palkinnon putken */
@@ -8754,7 +8757,7 @@ function trText(n,d){let r=trLook(n);if(r!=null||d>3)return r;
 function trF(tpl,...a){let t=tpl;if(LANG!=='fi'){const v=TRD[tpl];if(v)t=v[LIDX[LANG]];}let i=0;return t.replace(/\{\}/g,()=>{const x=a[i++];return x==null?'':(typeof x==='string'?trS(x):String(x));});}
 Object.assign(TRD,{"{} on nyt sinun!": ["{} is now yours!", "Köpt: {}", "{} gehört jetzt dir!", "Achat réussi : {}", "Compra realizada: {}"], "{} myyty: +{}": ["{} sold: +{}", "Sålt: {} +{}", "{} verkauft: +{}", "Vente réussie : {} +{}", "Venta realizada: {} +{}"], "Myydäänkö {} 80 % hinnasta?": ["Sell {} for 80 % of the price?", "Sälja {} för 80 % av priset?", "{} für 80 % des Preises verkaufen?", "Vendre {} à 80 % du prix ?", "¿Vender {} por el 80 % del precio?"], "{} (ei omistuksessa)": ["{} (not owned)", "{} (inte ägd)", "{} (nicht im Besitz)", "{} (non possédé)", "{} (no es tuyo)"], "Tämä korvaa tämän laitteen pelin (pisteet, aseet, tallennukset). Jatketaanko?": ["This replaces the game on this device (points, weapons, saves). Continue?", "Detta ersätter spelet på den här enheten (poäng, vapen, sparningar). Fortsätta?", "Dies ersetzt das Spiel auf diesem Gerät (Punkte, Waffen, Spielstände). Fortfahren?", "Cela remplace la partie sur cet appareil (points, armes, sauvegardes). Continuer ?", "Esto sustituye la partida de este dispositivo (puntos, armas, guardados). ¿Continuar?"]});
 /* englannissa tuhannet erotetaan pilkulla ja desimaalit pisteellä: 1 250 = 1,250 ja 1,8 s = 1.8 s */
-function numEn(s){return LANG!=='en'?s:s.replace(/(\d),(\d{1,2})(?!\d)/g,'$1.$2').replace(/(\d)[\u00a0 ](?=\d{3}(?!\d))/g,'$1,');}
+function numEn(s){return LANG!=='en'?s.replace(/(\d) (?=\d{3}(?!\d))/g,'$1\u00a0'):s.replace(/(\d),(\d{1,2})(?!\d)/g,'$1.$2').replace(/(\d)[\u00a0 ](?=\d{3}(?!\d))/g,'$1,');}
 function trS(s){if(LANG==='fi'||s==null)return s;s=String(s);const m=s.match(/^(\s*)([\s\S]*?)(\s*)$/);const t=m[2];if(!t||!/[A-Za-zÅÄÖåäö]/.test(t))return numEn(s);
   const r=trText(t.replace(/[ \t\u00a0]+/g,' '),0);return numEn(r==null?s:m[1]+r+m[3]);}
 /* tekstisolmut käännetään automaattisesti; alkuperäinen suomi muistetaan kielen vaihtoa varten */
@@ -8778,9 +8781,14 @@ function fitZoomLbl(){/* pitkät käännökset mahtuvat pyöreisiin pelinappeihi
   const z=document.querySelector('#btnZoom span');if(z){z.style.display='block';z.style.maxWidth='50px';z.style.whiteSpace='nowrap';z.style.overflow='hidden';z.style.textOverflow='clip';
     z.style.fontSize='';z.style.letterSpacing='';let f=11,n=0;while(z.scrollWidth>50&&f>6&&n++<12){f-=0.5;z.style.fontSize=f+'px';z.style.letterSpacing='-.2px';}}
   for(const id of ['btnTh','btnMG','btnReload']){const b=document.getElementById(id);if(b){b.style.whiteSpace='nowrap';fit(b,b);}}
-  document.querySelectorAll('.tog').forEach(b=>{b.style.whiteSpace='nowrap';fit(b,b);});}
+  document.querySelectorAll('.tog').forEach(b=>{b.style.whiteSpace='nowrap';fit(b,b);});
+  {const b=document.getElementById('bShop');if(b&&b.offsetWidth){b.style.whiteSpace='nowrap';fit(b,b);}}}
 function fitTitle(){const h=document.querySelector('#menu h1');if(!h)return;h.style.fontSize='';let f=parseFloat(getComputedStyle(h).fontSize),max=Math.min(innerWidth-24,560);let n=0;while(h.scrollWidth>max&&f>18&&n++<40){f-=2;h.style.fontSize=f+'px';}}
 addEventListener('resize',fitTitle);
+/* ruudun otsikko ei leikkaudu kapealla puhelimella: pitkä sana pienenee, kunnes se mahtuu */
+function fitH1(o){const h=o&&o.id!=='menu'&&o.querySelector('h1');if(!h||!h.offsetWidth)return;if(h.__f0===undefined)h.__f0=h.style.fontSize;h.style.fontSize=h.__f0;let f=parseFloat(getComputedStyle(h).fontSize),n=0;while(h.scrollWidth>innerWidth-16&&f>18&&n++<30){f-=1;h.style.fontSize=f+'px';}}
+(function(){const ob=new MutationObserver(ms=>{for(const m of ms)if(!m.target.classList.contains('hidden'))try{fitH1(m.target);}catch(e){}});
+  document.querySelectorAll('.ov').forEach(o=>ob.observe(o,{attributes:true,attributeFilter:['class']}));addEventListener('resize',()=>document.querySelectorAll('.ov:not(.hidden)').forEach(o=>{try{fitH1(o);}catch(e){}}));})();
 /* ohjeteksti pysyy tutulla paikallaan, jos se mahtuu siihen; muuten se siirtyy tähtäimen ja nappien väliin ja pienenee tarvittaessa */
 (function(){const s=$('sub');if(!s)return;let K='';const B=['btnTh','btnZoom','btnFire','btnMG','btnRkt','btnPis','zKnob','ammoBox','vfPad','dist'],vis=i=>{const e=$(i);return !!e&&!e.classList.contains('hidden')&&(i!=='dist'||!!(M&&M.zt>1.05));};
   const hit=sc=>{const g=document.createRange();g.selectNodeContents(s);const cy=sc?0:innerHeight/2+16,o=(sc?B.concat('zTrack'):B).filter(i=>vis(i)&&!(sc&&(i==='dist'||i==='zKnob'))).map(i=>$(i).getBoundingClientRect()).filter(b=>b.width);
