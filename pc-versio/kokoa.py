@@ -40,8 +40,8 @@ for p in sorted(P):
     s=os.path.join(R,p)
     if p.startswith(('/','.')) or p=='ta-sw.js' or not os.path.isfile(s):continue
     d=os.path.join(g,p);os.makedirs(os.path.dirname(d),exist_ok=True);shutil.copy(s,d);n+=1;sz+=os.path.getsize(s)
-# nimet, jotka kootaan koodissa osista: koko kuvakansio mukaan
-for s in glob.glob(R+'/kuvat/tarkkaampuja/**/*',recursive=True):
+# nimet, jotka kootaan koodissa osista: koko kuvakansio ja radiopuheen äänet mukaan
+for s in glob.glob(R+'/kuvat/tarkkaampuja/**/*',recursive=True)+glob.glob(R+'/aani/**/*',recursive=True):
     d=os.path.join(g,os.path.relpath(s,R))
     if os.path.isfile(s) and not os.path.exists(d):os.makedirs(os.path.dirname(d),exist_ok=True);shutil.copy(s,d);n+=1;sz+=os.path.getsize(s)
 for f in glob.glob(g+'/*.js'):

@@ -88,7 +88,7 @@ canvas{display:block;position:fixed;inset:0;touch-action:none}
 #flare{position:fixed;inset:0;pointer-events:none;z-index:2;mix-blend-mode:screen;opacity:0}#flare i{position:absolute;border-radius:50%}
 #prop,#slots{z-index:12;background:#070a10}
 #slotList{display:flex;flex-direction:column;gap:6px;width:min(640px,96vw)}
-#slotList .ic{font-size:22px;font-weight:800;color:#ff8a1e}
+#slotList .ic{font-size:22px;font-weight:800;color:#ff8a1e}#slotList .up{flex-wrap:wrap}#slotList .up .tx{min-width:150px}#slotList .up .sb{margin-left:auto}
 .up .sb{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .ov .up .sb button{min-width:0;padding:9px 12px}
 .ov .up button.warn{background:linear-gradient(#e04a3a,#a02010)}
@@ -490,6 +490,7 @@ body.coaching #msg{visibility:hidden}
   <div class="setrow"><span>🎵 Musiikki</span><button id="tMusic" class="tog">Päällä</button></div>
   <div class="setrow"><span>✨ Grafiikka</span><button id="tGfx" class="tog">Korkea</button></div>
   <div class="setrow"><span>🔊 Äänitehosteet</span><button id="tSfx" class="tog">Päällä</button></div>
+  <div class="setrow"><span>📻 Radiopuhe</span><button id="tVox" class="tog">Päällä</button></div>
   <div class="setrow"><span>💥 Pääosuman tehosteet (veri, luoti)</span><button id="tHeadFx" class="tog">Päällä</button></div>
   <div class="setrow"><span>📳 Värinä</span><button id="tVib" class="tog">Päällä</button></div>
   <div class="setrow"><span>☝️ Yhden käden tila</span><button id="tOne" class="tog">Pois</button></div>
@@ -2475,7 +2476,7 @@ Object.assign(TRD,{'Kaksi yhdellä luodilla!':['Two with one bullet!','Två med 
 Object.assign(TRD,{'Ladataan 3D-moottoria…':['Loading the 3D engine…','Laddar 3D-motorn…','3D-Engine wird geladen…','Chargement du moteur 3D…','Cargando el motor 3D…'],
  '3D-moottori ei latautunut. Tarkista nettiyhteys ja avaa sivu uudelleen.':['The 3D engine did not load. Check your connection and open the page again.','3D-motorn kunde inte laddas. Kontrollera nätanslutningen och öppna sidan igen.','Die 3D-Engine wurde nicht geladen. Prüfe die Internetverbindung und öffne die Seite erneut.',"Le moteur 3D n'a pas pu être chargé. Vérifie la connexion et rouvre la page.",'El motor 3D no se ha cargado. Comprueba la conexión y vuelve a abrir la página.'],
  'Peli tarvitsee WebGL-tuen. Kokeile toista selainta tai päivitä selain ja yritä uudelleen.':['The game needs WebGL. Try another browser, or update your browser and try again.','Spelet behöver WebGL. Prova en annan webbläsare eller uppdatera webbläsaren och försök igen.','Das Spiel braucht WebGL. Probiere einen anderen Browser oder aktualisiere ihn und versuche es erneut.','Le jeu a besoin de WebGL. Essaie un autre navigateur ou mets-le à jour, puis réessaie.','El juego necesita WebGL. Prueba con otro navegador o actualízalo e inténtalo de nuevo.'],
- 'Ohjaus':['Steering','Styrning','Steuerung','Direction','Dirección'],'Omaisuuden suodatus':['Property filter','Filter för egendom','Besitz filtern','Filtre des biens','Filtro de propiedades'],'Napakymppi!':['Bullseye!','Mitt i prick!','Volltreffer!','En plein dans le mille !','¡En el blanco!']});
+ 'Radiopuhe':['Radio speech','Radiotal','Funksprüche','Voix radio','Voces de radio'],'Ohjaus':['Steering','Styrning','Steuerung','Direction','Dirección'],'Omaisuuden suodatus':['Property filter','Filter för egendom','Besitz filtern','Filtre des biens','Filtro de propiedades'],'Napakymppi!':['Bullseye!','Mitt i prick!','Volltreffer!','En plein dans le mille !','¡En el blanco!']});
 function destroyVeh(v){
   if(v.dead)return;v.dead=true;if(!v.friend)M.score+=(v.pts||(v.type==='tank'?500:200))*(M.mult||1);if(v.killMsg)msg(v.killMsg,1500);
   if(M.viaBarrel&&v.type==='heli'){const bp=300*(M.mult||1);M.score+=bp;pop('+'+bp,'#ffb030');sub('Tynnyriammunta!',1400);}
@@ -2765,8 +2766,9 @@ function startMission(i){
   PLAY_UI.forEach(id=>$(id).classList.remove('hidden'));setTimeout(()=>{try{fitZoomLbl();}catch(e){}},50);setTimeout(()=>{try{fitZoomLbl();}catch(e){}},1500);
   M.t0=Date.now();if(dailyHeadBonus())setTimeout(()=>{if(M&&M.state==='play')toast('🎯 Päivän kerroin: päänosumat tuplaavat pisteet',2600);},1800);hintShow();
   coachHide();zoomUI();updHud();msg(NATPL[MISSIONS[i].id]?(natOwn()?'👑 ':'🏝️ ')+NATPL[MISSIONS[i].id][0]+' · '+trS(MISSIONS[i].name):(isTR(MISSIONS[i].id)?'':MISSIONS[i].n+'. ')+MISSIONS[i].name+((M.rd||0)?' · '+RDN[M.rd]:''),2200);setTimeout(()=>{if(M&&M.state==='play')sub(M.goal,Math.max(M.guard?6500:2200,(M.goal||'').length*110));},1200);
+  try{vocStart();}catch(e){}
 }
-function toMenu(){{const a=document.getElementById('mzA');if(a)a.style.opacity=0;}
+function toMenu(){try{voxStop();}catch(e){}{const a=document.getElementById('mzA');if(a)a.style.opacity=0;}
   try{bankEndless();}catch(e){}
   coachHide();try{bombHudHide();}catch(e){}
   ['result','pause'].forEach(id=>$(id).classList.add('hidden'));
@@ -7156,12 +7158,46 @@ function brUpd(dt,play){if(!M)return 1;const z=M.zl>1.4&&M.zt>1.05&&M.reloadT<=0
   if(M.brT>0){if(!play||!z)M.brT=0;else{M.brT-=dt;const u=Math.min(1,(BR.T-M.brT)/0.25),v=Math.min(1,M.brT/0.45);k=1-(1-BR.K)*Math.min(u,v);}}
   const e=$('brV')||(()=>{const d=document.createElement('div');d.id='brV';d.innerHTML='<i>🌬️<b><u></u></b></i>';document.body.appendChild(d);return d;})(),o=M.brT>0?'1':'0';if(e.style.opacity!==o)e.style.opacity=o;if(o==='1')e.querySelector('u').style.width=Math.max(0,M.brT/BR.T*100).toFixed(0)+'%';return k;}
 function brSnd(){try{if(!ac)return;const t=ac.currentTime,n=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();n.buffer=AU.noise;f.type='bandpass';f.Q.value=0.9;f.frequency.setValueAtTime(900,t);f.frequency.exponentialRampToValueAtTime(320,t+1.5);g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.16,t+0.25);g.gain.exponentialRampToValueAtTime(0.0001,t+1.6);n.connect(f);f.connect(g);g.connect(chan(t,0,1,0.02));n.start(t,Math.random());n.stop(t+1.7);}catch(e){}}
-/* ---------- Päämajan radio: kun Simo pelaa, päämaja neuvoo turhaan ja Simo vastaa sanalla. Kerran tehtävässä. ---------- */
-const RADIO=[['Muista ladata, Simo.','Latasin.'],['Kohde on pohjoisessa.','Oli.',1],['Tarvitsetko apua?','En.'],['Oletko varma?',null]];
+/* ---------- Päämajan radio: kun Simo pelaa, päämaja neuvoo turhaan ja Simo vastaa sanalla. Kerran tehtävässä. ----------
+   Puhe on englantia kaikissa kielissä, teksti näkyy pelaajan kielellä. Yksi pieni tiedosto keskustelua kohti (aani/radio-en/N.mp3, N = rivi RADIO-listassa),
+   haetaan vasta kun Simo ottaa kiväärin. Teksti näkyy aina, vaikka ääntä ei saataisi. VOX.T[N] = [päämajan alku, kesto, Simon alku, kesto] sekunteina.
+   Uusi rivi = uusi teksti RADIO-listaan, käännökset TRD-listaan, äänitiedosto ja rivi VOX.T:hen. Uusi tiedosto = uusi v-numero. */
+const VOX={v:2,buf:{},cur:null,end:0,T:[[0.1,1.67,2.07,0.67],[0.1,1.58,1.98,0.72],[0.1,1.04,1.44,0.58],[0.1,0.91],[0.1,1.2,1.6,0.74],[0.1,1.12,1.52,0.63],[0.1,1.3,1.7,0.8],[0.1,1.02,1.42,0.81],[0.1,1.45,1.85,0.83],[0.1,1.23,1.63,0.7],[0.1,1.25,1.65,0.64],[0.1,1.41,1.81,0.81],[0.1,1.2,1.6,1.03],[0.1,1.13,1.53,0.95]]};
+function voxLoad(k){if(!ac||!SET.sfx||SET.noVox||!VOX.T[k]||VOX.buf[k]!==undefined)return;VOX.buf={[k]:null};
+  fetch('aani/radio-en/'+k+'.mp3?v='+VOX.v).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();}).then(b=>new Promise((ok,no)=>ac.decodeAudioData(b,ok,no))).then(b=>{VOX.buf[k]=b;}).catch(()=>{delete VOX.buf[k];});}
+function voxBusy(){return !!(VOX.cur&&ac&&ac.state==='running'&&ac.currentTime<VOX.end);}
+function voxStop(){const c=VOX.cur;VOX.cur=null;if(!c||!ac)return;try{c.g.gain.setTargetAtTime(0,ac.currentTime,0.02);c.s.stop(ac.currentTime+0.12);}catch(e){}}
+function voxSay(k,an){const b=VOX.buf[k],T=VOX.T[k],p=T&&(an?T.slice(2):T);voxStop();if(!ac||!b||!p||!p.length||!SET.sfx||SET.noVox||ac.state!=='running')return;
+  try{const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;g.gain.value=1.15;s.connect(g);g.connect(AU.master);s.start(0,p[0],p[1]);VOX.cur={s,g};VOX.end=ac.currentTime+p[1];}catch(e){VOX.cur=null;}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)voxStop();});
+const RADIO=[['Muista ladata, Simo.','Latasin.'],['Kohde on pohjoisessa.','Oli.',1],['Tarvitsetko apua?','En.'],['Oletko varma?',null],
+  ['Hyvä laukaus, Simo!','Mikä niistä?',1],['Montako on jäljellä?','Vähemmän.',1],['Sano jotain, Simo.','Jotain.'],['Näitkö tuon?','Se olin minä.',1],['Lehdistö haluaa kuvan.','Kenestä?'],
+  ['Lähetämme apuvoimia.','Miksi?'],['Pysy rauhallisena, Simo.','Sano se heille.'],['Onko viikonlopulle suunnitelmia?','Hiljaisuus.'],['Kuuletko meitä, Simo?','Valitettavasti.'],['Millainen sää siellä on?','Katso ulos.']];
+Object.assign(TRD,{
+  'Hyvä laukaus, Simo!':['Good shot, Simo!','Bra skott, Simo!','Guter Schuss, Simo!','Beau tir, Simo !','¡Buen disparo, Simo!'],'Mikä niistä?':['Which one?','Vilket av dem?','Welcher?','Lequel ?','¿Cuál?'],
+  'Montako on jäljellä?':['How many are left?','Hur många är kvar?','Wie viele sind noch übrig?','Il en reste combien ?','¿Cuántos quedan?'],'Vähemmän.':['Fewer.','Färre.','Weniger.','Moins.','Menos.'],
+  'Sano jotain, Simo.':['Say something, Simo.','Säg något, Simo.','Sag was, Simo.','Dis quelque chose, Simo.','Di algo, Simo.'],'Jotain.':['Something.','Något.','Was.','Quelque chose.','Algo.'],
+  'Näitkö tuon?':['Did you see that?','Såg du det där?','Hast du das gesehen?','Tu as vu ça ?','¿Has visto eso?'],'Se olin minä.':['That was me.','Det var jag.','Das war ich.',"C'était moi.",'Fui yo.'],
+  'Lehdistö haluaa kuvan.':['The press wants a photo.','Pressen vill ha en bild.','Die Presse will ein Foto.','La presse veut une photo.','La prensa quiere una foto.'],'Kenestä?':['Of whom?','Av vem?','Von wem?','De qui ?','¿De quién?'],
+  'Lähetämme apuvoimia.':["We're sending backup.",'Vi skickar förstärkning.','Wir schicken Verstärkung.','On envoie des renforts.','Enviamos refuerzos.'],'Miksi?':['Why?','Varför?','Wozu?','Pourquoi ?','¿Para qué?'],
+  'Pysy rauhallisena, Simo.':['Stay calm, Simo.','Behåll lugnet, Simo.','Bleib ruhig, Simo.','Reste calme, Simo.','Mantén la calma, Simo.'],'Sano se heille.':['Tell them.','Säg det till dem.','Sag das denen.','Dis-le-leur.','Díselo a ellos.'],
+  'Onko viikonlopulle suunnitelmia?':['Any plans for the weekend?','Några planer för helgen?','Pläne fürs Wochenende?','Des projets pour le week-end ?','¿Planes para el fin de semana?'],'Hiljaisuus.':['Silence.','Tystnad.','Stille.','Le silence.','Silencio.'],
+  'Kuuletko meitä, Simo?':['Can you hear us, Simo?','Hör du oss, Simo?','Hörst du uns, Simo?','Tu nous entends, Simo ?','¿Nos oyes, Simo?'],'Valitettavasti.':['Unfortunately.','Tyvärr.','Leider.','Hélas.','Por desgracia.'],
+  'Millainen sää siellä on?':["What's the weather like?",'Hur är vädret där?','Wie ist das Wetter?','Quel temps fait-il ?','¿Qué tiempo hace ahí?'],'Katso ulos.':['Look outside.','Titta ut.','Schau raus.','Regarde dehors.','Asómate.']});
 function radSay(t,an){let e=$('simR');if(!e){e=document.createElement('div');e.id='simR';document.body.appendChild(e);}if(t==null){e.style.opacity=0;return;}e.className=an?'an':'';e.innerHTML=an?'🤫 <span>'+t+'</span>':'📻 <b>Päämaja:</b> <span>'+t+'</span>';e.style.opacity=1;}
-function radUpd(dt){if(!M)return;if(!BOT.on||M.state==='over'||M.state==='menu'||M.paused||BOT.demo){if(M.rdS>0&&M.rdS<9){M.rdS=9;radSay(null);}return;}
-  if(M.rdS===9)return;if(!M.rdS){M.rdT=(M.rdT||0)+dt;if(M.rdT<4)return;const q=RADIO[(SAVE.radI||0)%RADIO.length];if(q[2]&&!M.kills)return;M.rdQ=q;M.rdS=1;M.rdT=0;M.rdN=M.shots||0;SAVE.radI=((SAVE.radI||0)+1)%RADIO.length;saveSave();radSay(q[0]);return;}
-  M.rdT+=dt;if(M.rdS===1){if(M.rdQ[1]==null){if((M.shots||0)>M.rdN&&M.rdT>1||M.rdT>4){M.rdS=9;radSay(null);}}else if(M.rdT>1.7){M.rdS=2;M.rdT=0;radSay(M.rdQ[1],1);}}else if(M.rdT>1.6){M.rdS=9;radSay(null);}}
+function radUpd(dt){if(!M)return;if(!BOT.on||M.state==='over'||M.state==='menu'||M.paused||BOT.demo){if(M.rdS>0&&M.rdS<9){M.rdS=9;radSay(null);voxStop();}return;}
+  if(M.rdS===9)return;if(!M.rdS){if(!M.rdL){M.rdL=1;voxLoad((SAVE.radI||0)%RADIO.length);}M.rdT=(M.rdT||0)+dt;if(M.rdT<4||voxBusy())return;const q=RADIO[(SAVE.radI||0)%RADIO.length];if(q[2]&&!M.kills)return;M.rdQ=q;M.rdS=1;M.rdT=0;M.rdN=M.shots||0;SAVE.radI=((SAVE.radI||0)+1)%RADIO.length;saveSave();radSay(q[0]);voxSay(RADIO.indexOf(q));return;}
+  M.rdT+=dt;if(M.rdS===1){if(M.rdQ[1]==null){if(((M.shots||0)>M.rdN&&M.rdT>1||M.rdT>4)&&!voxBusy()){M.rdS=9;radSay(null);}}else if(M.rdT>1.7&&!voxBusy()){M.rdS=2;M.rdT=0;radSay(M.rdQ[1],1);voxSay(RADIO.indexOf(M.rdQ),1);}}else if(M.rdT>1.6&&!voxBusy()){M.rdS=9;radSay(null);}}
+/* Päämaja puhuu myös pelaajalle: lyhyt tehtävänanto englanniksi, kun kenttä alkaa, ja sana lopussa. Ruudun teksti on pelaajan kielellä kuten ennenkin.
+   Tehtävänanto kuullaan kerran pelikertaa kohden, joten uusintayritys ei toista sitä. Ääni on koneääntä (Supertonic, tekijätiedoissa kerrottu) ja haetaan vasta kentän alkaessa.
+   Tiedostot: aani/paamaja/b-<kenttä>.mp3 (tehtävänanto), w1–w6 (voitto, w6 = kolme tähteä ohilaukauksitta), f1–f3 (tappio), f4 (osuma tyrmäsi). Uusi tiedosto = uusi v-numero. */
+const VOC={v:1,buf:{},seen:{},n:{w:0,f:0},B:' city field snow guard harbor night parade heli bank storm harbor2 hostage summit prison bomb forest rail convoy chase armored copter chopper bridge maze maze2 train police endless rescue smug coast river raid boat cove beacon base duel patrol '};
+function vocGet(k){if(!ac||!SET.sfx||SET.noVox||VOC.buf[k]!==undefined)return;VOC.buf[k]=null;
+  fetch('aani/paamaja/'+k+'.mp3?v='+VOC.v).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();}).then(b=>new Promise((ok,no)=>ac.decodeAudioData(b,ok,no))).then(b=>{VOC.buf[k]=b;}).catch(()=>{delete VOC.buf[k];});}
+function vocSay(k,ok,n){vocGet(k);const b=VOC.buf[k];if(!ac||!SET.sfx||SET.noVox||!ok())return;if(!b||ac.state!=='running'){if((n||0)<14)setTimeout(()=>vocSay(k,ok,(n||0)+1),200);return;}
+  voxStop();try{const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;g.gain.value=1.15;s.connect(g);g.connect(AU.master);s.start();VOX.cur={s,g};VOX.end=ac.currentTime+b.duration;if(k[0]==='b')VOC.seen[k]=1;}catch(e){VOX.cur=null;}}
+function vocStart(){voxStop();if(!M||!M.def||BOT.demo)return;const m=M,k='b-'+M.def.id;if(VOC.B.includes(' '+M.def.id+' ')&&!VOC.seen[k]){vocGet(k);setTimeout(()=>vocSay(k,()=>M===m&&M.state==='play'&&!M.paused),1100);}}
+function vocEnd(win,why){if(!M||!M.def||BOT.demo||M.def.id==='endless')return;const m=M,c=win?'w':'f',k=win?(M.shots>0&&M.hitsN>=M.shots&&M.health>=50?'w6':'w'+(VOC.n.w++%5+1)):/tyrmättiin/.test(why||'')?'f4':'f'+(VOC.n.f++%3+1);voxStop();vocGet(k);setTimeout(()=>vocSay(k,()=>M===m&&M.state==='over'),win?700:1000);}
 /* ---------- Postia saarelta: yksi lyhyt kirje päivässä asukkailta ----------
    [tunnus, paikka kartalla, ehto (vapautettu paikka, 'held' = puolustus pitää, 'i_...' = ostos), lähettäjä, kuka, teksti]. Kirje odottaa, kunnes se avataan: mitään ei menetä, jos päivä jää väliin.
    Kirjeet eivät anna pisteitä eivätkä avaa mitään. Tyhjä kortti on Simolta. Uusi kirje = uusi rivi ja käännökset. */
@@ -7450,7 +7486,7 @@ function facadeFlush(){const F=M.fac;if(!F||!T.InstancedMesh)return;const o=new 
 
 /* ---------- taustamusiikki ja asetukset ---------- */
 let bgm=$('bgm'),bgmOn=false,bgmVol=0;
-function musicLevel(){if(!SET.music||!bgmOn||document.hidden)return 0;if(!M||M.state==='menu'||M.state==='over')return 0.55;if(M.paused)return 0.4;return 0.32;}
+function musicLevel(){if(!SET.music||!bgmOn||document.hidden)return 0;if(!M||M.state==='menu'||M.state==='over')return voxBusy()?0.3:0.55;if(M.paused)return 0.4;return voxBusy()?0.16:0.32;}
 /* Kappale alkaa alusta samassa pulssissa: alun hiljaisuus ohitetaan, ja uusi kierros lähtee toisella soittimella, kun lopun sointu on vaimentunut.
    MUSL: [sekunti, josta uusi kierros alkaa, sekuntia ennen loppua]. Jos toinen soitin ei käynnisty, kappale toistuu kuten ennen. */
 const MUSL={'tarkka-ampuja-musiikki.mp3':[2.4,.75],'tarkka-ampuja-musiikki-2.mp3':[.05,1.55],'sharpshooter-saga.mp3':[1.5,.9]};
@@ -7468,7 +7504,7 @@ setInterval(()=>{const tg=musicLevel();if(tg>0&&bgm.paused&&bgmOn)bgm.play().cat
 const firstTouch=()=>{if(!bgmOn){initAudio();startMusic();}};
 addEventListener('pointerdown',firstTouch,true);addEventListener('keydown',firstTouch,true);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){bgm.pause();if(bgmO)bgmO.pause();}});
-function setUI(){const rk=$('rKats');if(rk)rk.classList.toggle('hidden',!(SAVE.god||/-kokeilu\//.test(location.pathname)));const hf=$('tHeadFx');if(hf)hf.textContent=SET.noHeadFx?'Pois':'Päällä';const gi=$('godInfo');if(gi)gi.innerHTML=(SAVE.sgod||SAVE.god)?'<button id="godOff" class="alt">'+(SAVE.sgod?'⚡⚡ Superjumal-moodi pois':'⚡ Jumal-moodi pois')+'</button>':'';const go=$('godOff');if(go)go.onclick=()=>{SAVE.sgod?toggleSGod():toggleGod();};$('tGfx').textContent=SET.gfx==='low'?'Kevyt':SET.gfx==='high'?'Korkea':'Auto';$('tGfx').classList.toggle('on',SET.gfx!=='low');$('tMusic').textContent=SET.music?('Kappale '+((SET.mtrack||0)+1)):'Pois';$('tMusic').classList.toggle('on',SET.music);$('tSfx').textContent=SET.sfx?'Päällä':'Pois';$('tSfx').classList.toggle('on',SET.sfx);}
+function setUI(){const rk=$('rKats');if(rk)rk.classList.toggle('hidden',!(SAVE.god||/-kokeilu\//.test(location.pathname)));const tv=$('tVox');if(tv){tv.textContent=SET.noVox?'Pois':'Päällä';tv.classList.toggle('on',!SET.noVox);}const hf=$('tHeadFx');if(hf){hf.textContent=SET.noHeadFx?'Pois':'Päällä';hf.classList.toggle('on',!SET.noHeadFx);}const gi=$('godInfo');if(gi)gi.innerHTML=(SAVE.sgod||SAVE.god)?'<button id="godOff" class="alt">'+(SAVE.sgod?'⚡⚡ Superjumal-moodi pois':'⚡ Jumal-moodi pois')+'</button>':'';const go=$('godOff');if(go)go.onclick=()=>{SAVE.sgod?toggleSGod():toggleGod();};$('tGfx').textContent=SET.gfx==='low'?'Kevyt':SET.gfx==='high'?'Korkea':'Auto';$('tGfx').classList.toggle('on',SET.gfx!=='low');$('tMusic').textContent=SET.music?('Kappale '+((SET.mtrack||0)+1)):'Pois';$('tMusic').classList.toggle('on',SET.music);$('tSfx').textContent=SET.sfx?'Päällä':'Pois';$('tSfx').classList.toggle('on',SET.sfx);}
 const openSet=()=>{setUI();$('settings').classList.remove('hidden');};
 bindBtn('bSet',openSet);bindBtn('bPSet',openSet);bindBtn('bSetDone',()=>$('settings').classList.add('hidden'));
 bindBtn('tGfx',()=>{SET.gfx=SET.gfx==='auto'?'high':SET.gfx==='high'?'low':'auto';if(SET.gfx==='auto'){SET.autoLow=0;window.__autoLow=false;}saveSet();setUI();if(renderer){renderer.setPixelRatio(gfxPR());onResize();}PP.on=PP.ok&&gfxHigh();PP.bloomOn=true;toast(SET.gfx==='low'?'Kevyt grafiikka – sujuvampi heikommalla puhelimella':SET.gfx==='high'?'Korkea grafiikka':'Automaattinen grafiikka – kevenee itse, jos peli nykii',2200);});
@@ -7476,6 +7512,7 @@ const MUS_FILES=['tarkka-ampuja-musiikki.mp3','tarkka-ampuja-musiikki-2.mp3'];
 function musTrackSrc(){const t=MUS_FILES[SET.mtrack||0];if(bgm.getAttribute('src')!==t){bgm.setAttribute('src',t);try{bgm.load();}catch(e){}}}
 bindBtn('tMusic',()=>{let st=SET.music?(SET.mtrack||0):2;st=(st+1)%3;SET.music=st!==2;if(st!==2)SET.mtrack=st;saveSet();setUI();musTrackSrc();startMusic();});
 bindBtn('tSfx',()=>{SET.sfx=!SET.sfx;saveSet();setUI();initAudio();applySfx();if(SET.sfx)snd.click();});
+bindBtn('tVox',()=>{SET.noVox=!SET.noVox;if(SET.noVox)voxStop();saveSet();setUI();});
 bindBtn('tHeadFx',()=>{SET.noHeadFx=!SET.noHeadFx;saveSet();setUI();});
 setUI();
 /* ======================= OIKEAT IHMISHAHMOT =======================
@@ -8380,7 +8417,7 @@ function endMission(win,reason){
     else if(/Saattue/.test(r)&&M.convoy)M.failAt=P(M.convoy.vehicles[0]);
     else if(/pakoon/.test(r)){const b=M.boss||M.soldiers.find(s=>s.boss);if(b)M.failAt=P(b);}
     if(/presidenttiin/.test(r)&&M.snipers){const sn=M.snipers.find(x=>x.aph===2);if(sn)M.failAt=P(sn);}}catch(e){M.failAt=null;}}
-  const was=M&&M.state;endMission0(win,reason);
+  const was=M&&M.state;endMission0(win,reason);if(was==='play'&&M&&M.state==='over')try{vocEnd(win,reason);}catch(e){}
   if(!win&&was==='play'&&M.state==='over'&&M.failAt){coachHide();failCam(reason);}}
 
 /* ======================= SIVUBISNEKSET: piilossa olevat tulonlähteet =======================
@@ -8790,7 +8827,8 @@ let tbTaps=[];
 function testerBonus(){if(SAVE.tBonus){toast('Bonus on jo otettu 🙂',2200);return;}SAVE.tBonus=1;SAVE.pts+=50000;SAVE.mg=Math.min(5,(SAVE.mg||0)+2);SAVE.rkt=Math.min(3,(SAVE.rkt||0)+2);SAVE.simo=Math.min(4,(SAVE.simo||0)+1);saveSave();refreshShopBtn();try{initAudio();snd.buy();}catch(e){}
   toast('🎁 Testaajan bonus!<br><small>+50 000 · 🔫 +2 · 🚀 +2 · 🤫 +1</small>',4200);}
 Object.assign(TRD,{'Tehty Clauden avulla':['Made with the help of Claude','Gjort med hjälp av Claude','Entstanden mit Hilfe von Claude','Réalisé avec l\'aide de Claude','Hecho con la ayuda de Claude']});
-function showCredits(){toast('🏆 '+'Ensimmäiset testaajat'+'<br><small>'+(CREDITS.length?CREDITS.join(', '):'Tähän tulevat pelin ensimmäisten testaajien nimet. Kiitos!')+'<br><br>Peli: Tommi Tampio<br>Tehty Clauden avulla<br>Ihmishahmot: Quaternius (CC0) · Pinnat: ambientCG (CC0)</small>',5000);}
+Object.assign(TRD,{'Radiopuhe on tekoälyn tekemää':['The radio voices are AI-generated','Radiorösterna är AI-genererade','Die Funkstimmen sind KI-generiert','Les voix radio sont générées par IA','Las voces de la radio están generadas por IA']});
+function showCredits(){toast('🏆 '+'Ensimmäiset testaajat'+'<br><small>'+(CREDITS.length?CREDITS.join(', '):'Tähän tulevat pelin ensimmäisten testaajien nimet. Kiitos!')+'<br><br>Peli: Tommi Tampio<br>Tehty Clauden avulla<br>Radiopuhe on tekoälyn tekemää<br>Ihmishahmot: Quaternius (CC0) · Pinnat: ambientCG (CC0)</small>',5000);}
 (function(){
   const sr=$('bNew')&&$('bNew').closest('.setrow');
   if(sr){const r=document.createElement('div');r.className='setrow';r.innerHTML='<span>🌐 Kieli</span><button id="tLang" class="tog on" style="min-width:130px">Suomi</button>';sr.parentNode.insertBefore(r,sr);
