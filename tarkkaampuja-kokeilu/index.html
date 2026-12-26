@@ -622,9 +622,10 @@ const cards=$('cards');
 /* kortit piirtää renderCards() */
 
 /* ---------- 3D-moottorin lataus ---------- */
+var T3F=0; /* 1 = 3D-moottori ei latautunut: seuraava tehtävän napautus yrittää latausta uudelleen (goMission) */
 function loadThree(cb){
   const srcs=['ta-three.min.js','https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js','https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js','https://unpkg.com/three@0.128.0/build/three.min.js'];
-  let i=0;(function next(){if(window.THREE)return cb();if(i>=srcs.length){$('load').textContent='3D-moottori ei latautunut. Tarkista nettiyhteys ja avaa sivu uudelleen.';if(GOQ>=0){GOQ=-1;goVeil(-1);toast($('load').textContent,6000);}return;}
+  let i=0;(function next(){if(window.THREE)return cb();if(i>=srcs.length){T3F=1;$('load').textContent='3D-moottori ei latautunut. Tarkista nettiyhteys ja avaa sivu uudelleen.';if(GOQ>=0){GOQ=-1;goVeil(-1);toast($('load').textContent,6000);}return;}
     const s=document.createElement('script');s.src=srcs[i++];s.onload=()=>window.THREE?cb():next();s.onerror=next;document.head.appendChild(s);})();
 }
 
@@ -2754,7 +2755,7 @@ const PLAY_UI=['hud','btnFire','btnZoom','hint','zoomBar'];
 /* Napautus lähtee aina liikkeelle: tumma latausruutu näkyy heti, ja jos 3D-moottori vielä latautuu, kenttä alkaa heti kun se on valmis */
 let GOQ=-1;
 function goVeil(i){let e=$('goV');if(i<0){if(e)e.classList.add('off');return;}if(!e){e=document.createElement('div');e.id='goV';e.className='off';e.innerHTML='<b></b><small>Ladataan…</small>';document.body.appendChild(e);void e.offsetWidth;}e.firstChild.textContent=MISSIONS[i].name;e.classList.remove('off');}
-function goMission(i){if(i==null||!MISSIONS[i])return;goVeil(i);if(!window.THREE||!renderer||!M){GOQ=i;return;}setTimeout(()=>{try{startMission(i);}finally{requestAnimationFrame(()=>requestAnimationFrame(()=>goVeil(-1)));}},40);}
+function goMission(i){if(i==null||!MISSIONS[i])return;goVeil(i);if(!window.THREE||!renderer||!M){GOQ=i;if(T3F){T3F=0;loadThree(initThree);}return;}setTimeout(()=>{try{startMission(i);}finally{requestAnimationFrame(()=>requestAnimationFrame(()=>goVeil(-1)));}},40);}
 function startMission(i){
   ['menu','result','pause'].forEach(id=>$(id).classList.add('hidden'));
   document.body.classList.remove('bc','therm','nv');$('bcFx').style.opacity=0;
