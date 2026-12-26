@@ -484,7 +484,7 @@ body.coaching #hint{display:none!important}
   <div class="setrow"><span>🤏 Nipistyszoomi</span><button id="tPinch" class="tog">Päällä</button></div>
   <div class="setrow"><span>🔋 Virransäästö (30 kuvaa/s)</span><button id="tFps" class="tog">Pois</button></div>
   <div class="setrow"><span>🏅 Ansiomerkit</span><button id="bBadge" class="tog">Avaa</button></div>
-  <div class="setrow"><span>📺 Katselutila</span><button id="bKats" class="tog">Avaa</button></div>
+  <div class="setrow hidden" id="rKats"><span>📺 Katselutila</span><button id="bKats" class="tog">Avaa</button></div>
   <div class="setrow"><span>🎓 Opastus</span><button id="bTut" class="tog">Näytä</button></div>
   <div class="setrow"><span>📲 Siirrä peli toiselle laitteelle</span><button id="bXfer" class="tog">Avaa</button></div>
   <div id="xferBox" class="howto" style="display:none;margin-top:0">
@@ -7363,7 +7363,7 @@ setInterval(()=>{const tg=musicLevel();if(tg>0&&bgm.paused&&bgmOn)bgm.play().cat
 const firstTouch=()=>{if(!bgmOn){initAudio();startMusic();}};
 addEventListener('pointerdown',firstTouch,true);addEventListener('keydown',firstTouch,true);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)bgm.pause();});
-function setUI(){const hf=$('tHeadFx');if(hf)hf.textContent=SET.noHeadFx?'Pois':'Päällä';const gi=$('godInfo');if(gi)gi.innerHTML=(SAVE.sgod||SAVE.god)?'<button id="godOff" class="alt">'+(SAVE.sgod?'⚡⚡ Superjumal-moodi pois':'⚡ Jumal-moodi pois')+'</button>':'';const go=$('godOff');if(go)go.onclick=()=>{SAVE.sgod?toggleSGod():toggleGod();};$('tGfx').textContent=SET.gfx==='low'?'Kevyt':SET.gfx==='high'?'Korkea':'Auto';$('tGfx').classList.toggle('on',SET.gfx!=='low');$('tMusic').textContent=SET.music?('Kappale '+((SET.mtrack||0)+1)):'Pois';$('tMusic').classList.toggle('on',SET.music);$('tSfx').textContent=SET.sfx?'Päällä':'Pois';$('tSfx').classList.toggle('on',SET.sfx);}
+function setUI(){const rk=$('rKats');if(rk)rk.classList.toggle('hidden',!(SAVE.god||/-kokeilu\//.test(location.pathname)));const hf=$('tHeadFx');if(hf)hf.textContent=SET.noHeadFx?'Pois':'Päällä';const gi=$('godInfo');if(gi)gi.innerHTML=(SAVE.sgod||SAVE.god)?'<button id="godOff" class="alt">'+(SAVE.sgod?'⚡⚡ Superjumal-moodi pois':'⚡ Jumal-moodi pois')+'</button>':'';const go=$('godOff');if(go)go.onclick=()=>{SAVE.sgod?toggleSGod():toggleGod();};$('tGfx').textContent=SET.gfx==='low'?'Kevyt':SET.gfx==='high'?'Korkea':'Auto';$('tGfx').classList.toggle('on',SET.gfx!=='low');$('tMusic').textContent=SET.music?('Kappale '+((SET.mtrack||0)+1)):'Pois';$('tMusic').classList.toggle('on',SET.music);$('tSfx').textContent=SET.sfx?'Päällä':'Pois';$('tSfx').classList.toggle('on',SET.sfx);}
 const openSet=()=>{setUI();$('settings').classList.remove('hidden');};
 bindBtn('bSet',openSet);bindBtn('bPSet',openSet);bindBtn('bSetDone',()=>$('settings').classList.add('hidden'));
 bindBtn('tGfx',()=>{SET.gfx=SET.gfx==='auto'?'high':SET.gfx==='high'?'low':'auto';if(SET.gfx==='auto'){SET.autoLow=0;window.__autoLow=false;}saveSet();setUI();if(renderer){renderer.setPixelRatio(gfxPR());onResize();}PP.on=PP.ok&&gfxHigh();PP.bloomOn=true;toast(SET.gfx==='low'?'Kevyt grafiikka – sujuvampi heikommalla puhelimella':SET.gfx==='high'?'Korkea grafiikka':'Automaattinen grafiikka – kevenee itse, jos peli nykii',2200);});
@@ -9956,6 +9956,7 @@ setInterval(()=>{if(!M||M.state!=='play'||M.paused||!M.vehicles)return;for(const
 /* ===== KATSELUTILA ALKAA =====
    Simo pelaa kaikki kentät peräkkäin, rauhalliseen tahtiin, ja katsoja vain katsoo (esim. televisioon heijastettuna).
    Mitään ei tallenneta: window.XFER estää tallennukset, ja lopuksi sivu ladataan uudelleen. Vain katselukohta muistetaan (ta_katselu).
+   Paljastaa kenttien ratkaisut, joten julkaistussa pelissä asetusten rivi (rKats) on piilossa. Se näkyy testiversiossa ja Jumal-moodissa (setUI).
    Avaus: Asetukset → Katselutila, tai suoraan osoitteella ?katselu */
 (function(){
  Object.assign(TRD,{
