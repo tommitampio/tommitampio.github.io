@@ -6,6 +6,7 @@
 <title>Sharpshooter 3D</title>
 <meta name="theme-color" content="#0b0f14">
 <meta name="color-scheme" content="dark"><style>:root{color-scheme:dark}</style>
+<link rel="preload" href="ta-three.min.js" as="script">
 <link rel="manifest" href="ta-manifest.webmanifest?v=2">
 <link rel="icon" type="image/png" href="ta-kuvake-192.png">
 <link rel="apple-touch-icon" href="ta-kuvake-192.png">
@@ -196,6 +197,7 @@ body.bc #hud,body.bc .btn,body.bc #zoomBar,body.bc #btnReload,body.bc #hint,body
 .ov button{margin:6px;font-size:17px;font-weight:800;padding:12px 26px;border:none;border-radius:8px;background:linear-gradient(#ff9a2e,#e86a00);color:#fff;cursor:pointer;touch-action:manipulation;text-transform:uppercase;letter-spacing:.5px}
 .ov button.alt{background:rgba(255,255,255,.15);color:#fff}
 #load{opacity:.8;font-size:14px;margin-top:10px}
+#goV{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#05070c;color:#fff;font-size:24px;text-align:center;padding:24px;box-sizing:border-box;transition:opacity .2s}#goV small{font-size:14px;font-weight:600;opacity:.7}#goV.off{opacity:0;pointer-events:none}
 .howto{font-size:13px;opacity:.75;max-width:440px;margin-top:10px;line-height:1.5}
 #settings,#shop{z-index:12;background:#070a10}
 #shopList{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr));gap:6px;width:min(900px,96vw)}
@@ -316,7 +318,7 @@ body.kats #btnFire,body.kats #btnZoom,body.kats #btnReload,body.kats #btnMG,body
 .part .ph::after{content:none}
 .card.mc{position:relative;display:block;height:108px;padding:0;margin:8px 0;overflow:hidden;border-radius:14px;border:1px solid rgba(255,190,120,.22);background:#0d1117;box-shadow:0 8px 20px rgba(0,0,0,.5);transition:transform .12s}
 .card.mc:active{transform:scale(.975);background:#0d1117}
-.card.mc .art{position:absolute;inset:0;background-size:cover;background-position:right center}
+.card.mc .art{background-color:#141c28;position:absolute;inset:0;background-size:cover;background-position:right center}
 .card.mc::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(7,9,13,.95) 0%,rgba(7,9,13,.8) 40%,rgba(7,9,13,.15) 72%,rgba(7,9,13,0) 100%);pointer-events:none}
 .card.mc .tx{position:relative;z-index:2;padding:10px 14px;width:64%;box-sizing:border-box}
 .card.mc .tx .rec{display:block;margin-top:4px;color:#ffc24a;font-size:11.5px;font-weight:700}
@@ -615,7 +617,7 @@ const cards=$('cards');
 /* ---------- 3D-moottorin lataus ---------- */
 function loadThree(cb){
   const srcs=['ta-three.min.js','https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js','https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js','https://unpkg.com/three@0.128.0/build/three.min.js'];
-  let i=0;(function next(){if(window.THREE)return cb();if(i>=srcs.length){$('load').textContent='3D-moottori ei latautunut. Tarkista nettiyhteys ja avaa sivu uudelleen.';return;}
+  let i=0;(function next(){if(window.THREE)return cb();if(i>=srcs.length){$('load').textContent='3D-moottori ei latautunut. Tarkista nettiyhteys ja avaa sivu uudelleen.';if(GOQ>=0){GOQ=-1;goVeil(-1);toast($('load').textContent,6000);}return;}
     const s=document.createElement('script');s.src=srcs[i++];s.onload=()=>window.THREE?cb():next();s.onerror=next;document.head.appendChild(s);})();
 }
 
@@ -793,6 +795,25 @@ function makeTextures(){
     g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=3;g.beginPath();g.arc(32,32,22,3.6,4.6);g.stroke();});
 }
 
+/* Osumatarkistus isoon maastoon: säde testataan vain niihin maaston ruutuihin, joiden yli se kulkee. Tulos on sama kuin kaikkien kolmioiden (jopa 125 000)
+   läpikäynnissä, mutta kymmeniä kertoja nopeampi. Näitä säteitä käyttävät laukaus, etäisyysmittari ja vihollisten näköyhteys. */
+function fastRays(){const P=T.Mesh.prototype;if(P.__fast)return;P.__fast=1;const old=P.raycast,inv=new T.Matrix4(),R=new T.Ray();
+  const grid=g=>{const p=g.attributes.position,q=g.parameters||{},nx=q.widthSegments,nz=q.heightSegments;if(!(nx>=32&&nz>=32)||p.isInterleavedBufferAttribute||p.count!==(nx+1)*(nz+1)||g.index.count!==nx*nz*6)return 0;
+    const a=p.array,w=nx+1,x0=a[0],z0=a[2],dx=(a[nx*3]-x0)/nx,dz=(a[nz*w*3+2]-z0)/nz;if(!dx||!dz)return 0;const e=Math.min(Math.abs(dx),Math.abs(dz))*1e-3;
+    for(let j=0,k=0;j<=nz;j++)for(let i=0;i<=nx;i++,k+=3)if(!(Math.abs(a[k]-x0-i*dx)<=e&&Math.abs(a[k+2]-z0-j*dz)<=e))return 0;return {w,nx,nz,x0,z0,dx,dz};};
+  P.raycast=function(rc,out){const g=this.geometry;if(!g||!g.index||g.index.count<6000||!g.attributes.position||this.isSkinnedMesh||this.morphTargetInfluences||Array.isArray(this.material))return old.call(this,rc,out);
+    const G=g.__gr===undefined?(g.__gr=grid(g)):g.__gr;if(!G)return old.call(this,rc,out);
+    const a=g.attributes.position.array,{w,nx,nz}=G,D=g.drawRange,s0=D.start,c0=D.count;if(s0!==0||c0<g.index.count)return old.call(this,rc,out);
+    inv.copy(this.matrixWorld).invert();R.copy(rc.ray).applyMatrix4(inv);const o=R.origin,d=R.direction,u=(o.x-G.x0)/G.dx,v=(o.z-G.z0)/G.dz,du=d.x/G.dx,dv=d.z/G.dz;
+    let t0=0,t1=Math.abs(this.matrixWorld.getMaxScaleOnAxis()-1)<1e-4?rc.far*1.0001+0.01:Infinity;
+    for(const [p,q,n] of [[u,du,nx],[v,dv,nz]]){if(q===0){if(p<0||p>n)return;}else{let A=-p/q,B=(n-p)/q;if(A>B){const h=A;A=B;B=h;}if(A>t0)t0=A;if(B<t1)t1=B;}}if(!(t0<=t1))return;
+    const test=(i,j,ya,yb)=>{if(i<0||j<0||i>=nx||j>=nz)return;const k=(j*w+i)*3+1,m=k+w*3,A=a[k],B=a[k+3],C=a[m],E=a[m+3];if(Math.min(A,B,C,E)>yb||Math.max(A,B,C,E)<ya)return;D.start=(j*nx+i)*6;D.count=6;old.call(this,rc,out);};
+    const ex=du===0&&u===Math.floor(u),ez=dv===0&&v===Math.floor(v);let i=Math.min(nx-1,Math.max(0,Math.floor(u+du*t0+(du>0?1e-9:du<0?-1e-9:0)))),j=Math.min(nz-1,Math.max(0,Math.floor(v+dv*t0+(dv>0?1e-9:dv<0?-1e-9:0)))),t=t0;
+    try{for(let n=nx+nz+4;n--;){const tu=du>0?(i+1-u)/du:du<0?(i-u)/du:Infinity,tv=dv>0?(j+1-v)/dv:dv<0?(j-v)/dv:Infinity,q=Math.min(tu,tv,t1),y1=o.y+d.y*t,y2=o.y+d.y*q,e=1e-3+Math.abs(d.y)*1e-3,ya=Math.min(y1,y2)-e,yb=Math.max(y1,y2)+e;
+      test(i,j,ya,yb);if(ex)test(i-1,j,ya,yb);if(ez)test(i,j-1,ya,yb);if(q>=t1)break;
+      if(Math.abs(tu-tv)<1e-9*(1+Math.abs(tu))){test(i+(du>0?1:-1),j,ya,yb);test(i,j+(dv>0?1:-1),ya,yb);i+=du>0?1:-1;j+=dv>0?1:-1;}else if(tu<tv)i+=du>0?1:-1;else j+=dv>0?1:-1;if(i<0||j<0||i>=nx||j>=nz)break;t=q;}}
+    finally{D.start=s0;D.count=c0;}};}
+let MTAP=0;for(const n of ['touchstart','touchmove','wheel','pointerdown'])addEventListener(n,()=>{MTAP=performance.now();},{passive:true,capture:true});
 function initThree(){
   T=window.THREE;
   try{const cv=document.createElement('canvas');if(!(cv.getContext('webgl2')||cv.getContext('webgl'))||!T||!T.WebGLRenderer)throw new Error('nowebgl');}
@@ -807,18 +828,24 @@ function initThree(){
   document.body.insertBefore(renderer.domElement,document.body.firstChild);
   camera=new T.PerspectiveCamera(60,innerWidth/innerHeight,0.1,2000);camera.rotation.order='YXZ';
   ray=new T.Raycaster();
+  try{fastRays();}catch(e){console.warn('fastRays',e);}
   makeTextures();buildRifle();applySkin();buildReticle();
   setFov();
   ppInit();
   addEventListener('resize',onResize);
   bindInput();
   $('load').textContent='';
-  buildMission(0,true);
+  /* valikko on heti käytettävissä: kenttää ei rakenneta vielä. Kun pelaaja lukee valikkoa eikä koske ruutuun, seuraava kenttä valmistellaan taustalla, joten se alkaa nopeasti */
+  scene=new T.Scene();newM(0);M.state='menu';M.camPos=new T.Vector3();M.yaw0=M.pitch0=0;M.flashL=new T.PointLight();M.sunDir=new T.Vector3(0,1,0);MBG=99;
   syncAvatarButton();
   requestAnimationFrame(loop);
+  if(GOQ>=0){const q=GOQ;GOQ=-1;goMission(q);}else setTimeout(bootWarm,2200,0);
 }
+function bootWarm(k){const v=$('goV');if(!M||M.state!=='menu'||GOQ>=0||v&&!v.classList.contains('off'))return;if(document.hidden||performance.now()-MTAP<900){setTimeout(bootWarm,700,k);return;}
+  try{if(k===0){let i=0;try{const nw=!SAVE.trainDone&&!Object.keys(SAVE.done||{}).some(q=>SAVE.done[q]>0);i=MISSIONS.findIndex(m=>nw?m.id==='train':!isTR(m.id)&&m.id!=='endless'&&(m.part||1)<=6&&m.part!==5&&partOpen(m.part||1)&&!dn(m.id));}catch(e){}buildMission(i<0?0:i,true);MBG=99;}else if(k===1)warmPrg();else drawFrame();}catch(e){console.warn('bootWarm',e);}
+  if(k<2)setTimeout(bootWarm,60,k+1);}
 function setFov(){baseFov=innerWidth<innerHeight?68:52;}
-function onResize(){renderer.setSize(innerWidth,innerHeight);ppResize();camera.aspect=innerWidth/innerHeight;rCam.aspect=camera.aspect;setFov();camera.updateProjectionMatrix();rCam.updateProjectionMatrix();zoomUI();}
+function onResize(){NDRAW=1;renderer.setSize(innerWidth,innerHeight);ppResize();camera.aspect=innerWidth/innerHeight;rCam.aspect=camera.aspect;setFov();camera.updateProjectionMatrix();rCam.updateProjectionMatrix();zoomUI();}
 /* kiikarin mil-asteikko (tähtäyspiste on aina keskellä) */
 function buildReticle(){
   const s=[],L=(x1,y1,x2,y2,w)=>{const a='<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" ';s.unshift(a+'stroke="rgba(255,255,255,.42)" stroke-width="'+(w+0.9)+'"/>');s.push(a+'stroke="#000" stroke-width="'+w+'"/>');};
@@ -1705,8 +1732,19 @@ function shade(c,d){const C=new T.Color(c);const k=1+d/100;C.r=clamp(C.r*k,0,1);
 let H=()=>0;
 
 /* ---------- tehtävät ---------- */
+/* Varjostinohjelmat: kerran rakennettu ohjelma säilyy koko pelikerran, ja kentän kaikki ohjelmat (myös luodin, savun ja osumajälkien) rakennetaan kentän alussa.
+   Muuten näytönohjain rakentaisi niitä kesken pelin, ja kuva nykäisisi esimerkiksi ensimmäisen laukauksen tai uuden veneen kohdalla. */
+let PRN=0;const PRW={};
+function keepPrg(){const P=renderer&&renderer.info.programs;if(!P||P.length===PRN)return;if(P.length<260)for(const p of P)if(!p.__k){p.__k=1;p.usedTimes++;}PRN=P.length;}
+function warmPrg(){if(!renderer||!renderer.compile||!scene||!camera||!rScene)return;const L=[0,0,0,0,0];scene.traverseVisible(o=>{if(o.isLight){if(o.isDirectionalLight){L[0]++;if(o.castShadow)L[1]++;}else if(o.isPointLight)L[2]++;else if(o.isSpotLight)L[3]++;else L[4]++;}});
+  const key=L.join()+(scene.fog?'f':''),G=new T.Group(),mats=[];
+  if(!PRW[key]){PRW[key]=1;const g=new T.CircleGeometry(0.1,6),m=(C,o)=>{const x=new T[C](o);mats.push(x);return x;},t=tex.smoke;const B=makeBullet();G.add(B);
+    for(const x of [m('MeshBasicMaterial',{transparent:true}),m('MeshBasicMaterial',{map:t,transparent:true}),m('MeshBasicMaterial',{side:T.DoubleSide}),m('MeshLambertMaterial',{transparent:true}),m('MeshLambertMaterial',{map:t}),m('MeshPhongMaterial',{})])G.add(new T.Mesh(g,x));
+    G.add(new T.Sprite(m('SpriteMaterial',{map:t})));G.add(new T.Line(g,m('LineBasicMaterial',{})));}
+  if(!PRW.r){PRW.r=1;const c=new T.Mesh(new T.CircleGeometry(0.01,6),new T.MeshPhongMaterial({}));rScene.add(c);try{renderer.compile(rScene,rCam);}finally{rScene.remove(c);}}
+  scene.add(G);try{renderer.compile(scene,camera);}finally{scene.remove(G);}keepPrg();for(const x of mats)x.dispose();}
 /* edellisen tehtävän 3D-resurssit vapautetaan ennen uutta (muuten GPU-muisti kasvaa joka tehtävällä ja puhelin voi lopulta kaatua) */
-function disposeScene(sc){if(!sc)return;try{const keepT=new Set(),keepM=new Set();const add=(v,set,flag)=>{if(v&&v[flag])set.add(v);else if(v&&typeof v==='object')for(const k in v){const x=v[k];if(x&&x[flag])set.add(x);}};
+function disposeScene(sc){if(!sc)return;try{keepPrg();}catch(e){}try{const keepT=new Set(),keepM=new Set();const add=(v,set,flag)=>{if(v&&v[flag])set.add(v);else if(v&&typeof v==='object')for(const k in v){const x=v[k];if(x&&x[flag])set.add(x);}};
   for(const k in tex)add(tex[k],keepT,'isTexture');for(const k in matC)add(matC[k],keepM,'isMaterial');
   const seen=new Set(),dT=t=>{if(t&&t.isTexture&&!keepT.has(t)&&!seen.has(t)){seen.add(t);t.dispose();}};
   const one=o=>{if(o.userData&&o.userData.avatarRelease){try{o.userData.avatarRelease();}catch(e){}}
@@ -1731,6 +1769,8 @@ function newM(i){
   M={i,def:MISSIONS[i],soldiers:[],barrels:[],vehicles:[],covers:[],fx:[],timers:[],hitList:[],health:100,mag:magSize(),cycleT:0,reloadT:0,zoom:0,zt:1,zl:1,paused:false,bc:null,distT:0,distTxt:'',drops:[],pools:[],decals:[],civs:[],civHits:0,rockets:[],boss:null,bossName:'',upd:null,esc:null,heli:null,boat:null,sniper:null,laser:null,water:null,therm:false,thApplied:false,nvOn:false,rktArmed:false,alertT:0,mult:1,hard:false,guard:null,boomed:false,mg:0,mgCd:0,fireHeld:false,slow:0,grace:0,lastBc:-99,
      shots:0,hitsN:0,heads:0,kills:0,score:0,time:0,state:'play',alert:false,shake:0,kick:0,flash:0,dmgFlash:0,convoy:null,tank:null,endT:-1,camPos:null,snow:null};M.mag=magSize();
 }
+/* Paluu valikkoon: kenttää ei rakenneta uudelleen näkymättömiin, joten valikko aukeaa heti. Vanha kenttä vapautetaan, kun seuraava rakennetaan. */
+function menuM(i){const o=M,y=yaw,p=pitch,c=camera.position.clone();newM(i);M.state='menu';M.yaw0=y;M.pitch0=p;M.camPos=c;M.goal='';M.flashL=o.flashL;M.sunDir=o.sunDir;}
 function buildMission(i,preview){
   newM(i);if(preview)M.state='menu';
   const id=MISSIONS[i].id;
@@ -1745,6 +1785,7 @@ function buildMission(i,preview){
   ppGrade(id);
   camera.position.copy(M.camPos);yaw=M.yaw0;pitch=M.pitch0;
   M.total=M.resc?M.resc.N:M.bomb?3:M.soldiers.length;
+  if(!preview)try{warmPrg();}catch(e){console.warn('warmPrg',e);}
 }
 
 
@@ -2424,7 +2465,10 @@ function bloodPool(s){const g=s.g,fwd=new T.Vector3(Math.sin(g.rotation.y),0,Mat
   const m=new T.Mesh(new T.CircleGeometry(1,18),new T.MeshLambertMaterial({color:0x4a0505,transparent:true,opacity:0.85,depthWrite:false}));
   m.rotation.x=-Math.PI/2;m.position.set(x,H(x,z)+0.025+(s.baseY||0),z);m.scale.set(0.05,0.05,1);scene.add(m);M.pools.push({m,t:0,r:rnd(0.45,0.7)});}
 Object.assign(TRD,{'Kaksi yhdellä luodilla!':['Two with one bullet!','Två med en kula!','Zwei mit einer Kugel!','Deux avec une seule balle !','¡Dos con una sola bala!'],'Kaksi vartijaa samassa linjassa – yksi luoti voi kaataa molemmat!':['Two guards in one line – a single bullet can take down both!','Två vakter på rad – en enda kula kan fälla båda!','Zwei Wachen in einer Linie – eine Kugel kann beide ausschalten!','Deux gardes alignés – une seule balle peut abattre les deux !','Dos guardias en la misma línea: ¡una sola bala puede abatir a ambos!']});
-Object.assign(TRD,{'Radiopuhe':['Radio speech','Radiotal','Funksprüche','Voix radio','Voces de radio'],'Ohjaus':['Steering','Styrning','Steuerung','Direction','Dirección'],'Omaisuuden suodatus':['Property filter','Filter för egendom','Besitz filtern','Filtre des biens','Filtro de propiedades'],'Napakymppi!':['Bullseye!','Mitt i prick!','Volltreffer!','En plein dans le mille !','¡En el blanco!']});
+Object.assign(TRD,{'Ladataan 3D-moottoria…':['Loading the 3D engine…','Laddar 3D-motorn…','3D-Engine wird geladen…','Chargement du moteur 3D…','Cargando el motor 3D…'],
+ '3D-moottori ei latautunut. Tarkista nettiyhteys ja avaa sivu uudelleen.':['The 3D engine did not load. Check your connection and open the page again.','3D-motorn kunde inte laddas. Kontrollera nätanslutningen och öppna sidan igen.','Die 3D-Engine wurde nicht geladen. Prüfe die Internetverbindung und öffne die Seite erneut.',"Le moteur 3D n'a pas pu être chargé. Vérifie la connexion et rouvre la page.",'El motor 3D no se ha cargado. Comprueba la conexión y vuelve a abrir la página.'],
+ 'Peli tarvitsee WebGL-tuen. Kokeile toista selainta tai päivitä selain ja yritä uudelleen.':['The game needs WebGL. Try another browser, or update your browser and try again.','Spelet behöver WebGL. Prova en annan webbläsare eller uppdatera webbläsaren och försök igen.','Das Spiel braucht WebGL. Probiere einen anderen Browser oder aktualisiere ihn und versuche es erneut.','Le jeu a besoin de WebGL. Essaie un autre navigateur ou mets-le à jour, puis réessaie.','El juego necesita WebGL. Prueba con otro navegador o actualízalo e inténtalo de nuevo.'],
+ 'Radiopuhe':['Radio speech','Radiotal','Funksprüche','Voix radio','Voces de radio'],'Ohjaus':['Steering','Styrning','Steuerung','Direction','Dirección'],'Omaisuuden suodatus':['Property filter','Filter för egendom','Besitz filtern','Filtre des biens','Filtro de propiedades'],'Napakymppi!':['Bullseye!','Mitt i prick!','Volltreffer!','En plein dans le mille !','¡En el blanco!']});
 function destroyVeh(v){
   if(v.dead)return;v.dead=true;if(!v.friend)M.score+=(v.pts||(v.type==='tank'?500:200))*(M.mult||1);if(v.killMsg)msg(v.killMsg,1500);
   if(M.viaBarrel&&v.type==='heli'){const bp=300*(M.mult||1);M.score+=bp;pop('+'+bp,'#ffb030');sub('Tynnyriammunta!',1400);}
@@ -2700,6 +2744,10 @@ function updHud(){
 
 /* ---------- tehtävän kulku ---------- */
 const PLAY_UI=['hud','btnFire','btnZoom','hint','zoomBar'];
+/* Napautus lähtee aina liikkeelle: tumma latausruutu näkyy heti, ja jos 3D-moottori vielä latautuu, kenttä alkaa heti kun se on valmis */
+let GOQ=-1;
+function goVeil(i){let e=$('goV');if(i<0){if(e)e.classList.add('off');return;}if(!e){e=document.createElement('div');e.id='goV';e.className='off';e.innerHTML='<b></b><small>Ladataan…</small>';document.body.appendChild(e);void e.offsetWidth;}e.firstChild.textContent=MISSIONS[i].name;e.classList.remove('off');}
+function goMission(i){if(i==null||!MISSIONS[i])return;goVeil(i);if(!window.THREE||!renderer||!M){GOQ=i;return;}setTimeout(()=>{try{startMission(i);}finally{requestAnimationFrame(()=>requestAnimationFrame(()=>goVeil(-1)));}},40);}
 function startMission(i){
   ['menu','result','pause'].forEach(id=>$(id).classList.add('hidden'));
   document.body.classList.remove('bc','therm','nv');$('bcFx').style.opacity=0;
@@ -2718,7 +2766,7 @@ function toMenu(){try{voxStop();}catch(e){}{const a=document.getElementById('mzA
   ['result','pause'].forEach(id=>$(id).classList.add('hidden'));
   PLAY_UI.concat(['btnReload','btnMG','btnRkt','btnTh','vfPad']).forEach(id=>$(id).classList.add('hidden'));
   document.body.classList.remove('bc','therm','nv');$('bcFx').style.opacity=0;
-  buildMission(M.i,true);$('menu').classList.remove('hidden');snd.stopAmb();
+  menuM(M.i);$('menu').classList.remove('hidden');snd.stopAmb();
   try{maybeLoan();}catch(e){console.warn('loan',e);}
   try{dailyMenu();}catch(e){}
 }
@@ -2787,9 +2835,9 @@ function nxMission(){const D=M.def,n=MISSIONS[M.i+1];if(D.id==='train')return 0;
   const j=MISSIONS.findIndex(m=>m!==D&&partOpen(m.part||1)&&!dn(m.id));if(j>=0)return j;const k=isl();return k>=0?k:null;}
 /* saarella päämajan viesti tulee tulosruudun päälle ennen seuraavaa tehtävää, joten tarina säilyy ilman kierrosta valikon kautta */
 function nxGo(nx){if(nx==null)return;if(nx===-1){toMenu();natMap();return;}
-  if(MISSIONS[nx].part===8){const w=natNewsId();if(w==='story'){toMenu();natNews();return;}if(w===MISSIONS[nx].id&&natNews(1))return;}startMission(nx);}
+  if(MISSIONS[nx].part===8){const w=natNewsId();if(w==='story'){toMenu();natNews();return;}if(w===MISSIONS[nx].id&&natNews(1))return;}goMission(nx);}
 bindBtn('bNext',()=>{initAudio();const nx=nxMission();lifeThen(()=>nxGo(nx));});
-bindBtn('bRetry',()=>{initAudio();lifeThen(()=>startMission(M.i));});
+bindBtn('bRetry',()=>{initAudio();lifeThen(()=>goMission(M.i));});
 bindBtn('bEndless',()=>{initAudio();try{if(!window.__eh){window.__eh=1;history.pushState({e:1},'');}}catch(e){}startMission(MISSIONS.findIndex(m=>m.id==='endless'));setTimeout(()=>{try{simoDemo();}catch(e){}},1800);});
 bindBtn('bMenu',()=>lifeThen(toMenu));
 bindBtn('bResume',resumeGame);
@@ -2797,7 +2845,7 @@ bindBtn('bPBank',()=>{if(!M||M.def.id!=='endless')return;M.paused=false;$('pause
 function bankEndless(){try{if(M&&M.def&&M.def.id==='endless'&&M.state==='play'&&M.score>(M.banked||0)){SAVE.pts=Math.max(0,SAVE.pts+M.score-(M.banked||0));M.banked=M.score;saveSave();refreshShopBtn();}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){bankEndless();if(!(window.__kats&&window.__kats.on))pauseGame();}});window.addEventListener('pagehide',bankEndless);
 window.addEventListener('popstate',()=>{if(M&&M.def&&M.def.id==='endless'&&M.state==='play'){bankEndless();if(!M.paused)pauseGame();try{history.pushState({e:1},'');}catch(e){}}});
-bindBtn('bPRetry',()=>{initAudio();startMission(M.i);});
+bindBtn('bPRetry',()=>{initAudio();goMission(M.i);});
 bindBtn('bPMenu',toMenu);
 
 /* ---------- ohjaus ---------- */
@@ -3123,12 +3171,15 @@ function flareUpd(){const box=$('flare');if(!box)return;if(!FLR.length)for(const
   FLR.forEach((f,i)=>{const t=[0,0.45,0.8,1.25,1.7][i],px=(x*(1-t)+1)/2*W,py=(1-y*(1-t))/2*Hh,sz=Math.min(W,Hh)*f.s*0.35;
     f.e.style.cssText='left:'+(px-sz/2)+'px;top:'+(py-sz/2)+'px;width:'+sz+'px;height:'+sz+'px;background:radial-gradient(circle,rgba('+f.cl+','+f.a+') 0,rgba('+f.cl+','+(f.a*0.4)+') 45%,rgba('+f.cl+',0) 70%)';});}
 
-let lastDraw=0;
+let lastDraw=0,MBG=0,PDT=0,NDRAW=1;
+/* Valikko peittää koko ruudun, joten sen takana ei piirretä mitään: puhelin pysyy viileämpänä ja valikko vierii sulavammin. Tauolla kuva ei muutu, joten se piirretään vain kaksi kertaa sekunnissa. */
+function idleBg(now){if(!M)return false;if(M.state==='menu'&&!$('menu').classList.contains('hidden'))return ++MBG>6;MBG=0;if(M.paused&&!NDRAW&&now-PDT<500)return true;PDT=now;NDRAW=0;return false;}
 function loop(now){
   if(SET.fps30&&now-lastDraw<29){requestAnimationFrame(loop);return;}lastDraw=now;
+  if(idleBg(now)){lastT=now;requestAnimationFrame(loop);return;}
   const dt=Math.min(0.05,(now-lastT)/1000)*(M&&M.half&&M.state==='play'?0.5:1);lastT=now;slowSpot();
   try{update(dt);}catch(e){console.error(e);}
-  if(!SR.open&&!LF.open)drawFrame();ppWatch(dt);flareUpd();
+  if(!SR.open&&!LF.open)drawFrame();keepPrg();ppWatch(dt);flareUpd();
   requestAnimationFrame(loop);
 }
 window.__peli={mgOn:()=>activateMG(),sr:{get SR(){return SR},open:i=>srOpen(i),show:i=>srShow(i)},p2:{life:k=>showLife(k,()=>{}),rocket:()=>activateRkt(),therm:()=>toggleTherm(),god:()=>toggleGod(),vehHit:(v,n)=>vehHit(v,n,null),renderProp:()=>renderProp(),buyOwn:i=>buyOwn(i),renderShop:()=>renderShop(),buyUp:(s,i)=>buyUp(s,i),p2Open:()=>p2Open(),setTherm:on=>setTherm(on)},bulletTex(){return bulletMats().mapCanvas.toDataURL();},testDecal(x,y,z,nx,ny,nz){const o=new T.Object3D();decal({point:new T.Vector3(x,y,z),face:{normal:new T.Vector3(nx,ny,nz)},object:o});return M.decals.length;},eject:()=>ejectCase(),get M(){return M;},get cam(){return camera;},get scene(){return scene;},get T(){return T;},fire,toggleZoom,setZt,startMission,pauseGame,resumeGame,toMenu,setLook(y,p){yaw=y;pitch=p;},
@@ -3192,7 +3243,7 @@ function renderCards(){const box=$('cards');if(!box)return;box.innerHTML='';cons
       const go=e=>{if(e.type==='touchend'){const t=e.changedTouches[0];if(Math.hypot(t.clientX-tx,t.clientY-ty)>12)return;}
         if(e.cancelable)e.preventDefault();if(Date.now()-last<500)return;last=Date.now();
         if(!open){toast(part===2?'🔒 Läpäise ensin kaikki Osa 1:n tehtävät ('+p1Done()+'/4)':'🔒 Läpäise ensin kaikki Osa 2:n tehtävät ('+p2Done()+'/4)',2200);return;}
-        if(!window.THREE)return;initAudio();startMission(i);};
+        initAudio();goMission(i);};
       d.addEventListener('click',go);d.addEventListener('touchend',go,{passive:false});col.appendChild(d);});
     box.appendChild(col);}
   const tg=$('tagL');if(tg)tg.textContent=SAVE.god?'⚡ Jumal-moodi päällä':'Valitse tehtävä';
@@ -4357,10 +4408,10 @@ function rescueCards(col){
   const ri=MISSIONS.findIndex(m=>m.id==='rescue');if(ri<0)return;const m=MISSIONS[ri],open=rescueOpen(),st=dn('rescue');
   const d=document.createElement('div');d.className='card mc'+(open?'':' lock')+(st?' dn':'');
   let stars='';for(let k=0;k<3;k++)stars+='<i class="'+(k<st?'on':'')+'">★</i>';
-  d.innerHTML='<div class="art" style="background-image:url('+thumb('rescue')+')"></div><div class="tx"><div class="no">🪢</div><b>'+m.name+'</b><span>'+(open?m.desc:'Aukeaa, kun Katon reuna on läpäisty')+'</span>'+(open?'<div class="sts">'+stars+'</div>':'')+'</div>'+(open?'':'<div class="lk">🔒</div>')+(st?'<svg class="ck" viewBox="0 0 60 60"><circle cx="30" cy="30" r="25"/><path d="M17 31 L27 41 L44 20"/></svg>':'')+(open&&!st?'<div class="nx">🆕 Uusi tehtävä</div>':'');
+  d.innerHTML='<div class="art" '+thA('rescue')+'></div><div class="tx"><div class="no">🪢</div><b>'+m.name+'</b><span>'+(open?m.desc:'Aukeaa, kun Katon reuna on läpäisty')+'</span>'+(open?'<div class="sts">'+stars+'</div>':'')+'</div>'+(open?'':'<div class="lk">🔒</div>')+(st?'<svg class="ck" viewBox="0 0 60 60"><circle cx="30" cy="30" r="25"/><path d="M17 31 L27 41 L44 20"/></svg>':'')+(open&&!st?'<div class="nx">🆕 Uusi tehtävä</div>':'');
   let last=0,tx=0,ty=0;d.addEventListener('touchstart',e=>{const t=e.touches[0];tx=t.clientX;ty=t.clientY;},{passive:true});
   const go=e=>{if(e.type==='touchend'){const t=e.changedTouches[0];if(Math.hypot(t.clientX-tx,t.clientY-ty)>12)return;}if(e.cancelable)e.preventDefault();if(Date.now()-last<500)return;last=Date.now();
-    if(!open){toast('🔒 Läpäise ensin Katon reuna',2200);return;}if(!window.THREE)return;initAudio();startMission(ri);};
+    if(!open){toast('🔒 Läpäise ensin Katon reuna',2200);return;}initAudio();goMission(ri);};
   d.addEventListener('click',go);d.addEventListener('touchend',go,{passive:false});col.appendChild(d);
   if(shoeUnlocked()){const s=document.createElement('div');s.className='card mc';s.innerHTML='<div class="art" style="background-image:url(kuvat/tarkkaampuja/kengankiillottaja-puoti.webp)"></div><div class="tx"><div class="no">👞</div><b>Kengänkiillottajan puoti</b><span>Ilmaisia neuvoja ja rahaneuvoja (💰 '+SHOE_COST+')</span></div>';
     let l2=0,x2=0,y2=0;s.addEventListener('touchstart',e=>{const t=e.touches[0];x2=t.clientX;y2=t.clientY;},{passive:true});
@@ -4709,7 +4760,7 @@ function natMap(){natMapClose();const e=document.createElement('div');e.id='natM
   e.innerHTML='<div class="nw"><div class="ni"><img src="kuvat/tarkkaampuja/valtio-kartta.webp" alt=""></div></div><div class="nt">👑 <span>Oma pieni valtio</span><div class="nq">'+natFlag()+' <span>'+(natPeace()||safe>=fp.length?'Saarella on rauha':'Vapautettu '+safe+'/'+fp.length)+'</span></div></div>'+(poAny()?'<button id="natPo"'+(poDot()?' class="nw1"':'')+' aria-label="Postia saarelta">✉️</button>':'')+'<button class="nx0 alt" id="natX">Takaisin</button><div class="ns" id="natS"></div>';
   document.body.appendChild(e);const ni=e.querySelector('.ni'),sh=$('natS');
   const mark=k=>{sh.classList.remove('bsP');e.querySelectorAll('.np,.nv').forEach(x=>x.classList.toggle('on',x.dataset.k===k));},place=(n,s)=>'<div class="nl"><b>'+n+'</b><span>'+s+'</span></div>';
-  const go=i=>{if(!window.THREE)return;initAudio();natMapClose();startMission(i);};
+  const go=i=>{initAudio();natMapClose();goMission(i);};
   const show=(q,old)=>{const i=natIdx(q.id),m=MISSIONS[i],p=NATPL[q.id];mark(q.id);
     if(q.id===pat&&!old){const pi=natIdx('patrol');sh.innerHTML='<div class="nd">'+place(p[0],p[1])+'<b>'+MISSIONS[pi].name+'</b><i class="atk natpt">TUNTEMATTOMIA VENEITÄ</i><span>'+MISSIONS[pi].desc+'</span></div><button id="natStart">Lähde retkelle</button>'+(q.lock?'':'<button id="natOld">Pelaa vanha tehtävä</button>');sh.classList.add('on');
       natTap($('natStart'),()=>go(pi));if(!q.lock)natTap($('natOld'),()=>show(q,1));return;}
@@ -4747,7 +4798,7 @@ function natNews(res){const id=natNewsId();if(!id||$('natDlg')||$('natMap')||(M&
   e.innerHTML='<div class="nb"><div class="nh">🎖️ Päämaja</div><p>'+(id==='story'&&natPeace()?NATSTORYP:NATMSG[id][0])+'</p><button id="natGo">'+NATMSG[id][1]+'</button><button id="natNo" class="alt">Myöhemmin</button></div>';document.body.appendChild(e);
   try{snd.buy();}catch(x){}
   $('natNo').onclick=()=>{e.remove();renderCards();};
-  $('natGo').onclick=()=>{e.remove();initAudio();if(!window.THREE)return;['prop','show'].forEach(k=>$(k).classList.add('hidden'));try{SR.open=false;}catch(x){}if(id==='story'){$('menu').classList.remove('hidden');natMap();return;}startMission(natIdx(id));};return 1;}
+  $('natGo').onclick=()=>{e.remove();initAudio();if(!window.THREE)return;['prop','show'].forEach(k=>$(k).classList.add('hidden'));try{SR.open=false;}catch(x){}if(id==='story'){$('menu').classList.remove('hidden');natMap();return;}goMission(natIdx(id));};return 1;}
 setInterval(()=>{try{if(natNewsId())natNews();}catch(e){}},1500);
 CAMO.smug=CAMO.harbor;REV.smug=REV.field||REV.harbor;GRADE.smug={s:1.0,c:1.08,t:[0.94,0.99,1.08],l:[0,0.004,0.014],b:0.8,thr:0.62};
 HINTS.smug='Ammu ensin kuljettaja, jolla on keltainen nuoli: silloin vene pysähtyy eikä pääse rantaan. Myös neljä osumaa moottoriin pysäyttää veneen, ja raketti upottaa sen kerralla. Kiikarissa on yönäkö. Jos vene ehtii rantaan, ammu kantajat, ennen kuin he ehtivät puiden suojaan.';
@@ -8030,6 +8081,13 @@ window.__lf=LF;
 
 /* ======================= PÄÄVALIKKO 2.0: maalatut tehtäväkuvat ======================= */
 var THUMB={};
+/* Tehtäväkorttien kuvat maalataan vasta, kun kortti on tulossa näkyviin (loput joutoaikana), joten valikko aukeaa nopeammin */
+var TIO,THN; /* var, koska kortit piirretään ensimmäisen kerran jo ennen tätä riviä */
+function thA(id){THN=THN||0;return THUMB&&THUMB[id]||THN++<6?'style="background-image:url('+thumb(id)+')"':'data-th="'+id+'"';}
+function thLazy(){THN=0;const box=$('cards');if(!box)return;const L=[...box.querySelectorAll('[data-th]')];if(!L.length)return;const fill=e=>{const k=e.dataset.th;if(!k)return;delete e.dataset.th;e.style.backgroundImage='url('+thumb(k)+')';};
+  if(TIO)TIO.disconnect();TIO=null;if(!window.IntersectionObserver){L.forEach(fill);return;}
+  TIO=new IntersectionObserver(es=>{for(const x of es)if(x.isIntersecting){if(TIO)TIO.unobserve(x.target);fill(x.target);}},{root:$('menu'),rootMargin:'600px 0px'});L.forEach(e=>TIO.observe(e));
+  const idle=window.requestIdleCallback?f=>requestIdleCallback(f,{timeout:4000}):f=>setTimeout(f,120);let i=0;setTimeout(function n(){while(i<L.length&&!(L[i].dataset.th&&L[i].isConnected))i++;if(i<L.length&&(!M||M.state==='menu')){fill(L[i]);idle(n);}},3500);}
 function thumb(id){if(!THUMB)THUMB={};if(THUMB[id])return THUMB[id];
   const W=480,H=200,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
   const sky=(a,b,c2)=>{g.fillStyle=lg(g,0,0,0,H,[[0,a],[0.62,b],[1,c2||b]]);g.fillRect(0,0,W,H);};
@@ -8212,10 +8270,10 @@ function renderCards(){syncAvatarButton();islandIncome();try{const eb=$('bEndles
     col.innerHTML='<div class="ph"><span class="pn">OPASTUS</span><span class="pl">harjoittele rauhassa</span><span class="pr">'+(tdH?'✔':'uusille')+'</span></div>';
     for(const tid of ['train','police']){const ti=MISSIONS.findIndex(m=>m.id===tid),m=MISSIONS[ti],td=tid==='train'?tdH:!!SAVE.policeDone,fresh=tid==='train'&&!td&&!anyDone;
     const d=document.createElement('div');d.className='card mc'+(td?' dn':'')+(fresh?' nxt':'');
-    d.innerHTML='<div class="art" style="background-image:url('+thumb(m.id)+')"></div><div class="tx"><div class="no">'+(tid==='train'?'🎓':'🚔')+'</div><b>'+m.name+'</b><span>'+m.desc+'</span></div>'+(td?'<svg class="ck" viewBox="0 0 60 60"><circle cx="30" cy="30" r="25"/><path d="M17 31 L27 41 L44 20"/></svg>':'')+(fresh?'<div class="nx">▶ Aloita tästä</div>':'');
+    d.innerHTML='<div class="art" '+thA(m.id)+'></div><div class="tx"><div class="no">'+(tid==='train'?'🎓':'🚔')+'</div><b>'+m.name+'</b><span>'+m.desc+'</span></div>'+(td?'<svg class="ck" viewBox="0 0 60 60"><circle cx="30" cy="30" r="25"/><path d="M17 31 L27 41 L44 20"/></svg>':'')+(fresh?'<div class="nx">▶ Aloita tästä</div>':'');
     let last=0,tx=0,ty=0;
     d.addEventListener('touchstart',e=>{const t=e.touches[0];tx=t.clientX;ty=t.clientY;},{passive:true});
-    const go=e=>{if(e.type==='touchend'){const t=e.changedTouches[0];if(Math.hypot(t.clientX-tx,t.clientY-ty)>12)return;}if(e.cancelable)e.preventDefault();if(Date.now()-last<500)return;last=Date.now();if(!window.THREE)return;initAudio();startMission(ti);};
+    const go=e=>{if(e.type==='touchend'){const t=e.changedTouches[0];if(Math.hypot(t.clientX-tx,t.clientY-ty)>12)return;}if(e.cancelable)e.preventDefault();if(Date.now()-last<500)return;last=Date.now();initAudio();goMission(ti);};
     d.addEventListener('click',go);d.addEventListener('touchend',go,{passive:false});col.appendChild(d);}box.appendChild(col);}
   try{natCol(box);}catch(e){console.warn(e);}
   for(const part of [1,2,3,4,6]){const col=document.createElement('div');col.className='part';const open=partOpen(part);
@@ -8224,18 +8282,19 @@ function renderCards(){syncAvatarButton();islandIncome();try{const eb=$('bEndles
     MISSIONS.forEach((m,i)=>{if((m.part||1)!==part)return;const d=document.createElement('div');const st=dn(m.id);
       const nxt=open&&!st&&!box.querySelector('.nxt')&&!(col.querySelector('.nxt'));d.className='card mc'+(open?'':' lock')+(st?' dn':'')+(nxt?' nxt':'');
       let stars='';for(let k=0;k<3;k++)stars+='<i class="'+(k<st?'on':'')+'">★</i>';
-      d.innerHTML='<div class="art" style="background-image:url('+thumb(m.id)+')"></div><div class="tx"><div class="no">'+String(m.n).padStart(2,'0')+'</div><b>'+m.name+'</b><span>'+(open?m.desc:part===2?'Aukeaa, kun Osa 1 on läpäisty ('+p1Done()+'/4)':part===3?'Aukeaa, kun Osa 2 on läpäisty ('+p2Done()+'/4)':part===6?'Aukeaa, kun Osa 4 on läpäisty ('+p4Done()+'/4)':'Aukeaa, kun Osa 3 on läpäisty ('+p3Done()+'/4)')+'</span>'+(open&&m.rec&&!(SAVE.mg>0)?'<span class="rec">'+m.rec+'</span>':'')+(open?'<div class="sts">'+stars+'</div>':'')+'</div>'+(open?'':'<div class="lk">🔒</div>')+(st?'<svg class="ck" viewBox="0 0 60 60"><circle cx="30" cy="30" r="25"/><path d="M17 31 L27 41 L44 20"/></svg>':'')+(nxt?'<div class="nx">▶ Jatka tästä</div>':'')+(open&&m.id===dsId()?(dsOpen()?'<div class="ds">🔥 ×2 tänään</div>':'<div class="ds ok">🔥 ×2 ✓</div>'):'');
+      d.innerHTML='<div class="art" '+thA(m.id)+'></div><div class="tx"><div class="no">'+String(m.n).padStart(2,'0')+'</div><b>'+m.name+'</b><span>'+(open?m.desc:part===2?'Aukeaa, kun Osa 1 on läpäisty ('+p1Done()+'/4)':part===3?'Aukeaa, kun Osa 2 on läpäisty ('+p2Done()+'/4)':part===6?'Aukeaa, kun Osa 4 on läpäisty ('+p4Done()+'/4)':'Aukeaa, kun Osa 3 on läpäisty ('+p3Done()+'/4)')+'</span>'+(open&&m.rec&&!(SAVE.mg>0)?'<span class="rec">'+m.rec+'</span>':'')+(open?'<div class="sts">'+stars+'</div>':'')+'</div>'+(open?'':'<div class="lk">🔒</div>')+(st?'<svg class="ck" viewBox="0 0 60 60"><circle cx="30" cy="30" r="25"/><path d="M17 31 L27 41 L44 20"/></svg>':'')+(nxt?'<div class="nx">▶ Jatka tästä</div>':'')+(open&&m.id===dsId()?(dsOpen()?'<div class="ds">🔥 ×2 tänään</div>':'<div class="ds ok">🔥 ×2 ✓</div>'):'');
       let last=0,tx=0,ty=0;
       d.addEventListener('touchstart',e=>{const t=e.touches[0];tx=t.clientX;ty=t.clientY;},{passive:true});
       const go=e=>{if(e.type==='touchend'){const t=e.changedTouches[0];if(Math.hypot(t.clientX-tx,t.clientY-ty)>12)return;}
         if(e.cancelable)e.preventDefault();if(Date.now()-last<500)return;last=Date.now();
         if(!open){toast(part===2?'🔒 Läpäise ensin kaikki Osa 1:n tehtävät ('+p1Done()+'/4)':part===3?'🔒 Läpäise ensin kaikki Osa 2:n tehtävät ('+p2Done()+'/4)':part===6?'🔒 Läpäise ensin kaikki Osa 4:n tehtävät ('+p4Done()+'/4)':'🔒 Läpäise ensin kaikki Osa 3:n tehtävät ('+p3Done()+'/4)',2200);return;}
-        if(!window.THREE)return;initAudio();startMission(i);};
+        initAudio();goMission(i);};
       d.addEventListener('click',go);d.addEventListener('touchend',go,{passive:false});col.appendChild(d);});
     if(part===1)try{rescueCards(col);}catch(e){console.warn(e);}
     box.appendChild(col);}
   try{renderRounds();}catch(e){console.warn(e);}
-  try{let bar=$('dsBar');const id=dsId(),bx=$('cards');if(!bar&&bx){bar=document.createElement('button');bar.id='dsBar';bx.parentNode.insertBefore(bar,bx);bar.addEventListener('click',()=>{const j=MISSIONS.findIndex(m=>m.id===dsId());if(j<0||!window.THREE)return;initAudio();startMission(j);});}
+  try{thLazy();}catch(e){console.warn(e);}
+  try{let bar=$('dsBar');const id=dsId(),bx=$('cards');if(!bar&&bx){bar=document.createElement('button');bar.id='dsBar';bx.parentNode.insertBefore(bar,bx);bar.addEventListener('click',()=>{const j=MISSIONS.findIndex(m=>m.id===dsId());if(j<0)return;initAudio();goMission(j);});}
     if(bar){if(!id)bar.style.display='none';else{const m=MISSIONS.find(x=>x.id===id),o=dsOpen();bar.style.display='block';bar.className=o?'':'ok';bar.innerHTML='<span>🔥 Päivän erikoistehtävä</span> <b>'+m.name+'</b> <span>'+(o?'· ×2 ▶':'Tehty ✓ · uusi huomenna')+'</span>';}}}catch(e){console.warn(e);}
   const tg=$('tagL');if(tg)tg.textContent=SAVE.god?'⚡ Jumal-moodi päällä':'Valitse tehtävä';
   const pb=$('bProp');if(pb){const L=ownL();pb.innerHTML='<em>🏝️</em>Omaisuus <small>'+L.filter(o=>SAVE.own[o.k]).length+'/'+L.length+'</small>';}}
