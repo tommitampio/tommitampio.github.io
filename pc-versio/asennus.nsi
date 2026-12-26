@@ -23,13 +23,13 @@ BrandingText " "
 Icon "kuvake.ico"
 UninstallIcon "kuvake.ico"
 LoadLanguageFile "${NSISDIR}/Contrib/Language files/Finnish.nlf"
-VIProductVersion "0.1.0.0"
+VIProductVersion "0.2.0.0"
 VIAddVersionKey /LANG=1035 "ProductName" "${NIMI}"
 VIAddVersionKey /LANG=1035 "FileDescription" "Sharpshooter 3D, asennus"
 VIAddVersionKey /LANG=1035 "CompanyName" "Tommi Tampio"
 VIAddVersionKey /LANG=1035 "LegalCopyright" "© 2026 Tommi Tampio"
-VIAddVersionKey /LANG=1035 "FileVersion" "0.1.0"
-VIAddVersionKey /LANG=1035 "ProductVersion" "0.1.0"
+VIAddVersionKey /LANG=1035 "FileVersion" "0.2.0"
+VIAddVersionKey /LANG=1035 "ProductVersion" "0.2.0"
 Page instfiles
 UninstPage uninstConfirm
 UninstPage instfiles
@@ -67,7 +67,7 @@ Section
   CreateShortCut "$SMPROGRAMS\Sharpshooter 3D.lnk" "$INSTDIR\${OHJELMA}"
   WriteRegStr HKCU "${REK}" "DisplayName" "${NIMI}"
   WriteRegStr HKCU "${REK}" "DisplayIcon" "$INSTDIR\${OHJELMA}"
-  WriteRegStr HKCU "${REK}" "DisplayVersion" "0.1.0"
+  WriteRegStr HKCU "${REK}" "DisplayVersion" "0.2.0"
   WriteRegStr HKCU "${REK}" "Publisher" "Tommi Tampio"
   WriteRegStr HKCU "${REK}" "UninstallString" '"$INSTDIR\Poista peli.exe"'
   WriteRegDWORD HKCU "${REK}" "NoModify" 1
