@@ -331,6 +331,7 @@ body.kats #btnFire,body.kats #btnZoom,body.kats #btnReload,body.kats #btnMG,body
 @media (max-height:460px){.card.mc{height:92px}}
 
 #coach{position:fixed;left:50%;top:17%;transform:translateX(-50%);width:min(84vw,380px);box-sizing:border-box;z-index:60;background:rgba(10,14,20,.9);border:1px solid rgba(255,170,80,.7);border-radius:14px;padding:12px 18px;color:#fff;font-size:17px;line-height:1.35;max-width:84vw;text-align:center;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+/* tauolla opastuskupla ei peitä Jatka-nappia */body:has(#pause:not(.hidden),#settings:not(.hidden),#slots:not(.hidden)) :is(#coach,#coachA){visibility:hidden}
 #coach small{display:block;color:#ffcf8a;font-size:12px;letter-spacing:2px;margin-bottom:4px}
 #coachA{position:fixed;z-index:60;font-size:46px;pointer-events:none;filter:drop-shadow(0 3px 6px #000);transition:left .3s,top .3s}
 #coachA.sw{animation:cSw 1.4s ease-in-out infinite}@keyframes cSw{0%,100%{transform:translateX(-60px)}50%{transform:translateX(60px)}}
