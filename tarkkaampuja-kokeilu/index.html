@@ -7494,7 +7494,7 @@ function setUI(){const rk=$('rKats');if(rk)rk.classList.toggle('hidden',!(SAVE.g
 const openSet=()=>{setUI();$('settings').classList.remove('hidden');};
 bindBtn('bSet',openSet);bindBtn('bPSet',openSet);bindBtn('bSetDone',()=>$('settings').classList.add('hidden'));
 bindBtn('tGfx',()=>{SET.gfx=SET.gfx==='auto'?'high':SET.gfx==='high'?'low':'auto';if(SET.gfx==='auto'){SET.autoLow=0;window.__autoLow=false;}saveSet();setUI();if(renderer){renderer.setPixelRatio(gfxPR());onResize();}PP.on=PP.ok&&gfxHigh();PP.bloomOn=true;toast(SET.gfx==='low'?'Kevyt grafiikka – sujuvampi heikommalla puhelimella':SET.gfx==='high'?'Korkea grafiikka':'Automaattinen grafiikka – kevenee itse, jos peli nykii',2200);});
-/* kappale 1 = Sharpshooter saga (Suno Pro 26.12.2026, id aa9ef0c6), tehty Backseat Lotteryn pohjalta; vanha on tarkka-ampuja-musiikki.mp3 */
+/* VAIN TESTIVERSIOSSA: kappale 1 = Sharpshooter saga (Suno Pro 26.12.2026, id aa9ef0c6), tehty Backseat Lotteryn pohjalta. Livepelissä pysyy tarkka-ampuja-musiikki.mp3 (Backseat Lottery); älä vie uutta kappaletta livepeliin ilman Tommin lupaa (26.12.2026). */
 const MUS_FILES=['sharpshooter-saga.mp3','tarkka-ampuja-musiikki-2.mp3'];
 function musTrackSrc(){const t=MUS_FILES[SET.mtrack||0];if(bgm.getAttribute('src')!==t){bgm.setAttribute('src',t);try{bgm.load();}catch(e){}}}
 bindBtn('tMusic',()=>{let st=SET.music?(SET.mtrack||0):2;st=(st+1)%3;SET.music=st!==2;if(st!==2)SET.mtrack=st;saveSet();setUI();musTrackSrc();startMusic();});
