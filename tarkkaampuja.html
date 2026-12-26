@@ -101,9 +101,12 @@ canvas{display:block;position:fixed;inset:0;touch-action:none}
 body.nv canvas{filter:brightness(2.4) contrast(1.15) sepia(1) hue-rotate(55deg) saturate(2.6)}
 body.therm #ret line{stroke:#bdf}body.therm #ret text{fill:#eef}
 #msg{position:absolute;left:0;right:0;top:22%;text-align:center;font-size:28px;font-weight:800;text-transform:uppercase;text-shadow:0 2px 6px #000;opacity:0;transition:opacity .25s;padding:0 20px}
-#sub{position:absolute;left:70px;right:70px;top:62%;text-align:center;font-size:20px;font-weight:700;color:#ffd84a;text-shadow:0 2px 4px #000;opacity:0;transition:opacity .2s}
+#sub{position:absolute;left:70px;right:70px;top:62%;text-align:center;font-size:20px;line-height:1.2;font-weight:700;color:#ffd84a;text-shadow:0 2px 4px #000;opacity:0;transition:opacity .2s}
+@media (orientation:portrait){#sub.lo{left:82px;right:96px;top:auto;bottom:max(170px,calc(50% - 33.5vmin + 6px))}}
+@media (orientation:landscape){#sub.lo{left:184px;right:184px}#sub.lo.vf{top:auto;bottom:104px}}
 #reloadTxt{position:absolute;left:0;right:0;bottom:120px;text-align:center;font-size:16px;font-weight:700;color:#ffcf6a;text-shadow:0 1px 3px #000;text-transform:uppercase}
 @media (max-height:460px){#reloadTxt{bottom:86px}}
+@media (orientation:portrait){#reloadTxt{left:16px;right:calc(100% - 178px);bottom:78px;text-align:left}body:has(#vfPad:not(.hidden)) #reloadTxt{bottom:174px}}
 #cross{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px}
 #cross:before,#cross:after{content:"";position:absolute;background:rgba(255,255,255,.85);box-shadow:0 0 2px #000}
 #cross:before{left:12px;top:0;width:2px;height:26px}
@@ -147,6 +150,7 @@ body.therm #ret line{stroke:#bdf}body.therm #ret text{fill:#eef}
 #scope .lens::after{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,rgba(0,0,0,0) 0,rgba(0,0,0,0) 41vmin,rgba(40,170,180,.10) 43vmin,rgba(120,220,230,.16) 44.6vmin,rgba(0,0,0,0) 44.8vmin),radial-gradient(ellipse 14vmin 5vmin at 36% 30%,rgba(255,255,255,.09),rgba(255,255,255,0))}
 #dist small{display:block;font-size:10px;font-weight:700;opacity:.7;letter-spacing:1px}
 #dist b{font-size:22px;font-weight:600}
+@media (orientation:portrait) and (max-height:700px){#dist{left:calc(100% - 232px)}}
 /* luotikamera */
 #bcFx{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;transition:opacity .25s;overflow:hidden}
 #bcFx .lines{position:absolute;inset:-20%;background:repeating-conic-gradient(from 0deg,rgba(255,255,255,0) 0deg 4deg,rgba(255,255,255,.16) 4deg 4.5deg,rgba(255,255,255,0) 4.5deg 7deg);-webkit-mask-image:radial-gradient(circle,transparent 24%,#000 64%);mask-image:radial-gradient(circle,transparent 24%,#000 64%);animation:rush .22s linear infinite}
@@ -2780,7 +2784,7 @@ bindBtn('bMenu',()=>lifeThen(toMenu));
 bindBtn('bResume',resumeGame);
 bindBtn('bPBank',()=>{if(!M||M.def.id!=='endless')return;M.paused=false;$('pause').classList.add('hidden');if(ac)ac.resume();lastT=performance.now();endMission(false,'Lopetit');});
 function bankEndless(){try{if(M&&M.def&&M.def.id==='endless'&&M.state==='play'&&M.score>(M.banked||0)){SAVE.pts=Math.max(0,SAVE.pts+M.score-(M.banked||0));M.banked=M.score;saveSave();refreshShopBtn();}}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(document.hidden)bankEndless();});window.addEventListener('pagehide',bankEndless);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){bankEndless();if(!(window.__kats&&window.__kats.on))pauseGame();}});window.addEventListener('pagehide',bankEndless);
 window.addEventListener('popstate',()=>{if(M&&M.def&&M.def.id==='endless'&&M.state==='play'){bankEndless();if(!M.paused)pauseGame();try{history.pushState({e:1},'');}catch(e){}}});
 bindBtn('bPRetry',()=>{initAudio();startMission(M.i);});
 bindBtn('bPMenu',toMenu);
@@ -3067,7 +3071,7 @@ function ppWatch(dt){if(!PP.on)return;PP.frames++;PP.acc+=dt;if(PP.acc<4)return;
   if(avg>0.042){if(PP.bloomOn){PP.bloomOn=false;}else{PP.on=false;PP.slow=1;}}}
 /* piirron lähiraja: mitä kauempana, sitä tarkempi syvyys kaukana. Luotikamerassa luoti on aivan linssin edessä */
 function camNear(){const n=!M||M.bc||M.def.id==='maze2'?0.1:M.du?0.3:0.4;if(camera.near!==n){camera.near=n;camera.updateProjectionMatrix();}}
-function drawFrame(){camNear();if(M&&M.du){try{duMirror();}catch(e){console.warn('peili',e);renderer.setRenderTarget(null);if(M.du.wat)M.du.wat.visible=true;}}
+function drawFrame(){camNear();if(M&&M.waterM)M.waterM.uniforms.uPx.value=2*Math.tan(camera.fov*Math.PI/360)/Math.max(1,renderer.domElement.height);if(M&&M.du){try{duMirror();}catch(e){console.warn('peili',e);renderer.setRenderTarget(null);if(M.du.wat)M.du.wat.visible=true;}}
   if(PP.on&&PP.ok){try{ppRender();return;}catch(e){console.warn(e);PP.on=false;PP.ok=false;renderer.setRenderTarget(null);}}
   renderer.clear();renderer.render(scene,camera);if(rifle.visible||(pistolG&&pistolG.visible)){renderer.clearDepth();renderer.render(rScene,rCam);}}
 
@@ -7305,16 +7309,17 @@ function skyDome(top,bot,sunDir,sunCol){
 
 /* vesi: aallot, taivaan heijastus ja auringon kimallus */
 const WATER_VS='precision highp float;attribute vec3 position;uniform mat4 modelMatrix;uniform mat4 viewMatrix;uniform mat4 projectionMatrix;varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.0);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}';
-const WATER_FS='precision highp float;uniform vec3 cameraPosition;uniform float uT;uniform vec3 uDeep;uniform vec3 uSky;uniform vec3 uHor;uniform vec3 uSun;uniform vec3 uSunC;uniform vec3 uFog;uniform float uFogN;uniform float uFogF;varying vec3 vW;\n'+
-'void main(){vec2 p=vW.xz;float t=uT;\n'+
-' vec2 g=vec2(0.0);g+=vec2(0.35,0.2)*cos(dot(p,vec2(0.35,0.2))*1.0+t*1.3)*0.05;g+=vec2(-0.2,0.45)*cos(dot(p,vec2(-0.2,0.45))*1.6+t*1.7)*0.04;\n'+
-' g+=vec2(0.9,-0.6)*cos(dot(p,vec2(0.9,-0.6))*2.3+t*2.4)*0.025;g+=vec2(-1.4,-0.9)*cos(dot(p,vec2(-1.4,-0.9))*3.1+t*3.1)*0.015;\n'+
-' vec3 n=normalize(vec3(-g.x,1.0,-g.y));vec3 vd=normalize(cameraPosition-vW);float fr=0.02+0.98*pow(1.0-max(dot(n,vd),0.0),5.0);\n'+
+const WATER_FS='precision highp float;uniform vec3 cameraPosition;uniform float uT;uniform vec3 uDeep;uniform vec3 uSky;uniform vec3 uHor;uniform vec3 uSun;uniform vec3 uSunC;uniform vec3 uFog;uniform float uFogN;uniform float uFogF;uniform float uPx;varying vec3 vW;\n'+
+'void main(){vec2 p=vW.xz;float t=uT;vec3 ve=cameraPosition-vW;float d=length(ve),ft=d*uPx,fa=ft/max(ve.y/d,0.002);vec2 vr=normalize(ve.xz+vec2(1e-5)),vt=vec2(-vr.y,vr.x);\n'+
+' vec4 qa=(vec4(0.35,-0.32,2.07,-4.34)*vr.x+vec4(0.2,0.72,-1.38,-2.79)*vr.y)*fa,qb=(vec4(0.35,-0.32,2.07,-4.34)*vt.x+vec4(0.2,0.72,-1.38,-2.79)*vt.y)*ft,w=exp(-0.18*(qa*qa+qb*qb));float lost=dot(vec4(0.0002,0.0002,0.00036,0.00031),1.0-w*w);\n'+
+' vec2 g=vec2(0.0);g+=vec2(0.35,0.2)*cos(dot(p,vec2(0.35,0.2))*1.0+t*1.3)*0.05*w.x;g+=vec2(-0.2,0.45)*cos(dot(p,vec2(-0.2,0.45))*1.6+t*1.7)*0.04*w.y;\n'+
+' g+=vec2(0.9,-0.6)*cos(dot(p,vec2(0.9,-0.6))*2.3+t*2.4)*0.025*w.z;g+=vec2(-1.4,-0.9)*cos(dot(p,vec2(-1.4,-0.9))*3.1+t*3.1)*0.015*w.w;\n'+
+' vec3 n=normalize(vec3(-g.x,1.0,-g.y));vec3 vd=normalize(cameraPosition-vW);float nv=max(dot(n,vd),0.0);float fr=0.02+0.98*pow(1.0-min(1.0,sqrt(nv*nv+lost*2.0)),5.0);\n'+
 ' vec3 r=reflect(-vd,n);vec3 sky=mix(uHor,uSky,clamp(r.y*2.5,0.0,1.0));vec3 col=mix(uDeep,sky,clamp(fr*1.15,0.0,1.0));\n'+
 ' float sp=pow(max(dot(r,uSun),0.0),180.0)*3.0+pow(max(dot(r,uSun),0.0),18.0)*0.15;col+=uSunC*sp;\n'+
-' float d=length(cameraPosition-vW);float f=clamp((d-uFogN)/(uFogF-uFogN),0.0,1.0);gl_FragColor=vec4(mix(col,uFog,f),1.0);}';
+' float f=clamp((d-uFogN)/(uFogF-uFogN),0.0,1.0);gl_FragColor=vec4(mix(col,uFog,f),1.0);}';
 function waterMat(night){if(!gfxHigh()||!T.RawShaderMaterial)return null;try{const sd=(M.sunDir||new T.Vector3(0.5,0.5,-0.6)).clone().normalize(),fg=scene.fog;
-  const m=new T.RawShaderMaterial({vertexShader:WATER_VS,fragmentShader:/^harbor|^hostage/.test(M.def.id)?WATER_FS.replace(' vec3 n=normalize(',' g*=1.0/(1.0+max(0.0,length(cameraPosition-vW)-70.0)*0.018);vec3 n=normalize('):WATER_FS,uniforms:{uT:{value:0},uDeep:{value:new T.Color(night?0x04101c:0x0f3a58)},uSky:{value:new T.Color(night?0x0a1424:0x6a9ccc)},
+  const m=new T.RawShaderMaterial({vertexShader:WATER_VS,fragmentShader:/^harbor|^hostage/.test(M.def.id)?WATER_FS.replace(' vec3 n=normalize(',' g*=1.0/(1.0+max(0.0,length(cameraPosition-vW)-70.0)*0.018);vec3 n=normalize('):WATER_FS,uniforms:{uT:{value:0},uPx:{value:0.001},uDeep:{value:new T.Color(night?0x04101c:0x0f3a58)},uSky:{value:new T.Color(night?0x0a1424:0x6a9ccc)},
     uHor:{value:new T.Color(night?0x182640:0xc8d8e4)},uSun:{value:sd},uSunC:{value:new T.Color(night?0x8aa0c8:0xfff0d0)},uFog:{value:fg?fg.color.clone():new T.Color(0xb4c6d3)},uFogN:{value:fg?fg.near:110},uFogF:{value:fg?fg.far:620}}});
   M.waterM=m;return m;}catch(e){console.warn(e);return null;}}
 
@@ -8596,14 +8601,15 @@ function trS(s){if(LANG==='fi'||s==null)return s;s=String(s);const m=s.match(/^(
   const r=trText(t.replace(/[ \t\u00a0]+/g,' '),0);return r==null?s:m[1]+r+m[3];}
 /* tekstisolmut käännetään automaattisesti; alkuperäinen suomi muistetaan kielen vaihtoa varten */
 function trNode(n){if(n.__tr!==undefined&&n.data===n.__tr)return;n.__fi=n.data;const r=trS(n.data);n.__tr=r;if(r!==n.data)n.data=r;}
-function trAttr(el){for(const a of ['placeholder','title']){const v=el.getAttribute&&el.getAttribute(a);if(!v)continue;const key='__fi_'+a;if(el[key+'t']===v)continue;el[key]=v;const r=trS(v);el[key+'t']=r;if(r!==v)el.setAttribute(a,r);}}
+var TRAT=['placeholder','title','alt','aria-label'];
+function trAttr(el){for(const a of TRAT){const v=el.getAttribute&&el.getAttribute(a);if(!v)continue;const key='__fi_'+a;if(el[key+'t']===v)continue;el[key]=v;const r=trS(v);el[key+'t']=r;if(r!==v)el.setAttribute(a,r);}}
 function trWalk(n){if(n.nodeType===3)trNode(n);else if(n.nodeType===1){if(n.tagName==='SCRIPT'||n.tagName==='STYLE')return;trAttr(n);for(const c of n.childNodes)trWalk(c);}}
-var TRO=new MutationObserver(ms=>{if(LANG==='fi')return;for(const m of ms){if(m.type==='characterData')trNode(m.target);else for(const a of m.addedNodes)trWalk(a);}});
-function trStart(){TRO.observe(document.body,{subtree:true,childList:true,characterData:true});trAll();}
-function trAll(){const re=n=>{if(n.nodeType===3){if(n.__fi!==undefined&&n.data===n.__tr)n.data=n.__fi;n.__tr=undefined;trNode(n);}else if(n.nodeType===1&&n.tagName!=='SCRIPT'&&n.tagName!=='STYLE'){for(const a of ['placeholder','title'])if(n['__fi_'+a]&&n.getAttribute(a)===n['__fi_'+a+'t'])n.setAttribute(a,n['__fi_'+a]);trAttr(n);n.childNodes.forEach(re);}};
+var TRO=new MutationObserver(ms=>{if(LANG==='fi')return;for(const m of ms){if(m.type==='characterData')trNode(m.target);else if(m.type==='attributes')trAttr(m.target);else for(const a of m.addedNodes)trWalk(a);}});
+function trStart(){TRO.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:TRAT});trAll();}
+function trAll(){const re=n=>{if(n.nodeType===3){if(n.__fi!==undefined&&n.data===n.__tr)n.data=n.__fi;n.__tr=undefined;trNode(n);}else if(n.nodeType===1&&n.tagName!=='SCRIPT'&&n.tagName!=='STYLE'){for(const a of TRAT)if(n['__fi_'+a]&&n.getAttribute(a)===n['__fi_'+a+'t']){n.setAttribute(a,n['__fi_'+a]);n['__fi_'+a+'t']=undefined;}trAttr(n);n.childNodes.forEach(re);}};
   re(document.body);document.title=trS('Tarkka-ampuja #D').replace('#D','3D');document.documentElement.lang=LANG;}
 function setLang(l){LANG=l;try{localStorage.setItem('ta_lang',JSON.stringify(l));}catch(e){}
-  if(l==='fi'){const back=n=>{if(n.nodeType===3){if(n.__fi!==undefined&&n.data===n.__tr)n.data=n.__fi;n.__tr=undefined;}else if(n.nodeType===1)n.childNodes.forEach(back);};back(document.body);document.documentElement.lang='fi';}
+  if(l==='fi'){const back=n=>{if(n.nodeType===3){if(n.__fi!==undefined&&n.data===n.__tr)n.data=n.__fi;n.__tr=undefined;}else if(n.nodeType===1){for(const a of TRAT)if(n['__fi_'+a]&&n.getAttribute(a)===n['__fi_'+a+'t']){n.setAttribute(a,n['__fi_'+a]);n['__fi_'+a+'t']=undefined;}n.childNodes.forEach(back);}};back(document.body);document.documentElement.lang='fi';}
   else trAll();
   THUMB={};try{renderCards();}catch(e){}langUI();try{fitZoomLbl();}catch(e){}}
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#bSet,#bPSet,.tog'))setTimeout(()=>{try{fitZoomLbl();}catch(_){}},120);},true);
@@ -8617,13 +8623,20 @@ function fitZoomLbl(){/* pitkät käännökset mahtuvat pyöreisiin pelinappeihi
   document.querySelectorAll('.tog').forEach(b=>{b.style.whiteSpace='nowrap';fit(b,b);});}
 function fitTitle(){const h=document.querySelector('#menu h1');if(!h)return;h.style.fontSize='';let f=parseFloat(getComputedStyle(h).fontSize),max=Math.min(innerWidth-24,560);let n=0;while(h.scrollWidth>max&&f>18&&n++<40){f-=2;h.style.fontSize=f+'px';}}
 addEventListener('resize',fitTitle);
+/* ohjeteksti pysyy tutulla paikallaan, jos se mahtuu siihen; muuten se siirtyy tähtäimen ja nappien väliin ja pienenee tarvittaessa */
+(function(){const s=$('sub');if(!s)return;let K='';const B=['btnTh','btnZoom','btnFire','btnMG','btnRkt','zKnob','ammoBox','vfPad','dist'],vis=i=>{const e=$(i);return !!e&&!e.classList.contains('hidden')&&(i!=='dist'||!!(M&&M.zt>1.05));};
+  const hit=()=>{const g=document.createRange();g.selectNodeContents(s);const cy=innerHeight/2+16,o=B.filter(vis).map(i=>$(i).getBoundingClientRect()).filter(b=>b.width);
+    return [...g.getClientRects()].some(r=>r.top<cy||o.some(b=>r.right>b.left+1&&r.left<b.right-1&&r.bottom>b.top+1&&r.top<b.bottom-1));};
+  const fit=()=>{if(!s.textContent||!s.offsetWidth)return;const k=s.textContent+'|'+innerWidth+'x'+innerHeight+B.filter(vis);if(k===K)return;K=k;s.style.fontSize='';s.className='';if(!hit())return;
+    s.className=vis('vfPad')?'lo vf':'lo';let f=20;while(f>13&&hit())s.style.fontSize=(--f)+'px';};
+  addEventListener('resize',fit);const o=new MutationObserver(fit);o.observe(s,{childList:true,characterData:true,subtree:true});for(const i of ['btnTh','btnZoom','btnMG','btnRkt','vfPad'])if($(i))o.observe($(i),{attributes:true,attributeFilter:['class']});})();
 /* pitkä kohteen nimi (Polttoainevarikko, Contrabandistas) mahtuu ruudulle: fontti pienenee, teksti ei muutu */
 (function(){const t=$('tgt'),r=$('tr');if(!t||!r)return;let k='';
   const fit=()=>{if(!t.offsetWidth)return;const n=t.textContent+innerWidth;if(n===k)return;k=n;t.style.fontSize='';let f=22;while(f>12&&r.getBoundingClientRect().right>innerWidth-12){f--;t.style.fontSize=f+'px';}};
   new MutationObserver(fit).observe(t,{childList:true,characterData:true,subtree:true});addEventListener('resize',fit);setInterval(fit,400);})();
 /* keskiruudun otsikko ei jää zoomausliu'un alle kapealla näytöllä: rivitys väliin ja pitkä sana pienemmällä */
-(function(){const m=$('msg');if(!m)return;const fit=()=>{m.style.fontSize='';m.style.paddingLeft=m.style.paddingRight=innerWidth<600?'60px':'';if(innerWidth>=600)return;
-  const g=document.createRange();g.selectNodeContents(m);let f=28;while(f>14&&g.getBoundingClientRect().width>innerWidth-118){f--;m.style.fontSize=f+'px';}};
+(function(){const m=$('msg');if(!m)return;const fit=()=>{m.style.fontSize='';const P=innerWidth<600?60:96;m.style.paddingLeft=m.style.paddingRight=P+'px';if(!m.textContent||!m.offsetWidth)return;
+  const g=document.createRange();g.selectNodeContents(m);const no=()=>{const r=g.getBoundingClientRect();return r.width>innerWidth-2*P+2||r.bottom>innerHeight/2-16;};let f=28;while(f>14&&no()){f--;m.style.fontSize=f+'px';}};
   new MutationObserver(fit).observe(m,{childList:true,characterData:true,subtree:true});})();
 function langUI(){setTimeout(fitTitle,30);const b=$('tLang');if(b)b.textContent=(LANGS.find(x=>x[0]===LANG)||LANGS[0])[1];const f=$('bFlag');if(f)f.textContent=(LANGS.find(x=>x[0]===LANG)||LANGS[0])[1].split(' ')[0];}
 function nextLang(){const i=LANGS.findIndex(x=>x[0]===LANG);setLang(LANGS[(i+1)%LANGS.length][0]);snd.click&&snd.click();}
@@ -9948,10 +9961,12 @@ setInterval(()=>{if(!M||M.state!=='play'||M.paused||!M.vehicles)return;for(const
  Object.assign(TRD,{
   '📺 Katselutila':['📺 Watch mode','📺 Tittarläge','📺 Zuschauermodus','📺 Mode spectateur','📺 Modo espectador'],
   'Simo pelaa koko pelin, sinä katsot. Pisteet ja tallennus eivät muutu.':['Simo plays the whole game, you watch. Points and saves stay as they are.','Simo spelar hela spelet, du tittar. Poäng och sparningar ändras inte.','Simo spielt das ganze Spiel, du schaust zu. Punkte und Spielstand bleiben gleich.','Simo joue tout le jeu, tu regardes. Points et sauvegarde ne changent pas.','Simo juega todo el juego y tú miras. Los puntos y la partida no cambian.'],
+  '⚡ Jumal-moodi pois':['⚡ God mode off','⚡ Gudaläge av','⚡ Gottmodus aus','⚡ Mode dieu désactivé','⚡ Modo dios desactivado'],
   'Aloita katselu':['Start watching','Börja titta','Zuschauen starten','Commencer','Empezar a mirar'],
   'Alusta':['From the start','Från början','Von vorn','Depuis le début','Desde el principio'],
   'Takaisin peliin':['Back to the game','Tillbaka till spelet','Zurück zum Spiel','Retour au jeu','Volver al juego'],
   'Pysäytetty · vedä sormella ja katso ympärillesi':['Paused · drag to look around','Pausat · dra för att se dig omkring','Pausiert · ziehen zum Umsehen','En pause · glisse pour regarder autour','En pausa · arrastra para mirar alrededor']});
+ if(LANG!=='fi')trAll();
  const K='ta_katselu',BASE=['smug','coast','river','raid','boat','cove','beacon','base','duel','rest'];
  const LIST=MISSIONS.filter(m=>!isTR(m.id)&&m.id!=='endless'&&!m.bonus).sort((a,b)=>a.part-b.part).map(m=>m.id).concat('rescue',BASE).filter(id=>MISSIONS.some(m=>m.id===id));
  /* kentät, joissa kello tai liikkuva kohde ei odota: Simo ampuu omaa tahtiaan ja alkukatselu on lyhyt */
