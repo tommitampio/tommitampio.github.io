@@ -7,23 +7,23 @@
    Uusi hahmo = nämä kuvat ja yksi rivi CH-listaan. Asu aukeaa, kun pelaaja omistaa FIT-rivin tuotteen (k); ensimmäinen on aina auki.
    Tallennus: SAVE.hc = hahmo, SAVE.ha = asu, SAVE.hh = {hahmo: hiusväri} (puuttuu, jos väri on hahmon oma). */
 (function(){'use strict';
-const DIR='kuvat/tarkkaampuja/hahmot/',V='?v=2';
+const DIR='kuvat/tarkkaampuja/hahmot/',V='?v=3';
 /* s: m = mies, f = nainen; t: oma hiusväri; b: pään alue kuvassa [x,y,leveys,korkeus], sama kuin -tukat-kuvan ruutu. Järjestys on sama kuin rivikuvassa */
 const CH=[
-  {id:'h1',s:'m',t:'r',b:[153,9,100,110]},
-  {id:'h4',s:'f',t:'v',b:[157,9,161,272]},
-  {id:'h2',s:'m',t:'m',b:[158,11,93,87]},
+  {id:'h1',s:'m',t:'r',b:[153,8,100,111]},
+  {id:'h4',s:'f',t:'v',b:[157,9,166,275]},
+  {id:'h2',s:'m',t:'m',b:[158,11,93,92]},
   {id:'h5',s:'f',t:'m',b:[124,8,188,178]},
-  {id:'h3',s:'m',t:'h',b:[152,9,102,135]},
+  {id:'h3',s:'m',t:'h',b:[152,9,103,139]},
   {id:'h6',s:'f',t:'r',b:[157,9,107,123]},
-  {id:'h7',s:'m',t:'m',b:[152,6,102,136]},
-  {id:'h8',s:'f',t:'m',b:[146,10,129,139]},
-  {id:'h9',s:'m',t:'p',b:[173,71,84,79]},
-  {id:'h10',s:'f',t:'h',b:[139,11,147,157]}];
+  {id:'h7',s:'m',t:'m',b:[152,6,102,146]},
+  {id:'h8',s:'f',t:'m',b:[146,10,129,146]},
+  {id:'h9',s:'m',t:'p',b:[173,71,85,79]},
+  {id:'h10',s:'f',t:'h',b:[139,11,146,164]}];
 /* hiusvärit; c = napin sävyt */
 const HAIR=[{k:'v',n:'Vaaleat hiukset',c:'#d9b98a,#a0825a,#6c5133'},{k:'r',n:'Ruskeat hiukset',c:'#7f624c,#523b2b,#342116'},{k:'p',n:'Punaiset hiukset',c:'#b0703f,#7d4820,#512b11'},{k:'m',n:'Mustat hiukset',c:'#4a4c49,#211e1c,#0d0c0b'},{k:'h',n:'Harmaat hiukset',c:'#c9c4bd,#8f8880,#57504a'}];
 /* h: hihan väri kiväärin vieressä tehtävän aikana (arkiasussa pelin oma maastohiha), g: kiilto */
-const FIT=[{id:'a1',n:'Arki'},{id:'a2',n:'Ranta',k:'s_shades',h:0xc9bb9d},{id:'a3',n:'Työ',k:'s_suit',h:0x222b48},{id:'a4',n:'Ilta',k:{m:'s_cuffs',f:'l_dress'},h:0x17181c,g:26},{id:'a5',n:'Luksus',k:'s_coat',h:0xa87a45}];
+const FIT=[{id:'a1',n:'Arki'},{id:'a6',n:'Urheilu',k:'bike',h:0x4b586b},{id:'a2',n:'Ranta',k:'s_shades',h:0xc9bb9d},{id:'a3',n:'Työ',k:'s_suit',h:0x222b48},{id:'a4',n:'Ilta',k:{m:'s_cuffs',f:'l_dress'},h:0x17181c,g:26},{id:'a5',n:'Luksus',k:'s_coat',h:0xa87a45},{id:'a11',n:'Kopteri',k:'heli',h:0x3a4038}];
 /* pienet kulkupelit oikeassa koossa ihmisen vieressä (pituus metreinä); isommat näkyvät kauempana */
 const LEN={bike:1.8,ebike:1.9,scooter:1.25};
 const CSS=`
