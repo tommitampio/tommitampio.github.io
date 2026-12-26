@@ -104,6 +104,10 @@ body.therm #ret line{stroke:#bdf}body.therm #ret text{fill:#eef}
 #sub{position:absolute;left:70px;right:70px;top:62%;text-align:center;font-size:20px;line-height:1.2;font-weight:700;color:#ffd84a;text-shadow:0 2px 4px #000;opacity:0;transition:opacity .2s}
 @media (orientation:portrait){#sub.lo{left:82px;right:96px;top:auto;bottom:max(170px,calc(50% - 33.5vmin + 6px))}}
 @media (orientation:landscape){#sub.lo{left:184px;right:184px}#sub.lo.vf{top:auto;bottom:104px}}
+#sub.bx{text-wrap:balance;width:fit-content;max-width:640px;margin:0 auto;box-sizing:border-box;padding:7px 14px 8px;border-radius:12px;background:rgba(9,13,19,.6)}
+#sub.sc{padding:6px 11px 7px;margin:0}
+@media (orientation:portrait){#sub.sc{--sc:1;left:84px;right:14px;top:calc(50% + 49.5vmin);bottom:auto;font-size:18px}#sub.sc.b{left:12px;right:184px;top:auto;bottom:76px;text-align:left;font-size:16px}}
+@media (orientation:landscape) and (min-width:740px){#sub.sc{--sc:1;left:80px;right:auto;width:calc(50vw - 48vmin - 90px);top:48%;bottom:auto;transform:translateY(-50%);text-align:left;font-size:16px}#sub.sc.b{padding:5px 7px 6px}body:has(#sub.bx.lo) #hint{bottom:auto;top:62px;left:90px}}
 #reloadTxt{position:absolute;left:0;right:0;bottom:120px;text-align:center;font-size:16px;font-weight:700;color:#ffcf6a;text-shadow:0 1px 3px #000;text-transform:uppercase}
 @media (max-height:460px){#reloadTxt{bottom:86px}}
 @media (orientation:portrait){#reloadTxt{left:16px;right:calc(100% - 178px);bottom:78px;text-align:left}body:has(#vfPad:not(.hidden)) #reloadTxt{bottom:174px}}
@@ -178,7 +182,7 @@ body.bc #hud,body.bc .btn,body.bc #zoomBar,body.bc #btnReload,body.bc #hint,body
 @keyframes vfp{to{background:#ff8a1e}}
 @media (orientation:landscape){#vfPad{left:112px;bottom:12px;width:188px}}
 #btnReload{position:fixed;z-index:6;right:18px;top:44%;padding:8px 18px;border-radius:7px;background:linear-gradient(#5d6065,#2b2d31);border:1px solid rgba(255,255,255,.42);font-size:18px;font-weight:700;letter-spacing:.5px;box-shadow:0 3px 10px rgba(0,0,0,.6);cursor:pointer;touch-action:none}
-#hint{position:fixed;left:90px;bottom:30px;z-index:6;font-size:13px;max-width:40vw;text-shadow:0 1px 3px #000;font-weight:600;opacity:.9;pointer-events:none;transition:opacity .6s}
+#hint{position:fixed;left:90px;bottom:30px;z-index:6;font-size:13px;max-width:40vw;text-shadow:0 1px 3px #000;font-weight:600;opacity:.9;pointer-events:none;transition:opacity .6s;background:rgba(9,13,19,.55);padding:5px 10px 6px;border-radius:9px}
 /* valikot */
 .ov{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;justify-content:safe center;background:rgba(5,8,14,.78);text-align:center;padding:20px;box-sizing:border-box;overflow:auto}
 @media (max-height:460px){.card{padding:7px 12px;margin:4px 0}.ov h1{font-size:30px}.ov .tag{margin-bottom:8px}}
@@ -286,7 +290,7 @@ body.kats #btnFire,body.kats #btnZoom,body.kats #btnReload,body.kats #btnMG,body
   #zoomBar{top:96px;bottom:200px}
   #result{align-items:stretch;justify-content:flex-end;background:linear-gradient(rgba(0,0,0,0) 25%,rgba(0,0,0,.6))}
   #result .rp{width:100%;height:auto;max-height:72%}
-  #hint{left:16px;right:16px;bottom:auto;top:40%;text-align:center;max-width:none}
+  #hint{left:84px;right:12px;margin:0 auto;width:fit-content;bottom:auto;top:29%;text-align:center;text-wrap:balance;max-width:none;box-sizing:border-box}
 }
 
 #lifeGl{position:absolute!important;inset:0;width:100%!important;height:100%!important;display:none}
@@ -2419,7 +2423,7 @@ function bloodPool(s){const g=s.g,fwd=new T.Vector3(Math.sin(g.rotation.y),0,Mat
   const m=new T.Mesh(new T.CircleGeometry(1,18),new T.MeshLambertMaterial({color:0x4a0505,transparent:true,opacity:0.85,depthWrite:false}));
   m.rotation.x=-Math.PI/2;m.position.set(x,H(x,z)+0.025+(s.baseY||0),z);m.scale.set(0.05,0.05,1);scene.add(m);M.pools.push({m,t:0,r:rnd(0.45,0.7)});}
 Object.assign(TRD,{'Kaksi yhdellä luodilla!':['Two with one bullet!','Två med en kula!','Zwei mit einer Kugel!','Deux avec une seule balle !','¡Dos con una sola bala!'],'Kaksi vartijaa samassa linjassa – yksi luoti voi kaataa molemmat!':['Two guards in one line – a single bullet can take down both!','Två vakter på rad – en enda kula kan fälla båda!','Zwei Wachen in einer Linie – eine Kugel kann beide ausschalten!','Deux gardes alignés – une seule balle peut abattre les deux !','Dos guardias en la misma línea: ¡una sola bala puede abatir a ambos!']});
-Object.assign(TRD,{'Napakymppi!':['Bullseye!','Mitt i prick!','Volltreffer!','En plein dans le mille !','¡En el blanco!']});
+Object.assign(TRD,{'Ohjaus':['Steering','Styrning','Steuerung','Direction','Dirección'],'Omaisuuden suodatus':['Property filter','Filter för egendom','Besitz filtern','Filtre des biens','Filtro de propiedades'],'Napakymppi!':['Bullseye!','Mitt i prick!','Volltreffer!','En plein dans le mille !','¡En el blanco!']});
 function destroyVeh(v){
   if(v.dead)return;v.dead=true;if(!v.friend)M.score+=(v.pts||(v.type==='tank'?500:200))*(M.mult||1);if(v.killMsg)msg(v.killMsg,1500);
   if(M.viaBarrel&&v.type==='heli'){const bp=300*(M.mult||1);M.score+=bp;pop('+'+bp,'#ffb030');sub('Tynnyriammunta!',1400);}
@@ -8679,11 +8683,14 @@ function fitTitle(){const h=document.querySelector('#menu h1');if(!h)return;h.st
 addEventListener('resize',fitTitle);
 /* ohjeteksti pysyy tutulla paikallaan, jos se mahtuu siihen; muuten se siirtyy tähtäimen ja nappien väliin ja pienenee tarvittaessa */
 (function(){const s=$('sub');if(!s)return;let K='';const B=['btnTh','btnZoom','btnFire','btnMG','btnRkt','zKnob','ammoBox','vfPad','dist'],vis=i=>{const e=$(i);return !!e&&!e.classList.contains('hidden')&&(i!=='dist'||!!(M&&M.zt>1.05));};
-  const hit=()=>{const g=document.createRange();g.selectNodeContents(s);const cy=innerHeight/2+16,o=B.filter(vis).map(i=>$(i).getBoundingClientRect()).filter(b=>b.width);
+  const hit=sc=>{const g=document.createRange();g.selectNodeContents(s);const cy=sc?0:innerHeight/2+16,o=(sc?B.concat('zTrack'):B).filter(i=>vis(i)&&!(sc&&(i==='dist'||i==='zKnob'))).map(i=>$(i).getBoundingClientRect()).filter(b=>b.width);
     return [...g.getClientRects()].some(r=>r.top<cy||o.some(b=>r.right>b.left+1&&r.left<b.right-1&&r.bottom>b.top+1&&r.top<b.bottom-1));};
-  const fit=()=>{if(!s.textContent||!s.offsetWidth)return;const k=s.textContent+'|'+innerWidth+'x'+innerHeight+B.filter(vis);if(k===K)return;K=k;s.style.fontSize='';s.className='';if(!hit())return;
-    s.className=vis('vfPad')?'lo vf':'lo';let f=20;while(f>13&&hit())s.style.fontSize=(--f)+'px';};
-  addEventListener('resize',fit);const o=new MutationObserver(fit);o.observe(s,{childList:true,characterData:true,subtree:true});for(const i of ['btnTh','btnZoom','btnMG','btnRkt','vfPad'])if($(i))o.observe($(i),{attributes:true,attributeFilter:['class']});})();
+  const fit=()=>{if(!s.textContent||!s.offsetWidth)return;const z=!!(M&&M.zt>1.05),k=s.textContent+'|'+innerWidth+'x'+innerHeight+B.filter(vis)+z;if(k===K)return;K=k;s.style.fontSize='';
+    /* pitkä ohje saa tumman pohjan. Kiikarissa se siirtyy tähtäimen viereen (pystyssä alle, vaakana vasemmalle), jotta kohde jää näkyviin */
+    const b=s.textContent.length>24?'bx':'';if(b&&z)for(const [c,lo] of [['bx sc',14.5],['bx sc b',12]]){s.className=c;s.style.fontSize='';const g=getComputedStyle(s);if(g.getPropertyValue('--sc').trim()!=='1')break;let q=parseFloat(g.fontSize);while(q>lo&&(hit(1)||s.scrollWidth>s.clientWidth+1))s.style.fontSize=(q=Math.max(lo,q-1))+'px';if(!hit(1)&&s.scrollWidth<=s.clientWidth+1)return;}s.style.fontSize='';
+    s.className=b;if(!hit())return;
+    s.className=(z?'':b+' ')+(vis('vfPad')?'lo vf':'lo');let f=20;while(f>13&&hit())s.style.fontSize=(--f)+'px';};
+  addEventListener('resize',fit);const o=new MutationObserver(fit);o.observe(s,{childList:true,characterData:true,subtree:true});for(const i of ['btnTh','btnZoom','btnMG','btnRkt','vfPad'])if($(i))o.observe($(i),{attributes:true,attributeFilter:['class']});setInterval(fit,150);})();
 /* pitkä kohteen nimi (Polttoainevarikko, Contrabandistas) mahtuu ruudulle: fontti pienenee, teksti ei muutu */
 (function(){const t=$('tgt'),r=$('tr');if(!t||!r)return;let k='';
   const fit=()=>{if(!t.offsetWidth)return;const n=t.textContent+innerWidth;if(n===k)return;k=n;t.style.fontSize='';let f=22;while(f>12&&r.getBoundingClientRect().right>innerWidth-12){f--;t.style.fontSize=f+'px';}};
