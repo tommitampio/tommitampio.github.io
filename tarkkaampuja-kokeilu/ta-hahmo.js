@@ -1,4 +1,4 @@
-/* Oma hahmo: pelaaja valitsee yhden kuudesta hahmosta ja pukee hänet kaupasta ostamillaan vaatteilla.
+/* Oma hahmo: pelaaja valitsee yhden kymmenestä hahmosta ja pukee hänet kaupasta ostamillaan vaatteilla.
    Hahmo näkyy Omaisuus-näytön yläreunassa kalleimman ajoneuvon vieressä, voitetun tehtävän tulosruudussa, päävalikon kulmassa ja tallennuspaikoissa,
    ja asun hiha näkyy kiväärin vieressä koko tehtävän ajan.
    Ei vaikuta pelaamiseen eikä pakota valitsemaan mitään.
@@ -8,7 +8,7 @@
 (function(){'use strict';
 const DIR='kuvat/tarkkaampuja/hahmot/',V='?v=1';
 /* s: m = mies, f = nainen; järjestys on sama kuin rivikuvassa */
-const CH=[{id:'h1',s:'m'},{id:'h4',s:'f'},{id:'h2',s:'m'},{id:'h5',s:'f'},{id:'h3',s:'m'},{id:'h6',s:'f'}];
+const CH=[{id:'h1',s:'m'},{id:'h4',s:'f'},{id:'h2',s:'m'},{id:'h5',s:'f'},{id:'h3',s:'m'},{id:'h6',s:'f'},{id:'h7',s:'m'},{id:'h8',s:'f'},{id:'h9',s:'m'},{id:'h10',s:'f'}];
 /* h: hihan väri kiväärin vieressä tehtävän aikana (arkiasussa pelin oma maastohiha), g: kiilto */
 const FIT=[{id:'a1',n:'Arki'},{id:'a2',n:'Ranta',k:'s_shades',h:0xc9bb9d},{id:'a3',n:'Työ',k:'s_suit',h:0x222b48},{id:'a4',n:'Ilta',k:{m:'s_cuffs',f:'l_dress'},h:0x17181c,g:26},{id:'a5',n:'Luksus',k:'s_coat',h:0xa87a45}];
 /* pienet kulkupelit oikeassa koossa ihmisen vieressä (pituus metreinä); isommat näkyvät kauempana */
@@ -78,10 +78,12 @@ window.TAHahmo=function(G){
     const fy=H*0.7;let r=g.createRadialGradient(W/2,H*0.34,20,W/2,H*0.34,Math.max(W*0.62,H));r.addColorStop(0,'#eef2f5');r.addColorStop(.55,'#c3ced7');r.addColorStop(1,'#8796a5');g.fillStyle=r;g.fillRect(0,0,W,fy);
     r=g.createLinearGradient(0,fy,0,H);r.addColorStop(0,'#c4ced6');r.addColorStop(.12,'#b4bfc9');r.addColorStop(1,'#8290a0');g.fillStyle=r;g.fillRect(0,fy,W,H-fy);
     const shade=(x,y,rx,ry,a)=>{g.save();g.translate(x,y);g.scale(rx,ry);const q=g.createRadialGradient(0,0,0,0,0,1);q.addColorStop(0,'rgba(18,24,32,'+a+')');q.addColorStop(.6,'rgba(18,24,32,'+a*0.45+')');q.addColorStop(1,'rgba(18,24,32,0)');g.fillStyle=q;g.beginPath();g.arc(0,0,1,0,TAU);g.fill();g.restore();};
-    const man=(id,a,x)=>{const i=img(pic(id,a)),h=H*0.92,w=h*410/928;shade(x,H*0.955,w*0.62,13,.5);if(i.ok)g.drawImage(i,x-w/2,H*0.965-h,w,h);};
+    const man=(id,a,x,k=1,y=0)=>{const i=img(pic(id,a)),h=H*0.92*k,w=h*410/928;shade(x,H*(0.955-y),w*0.62,13*k,.5);if(i.ok)g.drawImage(i,x-w/2,H*(0.965-y)-h,w,h);};
     hero.classList.toggle('pick',!c);
     if(!c&&CH.every(q=>img(pic(q.id,'a1')).bad)){hero.style.display='none';return;}/* ei verkkoa eikä kuvia: ei näytetä tyhjää laatikkoa */
-    if(!c){const st=Math.min(190,(W-50)/CH.length);CH.forEach((q,n)=>{const x=W/2+(n-(CH.length-1)/2)*st;q.x=x/W;man(q.id,'a1',x);});lab.textContent='Valitse hahmosi';hero.setAttribute('aria-label','Valitse hahmosi');return;}
+    /* ryhmäkuva: jos hahmoja on paljon, joka toinen seisoo takarivissä */
+    if(!c){const N=CH.length,st=Math.min(190,(W-50)/N),two=st<125;CH.forEach((q,n)=>{q.x=(W/2+(n-(N-1)/2)*st)/W;});
+      for(const r of two?[1,0]:[0])CH.forEach((q,n)=>{if(!two||n%2===r)man(q.id,'a1',q.x*W,r?.9:1,r?.045:0);});lab.textContent='Valitse hahmosi';hero.setAttribute('aria-label','Valitse hahmosi');return;}
     lab.textContent='Vaihda asu';hero.setAttribute('aria-label','Vaihda asu');
     if(photo){/* valokuva taustoineen täyttää koko kuvan */const k=Math.max(W/vi.naturalWidth,H/vi.naturalHeight),w=vi.naturalWidth*k,h=vi.naturalHeight*k;g.drawImage(vi,(W-w)/2,(H-h)*0.6,w,h);man(c.id,fit(c).id,Math.max(110,W/2-300));return;}
     if(!v){man(c.id,fit(c).id,W/2);return;}
