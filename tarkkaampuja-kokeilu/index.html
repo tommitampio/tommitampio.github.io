@@ -7471,15 +7471,25 @@ function facadeFlush(){const F=M.fac;if(!F||!T.InstancedMesh)return;const o=new 
   mk(F.slab,new T.BoxGeometry(2.6,0.16,1.1),0x8a8682);mk(F.rail,new T.BoxGeometry(2.6,0.9,0.06),0x3a3c40);mk(F.ac,new T.BoxGeometry(0.85,0.6,0.55),0xc8cacc);M.fac=null;}
 
 /* ---------- taustamusiikki ja asetukset ---------- */
-const bgm=$('bgm');let bgmOn=false,bgmVol=0;
+let bgm=$('bgm'),bgmOn=false,bgmVol=0;
 function musicLevel(){if(!SET.music||!bgmOn||document.hidden)return 0;if(!M||M.state==='menu'||M.state==='over')return voxBusy()?0.3:0.55;if(M.paused)return 0.4;return voxBusy()?0.16:0.32;}
+/* Kappale alkaa alusta samassa pulssissa: alun hiljaisuus ohitetaan, ja uusi kierros lähtee toisella soittimella, kun lopun sointu on vaimentunut.
+   MUSL: [sekunti, josta uusi kierros alkaa, sekuntia ennen loppua]. Jos toinen soitin ei käynnisty, kappale toistuu kuten ennen. */
+const MUSL={'tarkka-ampuja-musiikki.mp3':[2.4,.75],'tarkka-ampuja-musiikki-2.mp3':[.05,1.55],'sharpshooter-saga.mp3':[1.5,.9]};
+let bgmN=null,bgmO=null,bgmB=false,bgmX=0;
+function musLoop(){
+  if(bgmO){if(bgmO.ended||bgmO.paused){const o=bgmO;bgmO=null;if(o.id!=='bgm'){o.removeAttribute('src');try{o.load();}catch(e){}}}else try{bgmO.volume=clamp(bgmVol,0,1);}catch(e){}}
+  const o=bgm,s=o.getAttribute('src'),L=MUSL[s],r=o.duration-o.currentTime;if(!L||o.paused||bgmB||bgmX>2||!(o.duration>30)||!(r<15))return;
+  if(!bgmN||bgmN.getAttribute('src')!==s){const n=bgmN=document.createElement('audio');n.preload='auto';n.loop=true;n.addEventListener('loadedmetadata',()=>{try{n.currentTime=L[0];}catch(e){}},{once:true});n.setAttribute('src',s);return;}
+  if(r<L[1]&&bgmN.readyState>=3){const n=bgmN;bgmN=null;bgmB=true;try{n.volume=clamp(bgmVol,0,1);}catch(e){}
+    n.play().then(()=>{if(bgm!==o||o.paused||o.currentTime<10||o.getAttribute('src')!==s){n.pause();return;}o.loop=false;bgm=n;bgmO=o;}).catch(()=>{bgmX++;}).finally(()=>{bgmB=false;});}}
 function startMusic(){bgmOn=true;$('musHint').style.display='none';try{musTrackSrc();}catch(e){}if(SET.music&&bgm.paused){try{bgm.volume=bgmVol;}catch(e){}bgm.play().catch(()=>{});}}
 setInterval(()=>{const tg=musicLevel();if(tg>0&&bgm.paused&&bgmOn)bgm.play().catch(()=>{});
   const d=tg-bgmVol;bgmVol=Math.abs(d)<0.02?tg:bgmVol+Math.sign(d)*0.02;try{bgm.volume=clamp(bgmVol,0,1);}catch(e){}
-  if(bgmVol<=0.001&&tg===0&&!bgm.paused)bgm.pause();},50);
+  if(bgmVol<=0.001&&tg===0&&!bgm.paused)bgm.pause();musLoop();},50);
 const firstTouch=()=>{if(!bgmOn){initAudio();startMusic();}};
 addEventListener('pointerdown',firstTouch,true);addEventListener('keydown',firstTouch,true);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)bgm.pause();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){bgm.pause();if(bgmO)bgmO.pause();}});
 function setUI(){const rk=$('rKats');if(rk)rk.classList.toggle('hidden',!(SAVE.god||/-kokeilu\//.test(location.pathname)));const tv=$('tVox');if(tv)tv.textContent=SET.noVox?'Pois':'Päällä';const hf=$('tHeadFx');if(hf)hf.textContent=SET.noHeadFx?'Pois':'Päällä';const gi=$('godInfo');if(gi)gi.innerHTML=(SAVE.sgod||SAVE.god)?'<button id="godOff" class="alt">'+(SAVE.sgod?'⚡⚡ Superjumal-moodi pois':'⚡ Jumal-moodi pois')+'</button>':'';const go=$('godOff');if(go)go.onclick=()=>{SAVE.sgod?toggleSGod():toggleGod();};$('tGfx').textContent=SET.gfx==='low'?'Kevyt':SET.gfx==='high'?'Korkea':'Auto';$('tGfx').classList.toggle('on',SET.gfx!=='low');$('tMusic').textContent=SET.music?('Kappale '+((SET.mtrack||0)+1)):'Pois';$('tMusic').classList.toggle('on',SET.music);$('tSfx').textContent=SET.sfx?'Päällä':'Pois';$('tSfx').classList.toggle('on',SET.sfx);}
 const openSet=()=>{setUI();$('settings').classList.remove('hidden');};
 bindBtn('bSet',openSet);bindBtn('bPSet',openSet);bindBtn('bSetDone',()=>$('settings').classList.add('hidden'));
