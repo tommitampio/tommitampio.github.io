@@ -326,7 +326,7 @@ body.kats #btnFire,body.kats #btnZoom,body.kats #btnReload,body.kats #btnMG,body
 .card.mc b{font-size:19px;line-height:1.1;margin:1px 0 3px;font-family:"Oswald","Roboto Condensed","Arial Narrow",sans-serif-condensed,sans-serif;letter-spacing:.3px}
 .card.mc span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12.5px;opacity:.82;line-height:1.3}
 .card.mc .sts{margin-top:3px;font-size:14px;letter-spacing:1px}.card.mc .sts i{font-style:normal;color:rgba(255,255,255,.22)}.card.mc .sts i.on{color:#ffcc33;text-shadow:0 0 6px rgba(255,190,40,.7)}
-.card.mc.lock{opacity:1}.card.mc.lock .art{filter:grayscale(1) brightness(.45)}.card.mc .lk{position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:30px;z-index:2;opacity:.85}
+.card.mc.lock{opacity:1}.card.mc.lock .art{filter:grayscale(1) brightness(.45)}.card.mc.lock.isl .art{filter:brightness(.8)}.card.mc .lk{position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:30px;z-index:2;opacity:.85}
 #mBtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(420px,92vw);margin-top:16px}
 #mBtns button{margin:0;border-radius:14px;padding:13px 8px;font-size:14px;letter-spacing:.6px;display:flex;flex-direction:column;align-items:center;gap:3px}
 #mBtns button.alt{background:linear-gradient(rgba(255,255,255,.1),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.14);box-shadow:0 4px 12px rgba(0,0,0,.35)}
@@ -2764,7 +2764,7 @@ function startMission(i){
   if(ac){setReverb(MISSIONS[i].id);snd.ambient(MISSIONS[i].id);}
   PLAY_UI.forEach(id=>$(id).classList.remove('hidden'));setTimeout(()=>{try{fitZoomLbl();}catch(e){}},50);setTimeout(()=>{try{fitZoomLbl();}catch(e){}},1500);
   M.t0=Date.now();if(dailyHeadBonus())setTimeout(()=>{if(M&&M.state==='play')toast('🎯 Päivän kerroin: päänosumat tuplaavat pisteet',2600);},1800);hintShow();
-  coachHide();zoomUI();updHud();msg(NATPL[MISSIONS[i].id]?'👑 '+NATPL[MISSIONS[i].id][0]+' · '+trS(MISSIONS[i].name):(isTR(MISSIONS[i].id)?'':MISSIONS[i].n+'. ')+MISSIONS[i].name+((M.rd||0)?' · '+RDN[M.rd]:''),2200);setTimeout(()=>{if(M&&M.state==='play')sub(M.goal,Math.max(M.guard?6500:2200,(M.goal||'').length*110));},1200);
+  coachHide();zoomUI();updHud();msg(NATPL[MISSIONS[i].id]?(natOwn()?'👑 ':'🏝️ ')+NATPL[MISSIONS[i].id][0]+' · '+trS(MISSIONS[i].name):(isTR(MISSIONS[i].id)?'':MISSIONS[i].n+'. ')+MISSIONS[i].name+((M.rd||0)?' · '+RDN[M.rd]:''),2200);setTimeout(()=>{if(M&&M.state==='play')sub(M.goal,Math.max(M.guard?6500:2200,(M.goal||'').length*110));},1200);
   try{vocStart();}catch(e){}
 }
 function toMenu(){try{voxStop();}catch(e){}{const a=document.getElementById('mzA');if(a)a.style.opacity=0;}
@@ -2837,7 +2837,7 @@ function bindBtn(id,fn){let last=0,tx=0,ty=0;const el=$(id);el.addEventListener(
   const f=e=>{if(e.type==='touchend'){const t=e.changedTouches[0];if(Math.hypot(t.clientX-tx,t.clientY-ty)>12)return;}if(e.cancelable)e.preventDefault();if(Date.now()-last<450)return;last=Date.now();fn();};el.addEventListener('click',f);el.addEventListener('touchend',f,{passive:false});}
 /* Seuraava-napin kohde: tehtävän järjestysnumero, -1 = saaren kartta, null = ei seuraavaa. Vanhat osat etenevät järjestyksessä ja saari kartan järjestyksessä. Bonustehtävän ja osan viimeisen tehtävän jälkeen jatketaan ensimmäisestä läpäisemättömästä. */
 function nxMission(){const D=M.def,n=MISSIONS[M.i+1];if(D.id==='train')return 0;if(D.id==='endless')return null;
-  const isl=()=>{if(!natOwn())return null;const P=natPins().filter(q=>!q.lock&&natIdx(q.id)>=0),k=P.findIndex(q=>q.id===D.id),u=P.slice(k+1).concat(P.slice(0,Math.max(0,k))).find(q=>!(q.rest?natDone(q.id):dn(q.id)));return u?natIdx(u.id):-1;};
+  const isl=()=>{if(!natVis())return null;const P=natPins().filter(q=>!q.lock&&natIdx(q.id)>=0),k=P.findIndex(q=>q.id===D.id),u=P.slice(k+1).concat(P.slice(0,Math.max(0,k))).find(q=>!(q.rest?natDone(q.id):dn(q.id)));return u?natIdx(u.id):-1;};
   if(D.part===8)return isl();if(n&&partOpen(n.part||1))return M.i+1;
   const j=MISSIONS.findIndex(m=>m!==D&&partOpen(m.part||1)&&!dn(m.id));if(j>=0)return j;const k=isl();return k>=0?k:null;}
 /* saarella päämajan viesti tulee tulosruudun päälle ennen seuraavaa tehtävää, joten tarina säilyy ilman kierrosta valikon kautta */
@@ -3629,11 +3629,11 @@ function drawProp(){const cv=$('propCv');if(!cv)return;const W=1000,Hh=320,dpr=M
     if((SAVE.wear[q.k]||0)>=30){g.font='13px serif';g.fillText('🔧',x+w-14,by-h+8);}});}
   sniper(g,590,Hh-58,0.42,'wave',performance.now()/1000);
   if(!OWN2.some(q=>o[q.k])){g.fillStyle='rgba(0,0,0,.45)';rrect(g,'rgba(0,0,0,.45)',W*0.5,Hh-40,W*0.46,30,8);g.fillStyle='#fff';g.font='600 16px system-ui,sans-serif';g.textAlign='center';g.fillText(trS('Kaikki, mitä ostat, ilmestyy tähän maisemaan'),W*0.73,Hh-20);g.textAlign='left';}}
-function renderProp(){$('propPts').textContent=fmt(SAVE.pts);const VL=ownL(),n=VL.filter(o=>SAVE.own[o.k]).length;
+function renderProp(){try{natTxt();}catch(e){}$('propPts').textContent=fmt(SAVE.pts);const VL=ownL(),n=VL.filter(o=>SAVE.own[o.k]).length;
   $('propNW').textContent='Varallisuus '+fmt(worth())+' · '+n+'/'+VL.length;let h='',cat='';
   OWN2.forEach((o,i)=>{if(VL.indexOf(o)<0)return;const own=!!SAVE.own[o.k],lk=!own&&!islOk(o);if(o.cat!==cat&&(!lk||o.cat==='Saari')){cat=o.cat;h+='<div class="shead">'+cat.toUpperCase()+'</div>'+(cat==='Saari'?camBanner():'');}if(lk)return;
     h+='<div class="up" data-o="'+i+'"><div class="ic'+(o.img?' ph':'')+'">'+(o.img?'<img class="cimg" src="'+o.img+'" alt="" loading="lazy" decoding="async">':o.ic)+'</div><div class="tx"><b>'+o.n+'</b><span>'+o.d+'</span>'+wearHtml(o)+(o.isl&&!o.img?'':'<span class="look">'+(o.img?'Katso ›':'Katso 3D ›')+'</span>')+'</div><div class="acts"><button data-i="'+i+'"'+(!own&&SAVE.pts<o.c?' disabled':'')+(own?' class="on"':'')+'>'+(own?'Myy '+fmt(Math.round(o.c*0.8)):'Osta '+fmt(o.c))+'</button>'+(own&&o.rd?'<button class="rdb" data-rd="'+o.k+'">Lue</button>':'')+(own&&o.cat==='Kulkuneuvot'?'<button class="lend" data-l="'+i+'">'+(SAVE.lent===o.k?'Lainassa ✓':'Lainaa')+'</button>':'')+'</div></div>';});
-  if(natOwn())h+=islLocks();
+  if(natVis())h+=islLocks();
   $('propList').innerHTML=rdBanner()+h;{const g=$('rdGo');if(g)g.onclick=e=>{e.stopPropagation();SAVE.rnd=rdNext();saveSave();$('prop').classList.add('hidden');renderCards();toast('🏆 '+RDN[SAVE.rnd],2200);};}$('propList').querySelectorAll('button[data-i]').forEach(b=>b.onclick=e=>{e.stopPropagation();buyOwn(+b.dataset.i);});$('propList').querySelectorAll('.up[data-o]').forEach(d=>d.onclick=()=>{const q=OWN2[+d.dataset.o];if(q&&q.isl&&!q.img)return;srOpen(+d.dataset.o);});drawProp();if(HERO)HERO.draw();}
 window.OWN2=OWN2;/* ta-watch-cards.js tarvitsee tämän (OWN2 on muuten tämän skriptin sisäinen) */
 /* oma hahmo ja asut: ta-hahmo.js */
@@ -4738,8 +4738,23 @@ function updSmug(dt){const R=M.sm;
       if(s.ovb===1&&s.g.position.y<0.12){s.ovb=2;splash(new T.Vector3(s.g.position.x,0.1,s.g.position.z));}}
     if(!live&&!B.esc){ok++;if(!B.done){B.done=true;if(!B.sink)v.go=false;updHud();}}}
   R.ok=ok;}
-/* Oma valtio -osio valikossa: näkyy vasta, kun valtio on ostettu */
+/* Saari-osio valikossa: aukeaa, kun kaikki tehtävät on läpäisty kerran tai Oma pieni valtio on ostettu (Tommi 26.12.2026: pelaajan ei pidä tarvita miljoonia päästäkseen saarelle).
+   Omistaja saa saaren heti ja lisäksi päivän ilmaisen Simon, postin ja varmistusretket. */
 function natOwn(){return !!(SAVE.own&&SAVE.own.nation)||!!SAVE.god;}
+/* kerran auennut saari pysyy auki, vaikka peliin tulisi myöhemmin lisää tehtäviä (SAVE.saari) */
+function natFree(){return !!SAVE.saari||endOpen();}
+function natVis(){return natOwn()||natFree();}
+/* tekstit sen mukaan, onko saari pelaajan oma */
+function natTxt(){if(!SAVE.saari&&endOpen()){SAVE.saari=1;saveSave();}const w=natOwn(),m=MISSIONS[natIdx('smug')],q=OWN2.find(o=>o.k==='nation');
+  if(m)m.desc=w?'Veneet yrittävät yöllä valtiosi rantaan. Pysäytä ne, ennen kuin lasti pääsee viidakkoon.':'Veneet yrittävät yöllä saaren rantaan. Pysäytä ne, ennen kuin lasti pääsee viidakkoon.';
+  NATPL.base[1]=w?'valtion korkein huippu':'saaren korkein huippu';
+  if(q){q.d0=q.d0||q.d;q.d=natFree()?'Saari on virallisesti sinun: ilmainen Simo joka päivä, postia ja varmistusretkiä':q.d0;}}
+/* saari näkyy valikossa alusta asti: lukittu kortti kertoo, että se on olemassa ja milloin se aukeaa */
+function natTease(box){if(natVis())return;const B=MISSIONS.filter(m=>!isTR(m.id)&&m.id!=='endless'&&!m.bonus),t='Aukeaa, kun osat 1\u2060–\u20605 on läpäisty ('+B.filter(m=>(SAVE.done[m.id]||0)>0).length+'/'+B.length+')',col=document.createElement('div');col.className='part';col.id='natCol';
+  col.innerHTML='<div class="ph"><span class="pn">SAARI</span><span class="pl">'+natPins().filter(q=>natIdx(q.id)>=0).length+' uutta tehtävää</span><span class="pr">🔒 lukittu</span></div>';
+  const d=document.createElement('div');d.className='card mc lock isl';
+  d.innerHTML='<div class="art" style="background-image:url(kuvat/tarkkaampuja/valtio-kartta-pieni.webp)"></div><div class="tx"><div class="no">🏝️</div><b>Vapauta saari</b><span>'+t+'</span></div><div class="lk">🔒</div>';
+  natTap(d,()=>toast('🔒 '+t,2600));col.appendChild(d);box.appendChild(col);}
 /* tehtävien paikat valtion kartalla (prosentteina kuvasta). Uusi kenttä = uusi rivi */
 function natPins(){return [{id:'smug',x:92.6,y:58.5,ic:'🚤'},{id:'coast',x:47.5,y:83,ic:'⚓'},{id:'river',x:38.6,y:61.5,ic:'🛶'},{id:'raid',x:88.5,y:85.5,ic:'💥',atk:1,lock:!natHeld(),lt:'Aukeaa, kun olet torjunut hyökkäykset rannikolla, satamassa ja joella.'},{id:'boat',x:7.6,y:19,ic:'🛥️',atk:1,lock:!SAVE.god&&!natDone('raid'),lt:'Aukeaa, kun emälaiva on upotettu.'},{id:'cove',x:57.4,y:15,ic:'🤫',atk:1,lock:!SAVE.god&&!natDone('raid'),lt:'Aukeaa, kun emälaiva on upotettu.'},{id:'rest',x:63.4,y:83.5,ic:'🏖️',rest:1,lock:!SAVE.god&&!natPeace(),lt:'Aukeaa, kun saarella on rauha.'},{id:'beacon',x:14.2,y:81.5,ic:'🗼',opt:1,lock:!SAVE.god&&!natDone('boat'),lt:'Aukeaa, kun Los Dientes on vapautettu.'},{id:'base',x:19.2,y:31.5,ic:'⛺',opt:1,lock:!natHeld(),lt:'Aukeaa, kun rannikko, satama ja joki on vapautettu.'},{id:'duel',x:33.9,y:27,ic:'🎩',opt:1,lock:!SAVE.god&&!natPeace(),lt:'Aukeaa, kun saarella on rauha.'}];}
 /* rauha: kaikki kuusi paikkaa on turvattu. Jos rauha oli saavutettu jo ennen venekenttää (natV<2), se säilyy (natP) */
@@ -4758,15 +4773,15 @@ function natStars(st){let h='';for(let k=0;k<3;k++)h+='<i class="'+(k<st?'on':''
 function natTap(el,fn){let last=0,tx=0,ty=0;el.addEventListener('touchstart',e=>{const t=e.touches[0];tx=t.clientX;ty=t.clientY;},{passive:true});
   const go=e=>{if(e.type==='touchend'){const t=e.changedTouches[0];if(Math.hypot(t.clientX-tx,t.clientY-ty)>12)return;}if(e.cancelable)e.preventDefault();if(Date.now()-last<500)return;last=Date.now();fn();};
   el.addEventListener('click',go);el.addEventListener('touchend',go,{passive:false});}
-function natCol(box){if(!natOwn())return;const ok=natPins().filter(q=>natIdx(q.id)>=0),fg=ok.filter(q=>!q.rest&&!q.opt),dn_=fg.filter(q=>dn(q.id)>0).length,col=document.createElement('div');col.className='part';col.id='natCol';
-  col.innerHTML='<div class="ph"><span class="pn">OMA VALTIO</span><span class="pl">vapauta saari</span><span class="pr">'+dn_+' / '+fg.length+'</span></div>';
+function natCol(box){try{natTxt();}catch(e){}/* sivun latautuessa vakiot puuttuvat vielä */if(!natVis())return;const w=natOwn(),ok=natPins().filter(q=>natIdx(q.id)>=0),fg=ok.filter(q=>!q.rest&&!q.opt),dn_=fg.filter(q=>dn(q.id)>0).length,col=document.createElement('div');col.className='part';col.id='natCol';
+  col.innerHTML='<div class="ph"><span class="pn">'+(w?'OMA VALTIO':'SAARI')+'</span><span class="pl">vapauta saari</span><span class="pr">'+dn_+' / '+fg.length+'</span></div>';
   const d=document.createElement('div');d.className='card mc';
-  d.innerHTML='<div class="art" style="background-image:url(kuvat/tarkkaampuja/valtio-kartta-pieni.webp)"></div><div class="tx"><div class="no">👑</div><b>Valtion kartta</b><span>Vapauta saari paikka kerrallaan.</span></div>'+(ok.some(q=>!q.lock&&!(q.rest?natDone(q.id):dn(q.id)))?'<div class="nx">🆕 Uusi tehtävä</div>':poDot()?'<div class="nx">✉️ Postia saarelta</div>':natPat()?'<div class="nx">❔ Varmistusretki</div>':'');
+  d.innerHTML='<div class="art" style="background-image:url(kuvat/tarkkaampuja/valtio-kartta-pieni.webp)"></div><div class="tx"><div class="no">'+(w?'👑':'🏝️')+'</div><b>'+(w?'Valtion kartta':'Saaren kartta')+'</b><span>Vapauta saari paikka kerrallaan.</span></div>'+(ok.some(q=>!q.lock&&!(q.rest?natDone(q.id):dn(q.id)))?'<div class="nx">🆕 Uusi tehtävä</div>':poDot()?'<div class="nx">✉️ Postia saarelta</div>':natPat()?'<div class="nx">❔ Varmistusretki</div>':'');
   natTap(d,()=>{initAudio();natMap();});col.appendChild(d);box.appendChild(col);}
 /* Valtion kartta koko ruudulla: merkki -> tehtävän tiedot -> aloitus */
 function natMapClose(){const e=$('natMap');if(e)e.remove();}
 function natMap(){natMapClose();const e=document.createElement('div');e.id='natMap';const pins=natPins().filter(q=>natIdx(q.id)>=0),fp=pins.filter(q=>!q.rest&&!q.opt),safe=fp.filter(q=>natDone(q.id)).length,held=['smug','coast','river'].every(natDone),pat=natPat();
-  e.innerHTML='<div class="nw"><div class="ni"><img src="kuvat/tarkkaampuja/valtio-kartta.webp" alt=""></div></div><div class="nt">👑 <span>Oma pieni valtio</span><div class="nq">'+natFlag()+' <span>'+(natPeace()||safe>=fp.length?'Saarella on rauha':'Vapautettu '+safe+'/'+fp.length)+'</span></div></div>'+(poAny()?'<button id="natPo"'+(poDot()?' class="nw1"':'')+' aria-label="Postia saarelta">✉️</button>':'')+'<button class="nx0 alt" id="natX">Takaisin</button><div class="ns" id="natS"></div>';
+  e.innerHTML='<div class="nw"><div class="ni"><img src="kuvat/tarkkaampuja/valtio-kartta.webp" alt=""></div></div><div class="nt">'+(natOwn()?'👑 <span>Oma pieni valtio':'🏝️ <span>Saaren kartta')+'</span><div class="nq">'+natFlag()+' <span>'+(natPeace()||safe>=fp.length?'Saarella on rauha':'Vapautettu '+safe+'/'+fp.length)+'</span></div></div>'+(poAny()?'<button id="natPo"'+(poDot()?' class="nw1"':'')+' aria-label="Postia saarelta">✉️</button>':'')+'<button class="nx0 alt" id="natX">Takaisin</button><div class="ns" id="natS"></div>';
   document.body.appendChild(e);const ni=e.querySelector('.ni'),sh=$('natS');
   const mark=k=>{sh.classList.remove('bsP');e.querySelectorAll('.np,.nv').forEach(x=>x.classList.toggle('on',x.dataset.k===k));},place=(n,s)=>'<div class="nl"><b>'+n+'</b><span>'+s+'</span></div>';
   const go=i=>{initAudio();natMapClose();goMission(i);};
@@ -4786,6 +4801,13 @@ function natMap(){natMapClose();const e=document.createElement('div');e.id='natM
   /* pystyssä kartta on ruutua leveämpi: vieritetään merkki näkyviin */
   requestAnimationFrame(()=>{w.scrollLeft=ni.offsetWidth*first.x/100-w.clientWidth*0.62;w.scrollTop=ni.offsetHeight*first.y/100-w.clientHeight*0.45;});}
 Object.assign(TRD,{
+"# uutta tehtävää":["# new missions","# nya uppdrag","# neue Einsätze","# nouvelles missions","# misiones nuevas"],"Vapauta saari":["Free the island","Befria ön","Befreie die Insel","Libère l'île","Libera la isla"],"Saaren kartta":["Map of the island","Karta över ön","Karte der Insel","Carte de l'île","Mapa de la isla"],
+"Aukeaa, kun osat #\u2060–\u2060# on läpäisty (#/#)":["Unlocks when Parts #\u2060–\u2060# are complete (#/#)","Låses upp när del #\u2060–\u2060# är klara (#/#)","Wird freigeschaltet, wenn Teil #\u2060–\u2060# geschafft ist (#/#)","Se débloque quand les parties # à # sont terminées (#/#)","Se desbloquea al completar las partes # a # (#/#)"],
+"saaren korkein huippu":["the island's highest peak","öns högsta topp","höchster Gipfel der Insel","plus haut sommet de l'île","la cima más alta de la isla"],
+"Veneet yrittävät yöllä saaren rantaan. Pysäytä ne, ennen kuin lasti pääsee viidakkoon.":["Boats are heading for the island's shore at night. Stop them before the cargo reaches the jungle.","Båtar försöker nå öns strand på natten. Stoppa dem innan lasten når djungeln.","Boote steuern nachts auf die Küste der Insel zu. Stoppe sie, bevor die Ladung den Dschungel erreicht.","Des bateaux approchent de la côte de l'île pendant la nuit. Arrête-les avant que la cargaison atteigne la jungle.","Unas lanchas se acercan de noche a la costa de la isla. Detenlas antes de que la carga llegue a la selva."],
+"Saari on virallisesti sinun: ilmainen Simo joka päivä, postia ja varmistusretkiä":["The island is officially yours: a free Simo every day, mail and patrols","Ön är officiellt din: en gratis Simo varje dag, post och patruller","Die Insel gehört offiziell dir: jeden Tag ein kostenloser Simo, Post und Patrouillen","L'île est officiellement à toi : un Simo gratuit chaque jour, du courrier et des patrouilles","La isla es oficialmente tuya: un Simo gratis cada día, correo y patrullas"],
+"Kaikki tehtävät on hoidettu. Jäljellä on yksi saari. Se oli ennen rauhallisten ihmisten koti, ja Simokin asui siellä. Nyt kapinalliset pitävät sitä, ja se vapautetaan paikka kerrallaan.":["All missions are done. One island remains. It used to be home to peaceful people, and Simo lived there too. Now rebels hold it, and it will be freed one place at a time.","Alla uppdrag är klara. En ö återstår. Den var förr ett hem för fredliga människor, och Simo bodde där också. Nu håller rebeller den, och den befrias en plats i taget.","Alle Einsätze sind erledigt. Eine Insel bleibt. Früher lebten dort friedliche Menschen, auch Simo. Jetzt halten Rebellen sie besetzt, und sie wird Ort für Ort befreit.","Toutes les missions sont accomplies. Il reste une île. Des gens paisibles y vivaient autrefois, Simo aussi. Des rebelles la tiennent maintenant, et elle sera libérée lieu par lieu.","Todas las misiones están cumplidas. Queda una isla. Antes era el hogar de gente pacífica, y Simo también vivía allí. Ahora la controlan los rebeldes, y se liberará lugar por lugar."]});
+Object.assign(TRD,{
 "Turvattu #/#":["Secured #/#","Säkrat #/#","Gesichert #/#","Sécurisé #/#","Asegurado #/#"],"Turvattu":["Secured","Säkrat","Gesichert","Sécurisé","Asegurado"],
 "itäranta":["east beach","östra stranden","Oststrand","plage de l'est","playa del este"],"satamakaupunki":["harbour town","hamnstad","Hafenstadt","ville portuaire","ciudad portuaria"],"joki ja silta":["river and bridge","flod och bro","Fluss und Brücke","fleuve et pont","río y puente"],"ulappa saaren edustalla":["open sea off the island","öppet hav utanför ön","offene See vor der Insel","le large, face à l'île","mar abierto frente a la isla"],
 "kalastajakylä":["fishing village","fiskeby","Fischerdorf","village de pêcheurs","pueblo pesquero"],"pohjoisrannikon kylä":["village on the north coast","by på nordkusten","Dorf an der Nordküste","village de la côte nord","pueblo de la costa norte"],"länsirannikon kylä":["village on the west coast","by på västkusten","Dorf an der Westküste","village de la côte ouest","pueblo de la costa oeste"],"vuorijärvi":["mountain lake","bergssjö","Bergsee","lac de montagne","lago de montaña"],"valtion korkein huippu":["the nation's highest peak","nationens högsta topp","höchster Gipfel des Staates","plus haut sommet du pays","la cima más alta de la nación"],
@@ -4798,13 +4820,15 @@ Object.assign(TRD,{
 "Täältä Rio Verde saa alkunsa.":["This is where the Rio Verde begins.","Här börjar Rio Verde.","Hier entspringt der Rio Verde.","C'est ici que naît le Rio Verde.","Aquí nace el Rio Verde."],
 "Kirkkaalla säällä täältä näkee koko saaren.":["On a clear day you can see the whole island from here.","En klar dag ser man hela ön härifrån.","Bei klarem Wetter sieht man von hier die ganze Insel.","Par temps clair, on voit toute l'île d'ici.","En un día claro se ve toda la isla desde aquí."]});
 /* Päämajan viesti: kerran, heti oston jälkeen tai seuraavan kerran valikossa */
-function natNewsId(){if(!(SAVE.own&&SAVE.own.nation))return null;if(!SAVE.natStory)return 'story';if(!SAVE.natNews)return 'smug';if(!SAVE.natNews2&&dn('smug')>0&&!dn('coast'))return 'coast';if(!SAVE.natNews3&&dn('coast')>0&&!dn('river'))return 'river';if(!SAVE.natNews4&&dn('river')>0&&natHeld()&&!dn('raid'))return 'raid';if(!SAVE.natNews8&&natDone('raid')&&!natDone('boat'))return 'boat';if(!SAVE.natNews5&&natDone('raid')&&natDone('boat')&&!natDone('cove'))return 'cove';if(!SAVE.natNews6&&natPeace()&&!natDone('rest'))return 'rest';if(!SAVE.natNews9&&natPeace()&&!natDone('beacon'))return 'beacon';if(!SAVE.natNews10&&natHeld()&&!natDone('base')&&natNews.m!==M)return 'base';if(!SAVE.natNews11&&natPeace()&&!natDone('duel')&&natNews.m!==M)return 'duel';if(!SAVE.natNews7&&natPeace()&&natPat())return 'patrol';return null;}
+function natNewsId(){if(!(SAVE.own&&SAVE.own.nation)&&!natFree())return null;if(!SAVE.natStory)return 'story';if(!SAVE.natNews)return 'smug';if(!SAVE.natNews2&&dn('smug')>0&&!dn('coast'))return 'coast';if(!SAVE.natNews3&&dn('coast')>0&&!dn('river'))return 'river';if(!SAVE.natNews4&&dn('river')>0&&natHeld()&&!dn('raid'))return 'raid';if(!SAVE.natNews8&&natDone('raid')&&!natDone('boat'))return 'boat';if(!SAVE.natNews5&&natDone('raid')&&natDone('boat')&&!natDone('cove'))return 'cove';if(!SAVE.natNews6&&natPeace()&&!natDone('rest'))return 'rest';if(!SAVE.natNews9&&natPeace()&&!natDone('beacon'))return 'beacon';if(!SAVE.natNews10&&natHeld()&&!natDone('base')&&natNews.m!==M)return 'base';if(!SAVE.natNews11&&natPeace()&&!natDone('duel')&&natNews.m!==M)return 'duel';if(!SAVE.natNews7&&natPeace()&&natPat())return 'patrol';return null;}
 const NATMSG={story:['Saari oli ennen rauhallisten ihmisten koti. Simokin asui siellä. Sitten kapinalliset ottivat vallan. Nyt saari vapautetaan paikka kerrallaan.','Avaa kartta'],smug:['Valtiollasi on nyt rannikko. Joku on jo huomannut sen.','Puolusta rannikkoa'],coast:['Punta Blanca on vapaa. Kapinalliset yrittävät seuraavaksi Marennan satamaa.','Puolusta satamaa'],river:['Marenna on vapaa, ja asukkaat palaavat. Nyt kapinalliset yrittävät joen yli.','Puolusta jokea'],raid:['Rio Verde on vapaa. Nyt on meidän vuoro: kapinallisten laiva on ankkurissa.','Lähde vastaiskuun'],boat:['Emälaivan veneet partioivat yhä läntisessä salmessa. Tällä kertaa ohjaat itse.','Nouse veneeseen'],cove:['Laiva on pohjassa. Kartasta löytyi heidän piilopaikkansa.','Iske piilopaikkaan'],rest:['Viimeisetkin kapinalliset ovat poissa, ja asukkaat ovat palanneet koteihinsa. Nyt on lepopäivä.','Lähde rannalle'],beacon:['Viimeinen laiva tuo loput asukkaat kotiin yöllä. Joku yrittää sammuttaa majakan.','Vartioi majakkaa'],base:['Asukkaat rakentavat huipulle tukikohtaa. Kapinalliset yrittävät sinne öisin.','Vartioi tukikohtaa'],duel:['Lago Azulilla on yhä yksi tarkka-ampuja. Kukaan ei ole kertonut hänelle, että sota on ohi.','Lähde järvelle']};
-function natNews(res){const id=natNewsId();if(!id||$('natDlg')||$('natMap')||(M&&M.state!=='menu'&&M.state!=='over'))return;
+/* kampanjan läpäisseelle, joka ei omista valtiota */
+const NATSTORYG='Kaikki tehtävät on hoidettu. Jäljellä on yksi saari. Se oli ennen rauhallisten ihmisten koti, ja Simokin asui siellä. Nyt kapinalliset pitävät sitä, ja se vapautetaan paikka kerrallaan.';
+function natNews(res){const id=natNewsId();if(!id||$('natDlg')||$('natMap')||document.querySelector('#finale.on')||(M&&M.state!=='menu'&&M.state!=='over'))return;
   const vis=[...document.querySelectorAll('.ov')].filter(e=>!e.classList.contains('hidden')&&getComputedStyle(e).display!=='none').map(e=>e.id);
   if(!res&&(!vis.length||vis.some(v=>v!=='menu'&&v!=='prop'))||!$('life').classList.contains('hidden')||document.getElementById('shoeDlg'))return;
   natNews.m=M;if(id==='story'){SAVE.natStory=1;SAVE.natNews=1;}else if(id==='smug')SAVE.natNews=1;else if(id==='coast')SAVE.natNews2=1;else if(id==='river')SAVE.natNews3=1;else if(id==='raid')SAVE.natNews4=1;else if(id==='cove')SAVE.natNews5=1;else if(id==='rest')SAVE.natNews6=1;else if(id==='boat')SAVE.natNews8=1;else if(id==='beacon')SAVE.natNews9=1;else if(id==='base')SAVE.natNews10=1;else if(id==='duel')SAVE.natNews11=1;else SAVE.natNews7=1;saveSave();const e=document.createElement('div');e.id='natDlg';
-  e.innerHTML='<div class="nb"><div class="nh">🎖️ Päämaja</div><p>'+(id==='story'&&natPeace()?NATSTORYP:NATMSG[id][0])+'</p><button id="natGo">'+NATMSG[id][1]+'</button><button id="natNo" class="alt">Myöhemmin</button></div>';document.body.appendChild(e);
+  e.innerHTML='<div class="nb"><div class="nh">🎖️ Päämaja</div><p>'+(id==='story'?(natPeace()?NATSTORYP:natOwn()?NATMSG.story[0]:NATSTORYG):NATMSG[id][0])+'</p><button id="natGo">'+NATMSG[id][1]+'</button><button id="natNo" class="alt">Myöhemmin</button></div>';document.body.appendChild(e);
   try{snd.buy();}catch(x){}
   $('natNo').onclick=()=>{e.remove();renderCards();};
   $('natGo').onclick=()=>{e.remove();initAudio();if(!window.THREE)return;['prop','show'].forEach(k=>$(k).classList.add('hidden'));try{SR.open=false;}catch(x){}if(id==='story'){$('menu').classList.remove('hidden');natMap();return;}goMission(natIdx(id));};return 1;}
@@ -7301,10 +7325,10 @@ Object.assign(TRD,{
 function islLocks(){return ['smug','coast','river','raid','boat','cove','rest'].map(q=>{const L=OWN2.filter(o=>o.isl===q&&!o.sec&&!SAVE.own[o.k]);return !L.length||islOk({isl:q})?'':'<div class="up islk"><div class="ic">🔒</div><div class="tx"><b>'+islLock({isl:q})+'</b><span>'+L.map(o=>'<i>'+o.n+'</i>').join(', ')+'</span></div></div>';}).join('');}
 SPEC.i_watch='Automaattikello · teräs · 40 mm';
 const NATSTORYP='Saari oli ennen rauhallisten ihmisten koti. Simokin asui siellä. Sitten kapinalliset ottivat vallan. Nyt saari on taas vapaa.';
-function islOk(o){return !o.isl||!!SAVE.god||(natOwn()&&(o.isl==='rest'?natPeace():o.isl==='base'?bsS().n>=5:natDone(o.isl)));}
+function islOk(o){return !o.isl||!!SAVE.god||(natVis()&&(o.isl==='rest'?natPeace():o.isl==='base'?bsS().n>=5:natDone(o.isl)));}
 /* kaupassa näkyvät tavarat: Saari-osasto vasta, kun valtio on omistuksessa (OWN2 on tyhjä, kun valikko piirretään ensimmäisen kerran) */
 /* sec = tiskin alla: tavaraa ei mainita missään ennen kuin se aukeaa */
-function ownL(){return (OWN2||OWN).filter(o=>SAVE.own[o.k]||((!o.isl||natOwn())&&(!o.sec||islOk(o))));}
+function ownL(){return (OWN2||OWN).filter(o=>SAVE.own[o.k]||((!o.isl||natVis())&&(!o.sec||islOk(o))));}
 function islLock(o){return o.isl==='rest'?trS('Aukeaa, kun saarella on rauha.'):trF('Aukeaa, kun {} on vapautettu.',NATPL[o.isl][0]);}
 function camOpen(){return !!SAVE.god||natDone('smug');}
 function camSay(){const L=OWN2.filter(o=>o.isl),nw=L.filter(o=>islOk(o)&&!SAVE.own[o.k]).length;if(!camOpen())return 'Puoti on kiinni, kunnes Punta Blanca on vapautettu.';
@@ -8317,6 +8341,7 @@ function renderCards(){syncAvatarButton();islandIncome();try{const eb=$('bEndles
       d.addEventListener('click',go);d.addEventListener('touchend',go,{passive:false});col.appendChild(d);});
     if(part===1)try{rescueCards(col);}catch(e){console.warn(e);}
     box.appendChild(col);}
+  try{natTease(box);}catch(e){console.warn(e);}
   try{renderRounds();}catch(e){console.warn(e);}
   try{thLazy();}catch(e){console.warn(e);}
   try{let bar=$('dsBar');const id=dsId(),bx=$('cards');if(!bar&&bx){bar=document.createElement('button');bar.id='dsBar';bx.parentNode.insertBefore(bar,bx);bar.addEventListener('click',()=>{const j=MISSIONS.findIndex(m=>m.id===dsId());if(j<0)return;initAudio();goMission(j);});}
