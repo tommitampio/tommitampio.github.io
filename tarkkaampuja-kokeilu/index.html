@@ -537,7 +537,7 @@ body.coaching #hint{display:none!important}
 
 <script src="ta-avatar.js?v=2"></script>
 <script src="ta-people.js?v=6"></script>
-<script src="ta-hahmo.js?v=3"></script>
+<script src="ta-hahmo.js?v=4"></script>
 <script>
 window.addEventListener('error',e=>{const d=document.createElement('div');d.style.cssText='position:fixed;bottom:0;left:0;right:0;background:#a00;color:#fff;padding:8px;font:13px sans-serif;z-index:99';d.textContent='Virhe: '+e.message+(e.lineno?' (rivi '+e.lineno+')':'');document.body.appendChild(d);});
 (function(){
@@ -2823,7 +2823,7 @@ function endMission0(win,reason){
     $('resTotV').textContent=fmt(M.score);
     {const nx=win?nxMission():null;$('bNext').classList.toggle('hidden',nx==null);$('bNext').textContent=trS(nx===-1?'Avaa kartta':'Seuraava');}
     {const nb=M.def.id==='base'&&win&&M.bs.night<5;$('bRetry').textContent=trS(nb?'Seuraava yö':'Uudelleen');$('bRetry').classList.toggle('alt',!nb);if(nb)$('bNext').classList.add('hidden');}
-    $('result').classList.remove('hidden');
+    if(HERO)HERO.result(win&&!M.helped);$('result').classList.remove('hidden');
     try{if((M.recI&&M.recI.nw)||M.nxJust){snd.buy&&snd.buy();vib&&vib([30,50,30]);}}catch(e){}
   },win?(M.bc?250:600):(M.failAt?1900:1200));
 }
@@ -3284,7 +3284,7 @@ function refreshShopBtn(){const b=$('bShop');if(b)b.textContent='🔧 Asepaja ·
 
 /* oman kiväärin lisäosat: lipas (puoliautomaatti), suujarru + jalat (raskas), vaimennin */
 let RX=null;
-function applySkin(){applySkin0();rifleExtras();}
+function applySkin(){applySkin0();rifleExtras();if(HERO)HERO.sleeve();}
 function rifleExtras(){if(!rifle||!T)return;
   if(!RX){const pm=(c,s)=>new T.MeshPhongMaterial({color:c,shininess:s||30,specular:0x333333});const dk=pm(0x16171a,40);
     const mk=(geo,m,x,y,z,rx)=>{const me=new T.Mesh(geo,m);me.position.set(x,y,z);if(rx)me.rotation.x=rx;rifle.add(me);return me;};
@@ -3482,7 +3482,7 @@ function slotInfo(d){const s=d.save,mn=MISSIONS.filter(m=>!isTR(m.id)&&m.id!=='e
   const dt=new Date(d.t),pv=n=>String(n).padStart(2,'0');
   return '<b>'+pv(dt.getDate())+'.'+pv(dt.getMonth()+1)+'.'+dt.getFullYear()+' klo '+pv(dt.getHours())+'.'+pv(dt.getMinutes())+'</b><span>💰 '+fmt(s.pts||0)+' · Tehtäviä '+done+'/'+mn.length+' · ★ '+st+' · 🏝️ '+own+'/'+OWN2.length+(s.god?' · ⚡':'')+(d.mis!=null?' · Viimeksi: '+MISSIONS[d.mis].name:'')+'</span>';}
 function renderSlots(){$('slotList').innerHTML=SLOTS.map((d,i)=>{const arm=k=>slotArm===k+i?' class="warn"':'';
-  return '<div class="up"><div class="ic">'+(i+1)+'</div><div class="tx">'+(d?slotInfo(d):'<b>Tyhjä paikka</b><span>Ei tallennusta</span>')+'</div><div class="sb">'+
+  return '<div class="up"><div class="ic">'+(i+1)+(d&&HERO?HERO.slot(d.save):'')+'</div><div class="tx">'+(d?slotInfo(d):'<b>Tyhjä paikka</b><span>Ei tallennusta</span>')+'</div><div class="sb">'+
     '<button data-a="s" data-i="'+i+'"'+arm('s')+'>'+(slotArm==='s'+i?'Korvaa?':'Tallenna')+'</button>'+
     (d?'<button data-a="l" data-i="'+i+'"'+arm('l')+'>'+(slotArm==='l'+i?'Varmasti?':'Lataa')+'</button><button data-a="d" data-i="'+i+'" class="alt'+(slotArm==='d'+i?' warn':'')+'">'+(slotArm==='d'+i?'Poista?':'🗑')+'</button>':'')+'</div></div>';}).join('');
   $('slotList').querySelectorAll('button').forEach(b=>b.onclick=()=>slotAct(b.dataset.a,+b.dataset.i));}
@@ -3631,7 +3631,7 @@ function renderProp(){$('propPts').textContent=fmt(SAVE.pts);const VL=ownL(),n=V
   $('propList').innerHTML=rdBanner()+h;{const g=$('rdGo');if(g)g.onclick=e=>{e.stopPropagation();SAVE.rnd=rdNext();saveSave();$('prop').classList.add('hidden');renderCards();toast('🏆 '+RDN[SAVE.rnd],2200);};}$('propList').querySelectorAll('button[data-i]').forEach(b=>b.onclick=e=>{e.stopPropagation();buyOwn(+b.dataset.i);});$('propList').querySelectorAll('.up[data-o]').forEach(d=>d.onclick=()=>{const q=OWN2[+d.dataset.o];if(q&&q.isl&&!q.img)return;srOpen(+d.dataset.o);});drawProp();if(HERO)HERO.draw();}
 window.OWN2=OWN2;/* ta-watch-cards.js tarvitsee tämän (OWN2 on muuten tämän skriptin sisäinen) */
 /* oma hahmo ja asut: ta-hahmo.js */
-var HERO=null;try{if(window.TAHahmo)HERO=TAHahmo({SAVE,OWN2,$,trF,fmt,saveSave,initAudio,toast,snd,buyOwn:i=>buyOwn(i),renderProp:()=>renderProp()});}catch(e){console.warn('hahmo',e);}
+var HERO=null;try{if(window.TAHahmo)HERO=TAHahmo({arm:()=>rifle&&rifle.rfm&&rifle.rfm.M_,SAVE,OWN2,$,trF,fmt,saveSave,initAudio,toast,snd,buyOwn:i=>buyOwn(i),renderProp:()=>renderProp()});}catch(e){console.warn('hahmo',e);}
 function sellOwn(o){SAVE.pts+=Math.round(o.c*0.8);SAVE.own[o.k]=0;saveSave();snd.click();refreshShopBtn();renderProp();renderCards();toast(o.ic+' '+trF('{} myyty: +{}',o.n,fmt(Math.round(o.c*0.8))),1800);}
 function buyOwn(i){const o=OWN2[i];initAudio();if(o&&SAVE.own[o.k]){if(M&&M.state==='play'){toast('Myy tauolla tai tulosruudulla',1600);return;}if(confirm(trF('Myydäänkö {} 80 % hinnasta?',o.n)))sellOwn(o);return;}if(!o||!islOk(o)||SAVE.pts<o.c)return;SAVE.pts-=o.c;SAVE.own[o.k]=1;saveSave();snd.buy();refreshShopBtn();renderProp();renderCards();toast(o.ic+' '+trF('{} on nyt sinun!',o.n),1800);if(HERO)HERO.bought(o.k);if(o.k==='i_b_man')setTimeout(()=>{if(!$('bkRd'))islRead('i_b_man');},700);if(o.k==='island')islandRest();if(o.k==='nation')setTimeout(()=>{try{natNews();}catch(e){}},1900);}
 function worth(){return SAVE.pts+OWN2.reduce((a,o)=>a+(SAVE.own[o.k]?o.c:0),0);}

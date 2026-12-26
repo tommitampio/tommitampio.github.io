@@ -1,5 +1,7 @@
 /* Oma hahmo: pelaaja valitsee yhden kuudesta hahmosta ja pukee hänet kaupasta ostamillaan vaatteilla.
-   Hahmo seisoo Omaisuus-näytön yläreunassa kalleimman ajoneuvon vieressä. Ei vaikuta pelaamiseen eikä pakota valitsemaan mitään.
+   Hahmo näkyy Omaisuus-näytön yläreunassa kalleimman ajoneuvon vieressä, voitetun tehtävän tulosruudussa, päävalikon kulmassa ja tallennuspaikoissa,
+   ja asun hiha näkyy kiväärin vieressä koko tehtävän ajan.
+   Ei vaikuta pelaamiseen eikä pakota valitsemaan mitään.
    Kuvat: kuvat/tarkkaampuja/hahmot/<hahmo>-<asu>.webp (410x928, kaikki samassa kehyksessä), <hahmo>-asut.webp (viisi pikkukuvaa rivissä a1-a5), <hahmo>-kasvot.webp.
    Uusi hahmo = nämä kuvat ja yksi rivi CH-listaan. Asu aukeaa, kun pelaaja omistaa FIT-rivin tuotteen (k); ensimmäinen on aina auki.
    Tallennus: SAVE.hc = hahmo, SAVE.ha = asu. */
@@ -7,7 +9,8 @@
 const DIR='kuvat/tarkkaampuja/hahmot/',V='?v=1';
 /* s: m = mies, f = nainen; järjestys on sama kuin rivikuvassa */
 const CH=[{id:'h1',s:'m'},{id:'h4',s:'f'},{id:'h2',s:'m'},{id:'h5',s:'f'},{id:'h3',s:'m'},{id:'h6',s:'f'}];
-const FIT=[{id:'a1',n:'Arki'},{id:'a2',n:'Ranta',k:'s_shades'},{id:'a3',n:'Työ',k:'s_suit'},{id:'a4',n:'Ilta',k:{m:'s_cuffs',f:'l_dress'}},{id:'a5',n:'Luksus',k:'s_coat'}];
+/* h: hihan väri kiväärin vieressä tehtävän aikana (arkiasussa pelin oma maastohiha), g: kiilto */
+const FIT=[{id:'a1',n:'Arki'},{id:'a2',n:'Ranta',k:'s_shades',h:0xc9bb9d},{id:'a3',n:'Työ',k:'s_suit',h:0x222b48},{id:'a4',n:'Ilta',k:{m:'s_cuffs',f:'l_dress'},h:0x17181c,g:26},{id:'a5',n:'Luksus',k:'s_coat',h:0xa87a45}];
 /* pienet kulkupelit oikeassa koossa ihmisen vieressä (pituus metreinä); isommat näkyvät kauempana */
 const LEN={bike:1.8,ebike:1.9,scooter:1.25};
 const CSS=`
@@ -24,14 +27,16 @@ const CSS=`
 #heroOv .hoS::after{content:'';position:absolute;left:50%;bottom:2.2%;width:46%;height:5%;transform:translateX(-50%);background:radial-gradient(ellipse at center,rgba(15,20,26,.5),rgba(15,20,26,0) 70%)}
 #heroOv .hoP{position:absolute;z-index:1;left:50%;bottom:4%;height:92%;transform:translateX(-50%);opacity:0;transition:opacity .25s;pointer-events:none}
 #heroOv .hoP.on{opacity:1}
-#heroOv .hoC{position:absolute;z-index:2;left:10px;top:10px;display:flex;flex-direction:column;gap:10px}
-#heroOv .hoC.r{left:auto;right:10px}
-#heroOv .hoC button{width:58px;height:58px;margin:0;padding:0;border-radius:50%;border:3px solid rgba(255,255,255,.85);background:#93a5b4 center/cover no-repeat;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+#heroOv .hoC{position:absolute;z-index:2;left:10px;top:10px;bottom:10px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;pointer-events:none}
+#heroOv .hoC.r{left:auto;right:10px;align-items:flex-end}
+#heroOv .hoC button{pointer-events:auto;flex:0 1 58px;min-height:0;min-width:0;width:auto;aspect-ratio:1;box-sizing:border-box;margin:0;padding:0;border-radius:50%;border:3px solid rgba(255,255,255,.85);background:#93a5b4 center/cover no-repeat;box-shadow:0 2px 6px rgba(0,0,0,.3)}
 #heroOv .hoC button.on{border-color:#ff8a1e;box-shadow:0 0 0 3px rgba(255,138,30,.45)}
-#heroOv .hoA{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
-#heroOv .hoA button{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;margin:0;padding:6px 2px 7px;border:2px solid transparent;border-radius:10px;background:rgba(255,255,255,.1);font-size:14px;font-weight:700;letter-spacing:0;text-transform:none}
+#heroOv .hoA{display:flex;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;touch-action:pan-x}
+#heroOv .hoA::-webkit-scrollbar{display:none}
+#heroOv .hoA button{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;flex:0 0 calc((100% - 24px)/5);box-sizing:border-box;min-width:0;margin:0;padding:6px 2px 7px;border:2px solid transparent;border-radius:10px;background:rgba(255,255,255,.1);font-size:14px;font-weight:700;letter-spacing:0;text-transform:none}
 #heroOv .hoA button.on{border-color:#ff8a1e;background:rgba(255,138,30,.2)}
-#heroOv .hoA i{display:block;width:40px;height:91px;background-size:500% 100%;border-radius:6px;background-color:rgba(214,224,232,.9)}
+#heroOv .hoA.many button{flex-basis:calc((100% - 30px)/5.4)}
+#heroOv .hoA i{display:block;width:40px;height:91px;background-size:${FIT.length*100}% 100%;border-radius:6px;background-color:rgba(214,224,232,.9)}
 #heroOv .hoA .lk i{filter:grayscale(.7) brightness(.62)}
 #heroOv .hoA .lk::after{content:'🔒';position:absolute;left:50%;top:36px;transform:translateX(-50%);font-size:22px}
 #heroOv .hoI{min-height:50px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:15px;line-height:1.25}
@@ -40,7 +45,13 @@ const CSS=`
 #heroOv .hoD{margin:0 auto}
 @media (orientation:landscape) and (max-height:560px){#heroOv h1{display:none}#heroOv{padding-top:10px}#heroOv .hoW{display:grid;grid-template-columns:minmax(0,1fr) minmax(290px,1.1fr);grid-template-rows:1fr auto auto;gap:8px 12px;width:min(860px,100%)}#heroOv .hoS{grid-row:1/4;min-height:0}#heroOv .hoA{align-self:end}#heroOv .hoP{height:93%}}
 @media (max-height:620px) and (orientation:portrait){#heroOv h1{font-size:26px}#heroOv .hoA i{width:31px;height:70px}#heroOv .hoA .lk::after{top:26px;font-size:19px}}
-@media (prefers-reduced-motion:reduce){#heroOv .hoP{transition:none}}`;
+#heroBtn{position:fixed;left:10px;top:max(10px,env(safe-area-inset-top));z-index:5;width:46px;height:46px;min-width:0;margin:0;padding:0;box-sizing:border-box;border:2px solid rgba(255,255,255,.55);border-radius:50%;background:#5d7182 center/cover no-repeat;font-size:22px;line-height:1;box-shadow:0 2px 8px rgba(0,0,0,.45)}
+#heroRes{position:absolute;left:0;right:min(340px,50vw);bottom:0;height:94%;background:50% 100%/contain no-repeat;filter:drop-shadow(0 6px 14px rgba(0,0,0,.55));pointer-events:none;animation:heroIn .5s ease-out}
+body.kats #heroRes{display:none}
+@media (orientation:portrait){#result .rp{flex-shrink:0}#heroRes{position:static;align-self:flex-end;flex:0 1 330px;min-height:0;width:min(62vw,320px);height:auto;background-size:auto 178%;background-position:50% 0}}
+@keyframes heroIn{from{opacity:0;transform:translateX(26px)}to{opacity:1;transform:none}}
+#slotList .ic i{display:block;width:34px;height:34px;margin:2px auto 0;border-radius:50%;background:#93a5b4 center/cover no-repeat}
+@media (prefers-reduced-motion:reduce){#heroOv .hoP{transition:none}#heroRes{animation:none}}`;
 window.TAHahmo=function(G){
   const {SAVE,OWN2,$,trF,fmt}=G,TAU=Math.PI*2;
   const css=document.createElement('style');css.textContent=CSS;document.head.appendChild(css);
@@ -87,14 +98,14 @@ window.TAHahmo=function(G){
   function show(src){if(src===shown)return;shown=src;const n=two[1-cur],o=two[cur];n.onload=()=>{if(shown!==src)return;n.classList.add('on');o.classList.remove('on');cur=1-cur;};n.onerror=()=>{shown='';};n.src=src;}
   function paint(){const c=who(SAVE.hc)||CH[0],f=look||fit(c),own=has(c,f);show(pic(c.id,f.id));
     ov.querySelectorAll('.hoC').forEach((d,i)=>{d.innerHTML=CH.filter(x=>x.s===(i?'f':'m')).map((x,n)=>'<button type="button" data-c="'+x.id+'" aria-label="'+(i?'Nainen ':'Mies ')+(n+1)+'" class="'+(x===c?'on':'')+'" style="background-image:url('+DIR+x.id+'-kasvot.webp'+V+')"></button>').join('');});
-    q('.hoA').innerHTML=FIT.map((x,i)=>'<button type="button" data-a="'+x.id+'" class="'+(x===f?'on ':'')+(has(c,x)?'':'lk')+'"><i style="background-image:url('+DIR+c.id+'-asut.webp'+V+');background-position:'+i*25+'% 0"></i>'+x.n+'</button>').join('');
+    const A=q('.hoA'),sl=A.scrollLeft;A.classList.toggle('many',FIT.length>5);A.innerHTML=FIT.map((x,i)=>'<button type="button" data-a="'+x.id+'" class="'+(x===f?'on ':'')+(has(c,x)?'':'lk')+'"><i style="background-image:url('+DIR+c.id+'-asut.webp'+V+');background-position:'+i*100/(FIT.length-1)+'% 0"></i>'+x.n+'</button>').join('');A.scrollLeft=sl;
     const I=q('.hoI');I.textContent='';if(own)return;const o=item(need(c,f));if(!o)return;
     const t=document.createElement('span'),b=document.createElement('button');t.textContent=trF('Asu avautuu, kun ostat: {}',o.n);b.type='button';b.textContent='Osta '+fmt(o.c);b.disabled=SAVE.pts<o.c;
     b.onclick=e=>{e.stopPropagation();if(SAVE.own[o.k]||SAVE.pts<o.c)return;quiet=true;try{G.buyOwn(OWN2.indexOf(o));}finally{quiet=false;}if(SAVE.own[o.k]){SAVE.ha=f.id;look=null;G.saveSave();}paint();};I.append(t,b);}
   let quiet=false;
   /* ensimmäisellä kerralla valitaan se hahmo, jota rivikuvassa napautettiin */
-  function open(e){G.initAudio();G.snd.click();look=null;if(!who(SAVE.hc)){let c=CH[0];if(e&&e.clientX){const r=hero.getBoundingClientRect(),x=(e.clientX-r.left)/r.width;c=CH.reduce((a,b)=>Math.abs(b.x-x)<Math.abs(a.x-x)?b:a);}SAVE.hc=c.id;SAVE.ha='a1';G.saveSave();}ov.classList.remove('hidden');ov.scrollTop=0;paint();}
-  function close(){ov.classList.add('hidden');G.renderProp();}
+  function open(e){G.initAudio();G.snd.click();look=null;if(!who(SAVE.hc)){let c=CH[0];if(e&&e.clientX){const r=hero.getBoundingClientRect(),x=(e.clientX-r.left)/r.width;c=CH.reduce((a,b)=>Math.abs(b.x-x)<Math.abs(a.x-x)?b:a);}SAVE.hc=c.id;SAVE.ha='a1';G.saveSave();}ov.classList.remove('hidden');ov.scrollTop=0;paint();const A=q('.hoA'),b=A.querySelector('.on');A.scrollLeft=b.offsetLeft-A.offsetLeft-(A.clientWidth-b.offsetWidth)/2;}
+  function close(){ov.classList.add('hidden');corner();sleeve();if(!$('prop').classList.contains('hidden'))G.renderProp();}
   hero.addEventListener('click',open);hero.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}});
   q('.hoS').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;G.snd.click();SAVE.hc=b.dataset.c;if(look&&has(who(SAVE.hc),look)){SAVE.ha=look.id;look=null;}G.saveSave();paint();});
   q('.hoA').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;G.snd.click();const c=who(SAVE.hc),f=FIT.find(x=>x.id===b.dataset.a);if(has(c,f)){SAVE.ha=f.id;look=null;G.saveSave();}else look=f;paint();});
@@ -103,7 +114,23 @@ window.TAHahmo=function(G){
   /* piirretään myös silloin, kun näyttö avataan tai puhelin käännetään */
   if(window.ResizeObserver)new ResizeObserver(()=>draw()).observe(hero);else addEventListener('resize',draw);
   /* kaupasta ostettu vaate puetaan heti päälle ja siitä kerrotaan */
-  function bought(k){if(quiet)return;const c=who(SAVE.hc);if(!c)return;const f=FIT.find(x=>need(c,x)===k);if(!f)return;SAVE.ha=f.id;G.saveSave();draw();setTimeout(()=>G.toast('👔 '+trF('Uusi asu: {}',f.n),2000),1900);}
-  return {draw,open,bought};
+  function bought(k){if(quiet)return;const c=who(SAVE.hc);if(!c)return;const f=FIT.find(x=>need(c,x)===k);if(!f)return;SAVE.ha=f.id;G.saveSave();draw();sleeve();setTimeout(()=>G.toast('👔 '+trF('Uusi asu: {}',f.n),2000),1900);}
+  /* ---------- hahmo muualla pelissä ---------- */
+  const face=s=>{const c=who(s&&s.hc);return c?DIR+c.id+'-kasvot.webp'+V:'';};
+  /* päävalikon kulma: kasvokuva, josta pääsee pukuhuoneeseen */
+  const btn=document.createElement('button');btn.id='heroBtn';btn.type='button';btn.setAttribute('aria-label','Oma hahmo');$('menu').appendChild(btn);btn.addEventListener('click',()=>open());
+  function corner(){const f=face(SAVE);btn.style.backgroundImage=f?'url('+f+')':'';btn.textContent=f?'':'👤';}
+  corner();new MutationObserver(()=>{if(!$('menu').classList.contains('hidden'))corner();}).observe($('menu'),{attributes:true,attributeFilter:['class']});
+  /* tulosruutu: hahmo tulee paikalle, kun pelaaja voitti tehtävän itse */
+  const res=document.createElement('div');res.id='heroRes';res.className='hidden';$('result').prepend(res);
+  function result(on){const c=on&&who(SAVE.hc);res.classList.toggle('hidden',!c);if(c)res.style.backgroundImage='url('+pic(c.id,fit(c).id)+')';}
+  /* tallennuspaikka: tallennetun hahmon kasvot numeron alle */
+  const slot=s=>{const f=face(s);return f?'<i style="background-image:url('+f+')"></i>':'';};
+  /* asun hiha kiväärin ja pistoolin vieressä */
+  let cm=null,weave=null;
+  function sleeve(){const M_=G.arm();if(!M_||!M_.cloth)return;const m=M_.cloth;if(!cm)cm={c:m.color.getHex(),map:m.map,s:m.shininess};const c=who(SAVE.hc),f=c?fit(c):FIT[0],o=f.h!=null;
+    if(o&&!weave&&M_.glove.map){weave=M_.glove.map.clone();weave.repeat.set(7,7);weave.needsUpdate=true;}
+    const map=o?weave:cm.map;if(!!map!==!!m.map)m.needsUpdate=true;m.map=map;m.color.setHex(o?f.h:cm.c);m.shininess=o?(f.g||6):cm.s;}
+  return {draw,open,bought,result,slot,corner,sleeve};
 };
 })();
