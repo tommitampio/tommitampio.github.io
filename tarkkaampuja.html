@@ -1509,7 +1509,7 @@ function buildDesert(){
   const sand=(x,z,ry)=>{for(let j=0;j<3;j++)for(let i=0;i<5-j%2;i++){const o=(i-2+(j%2)*0.5)*0.95;add(sbg,pick([0xb8a070,0xa89060,0xc0a878]),x+o*Math.cos(ry),H(x,z)+0.18+j*0.34,z-o*Math.sin(ry),{ry:ry+rnd(-0.06,0.06)});}M.covers.push({x,z,r:2.4});};
   sand(-2,-72,0);sand(20,-96,1.1);sand(-18,-92,-0.4);sand(30,-88,0.3);sand(-30,-80,0.2);
   const tw=[34,-74],ty=H(tw[0],tw[1]);for(const dx of [-1.2,1.2])for(const dz of [-1.2,1.2])add(new T.CylinderGeometry(0.15,0.15,8,6),0x6a5a40,tw[0]+dx,ty+4,tw[1]+dz);
-  add(new T.BoxGeometry(3.4,0.3,3.4),0x7a6a4a,tw[0],ty+8,tw[1]);add(new T.BoxGeometry(3.6,0.9,0.1),0x7a6a4a,tw[0],ty+8.6,tw[1]+1.7);add(new T.ConeGeometry(2.8,1.4,4),0x8a7a58,tw[0],ty+10.4,tw[1],{ry:Math.PI/4});
+  add(new T.BoxGeometry(3.4,0.3,3.4),0x7a6a4a,tw[0],ty+8,tw[1]);add(new T.BoxGeometry(3.6,0.9,0.1),0x7a6a4a,tw[0],ty+8.6,tw[1]+1.7);add(new T.ConeGeometry(2.8,1.4,4),0x8a7a58,tw[0],ty+11.9,tw[1],{ry:Math.PI/4});for(const dx of [-1.55,1.55])for(const dz of [-1.55,1.55])add(new T.CylinderGeometry(0.07,0.07,3.3,6),0x6a5a40,tw[0]+dx,ty+9.75,tw[1]+dz,{hit:false});
   add(new T.CylinderGeometry(0.12,0.2,16,6),0x8a8a86,-38,H(-38,-92)+8,-92,{cast:false});const dish=add(new T.SphereGeometry(1.4,12,8,0,TAU,0,Math.PI*0.4),0xdcdcd6,-38,H(-38,-92)+14,-91.2,{cast:false});dish.rotation.x=1.2;
   barrels(15,-85,4);barrels(-10,-110,3);barrels(26,-104,3);
   makeVehicle(-4,-114,'tanker',{ry:0.3,col:0xa89468});makeVehicle(32,-102,'jeep',{ry:-0.7,col:0xa89060});
@@ -2222,7 +2222,8 @@ function buildSnow(){const lo=M.def.id==='snow'?0.42:1;
   makeVehicle(10,-112,'tanker',{ry:0.2,col:0x4a5038});makeVehicle(24,-94,'truck',{ry:-1.2,col:0x4a5038,tarp:0x8a8f80});makeVehicle(-2,-118,'jeep',{ry:0.5,col:0x4a5038});
   const tw=[-30,-76];for(const dx of [-1.2,1.2])for(const dz of [-1.2,1.2])add(new T.CylinderGeometry(0.15,0.15,8,6),0x4a3a2a,tw[0]+dx,H(tw[0],tw[1])+4,tw[1]+dz);
   add(new T.BoxGeometry(3.4,0.3,3.4),0x5a4632,tw[0],H(tw[0],tw[1])+8,tw[1]);add(new T.BoxGeometry(3.6,0.9,0.1),0x5a4632,tw[0],H(tw[0],tw[1])+8.6,tw[1]+1.7);
-  add(new T.ConeGeometry(2.8,1.4,4),0x3a2a1a,tw[0],H(tw[0],tw[1])+10.4,tw[1],{ry:Math.PI/4});add(new T.ConeGeometry(2.6,0.6,4),0xf4f7fa,tw[0],H(tw[0],tw[1])+10.9,tw[1],{ry:Math.PI/4,hit:false});
+  add(new T.ConeGeometry(2.8,1.4,4),0x3a2a1a,tw[0],H(tw[0],tw[1])+11.9,tw[1],{ry:Math.PI/4});add(new T.ConeGeometry(2.6,0.6,4),0xf4f7fa,tw[0],H(tw[0],tw[1])+12.4,tw[1],{ry:Math.PI/4,hit:false});
+  for(const dx of [-1.55,1.55])for(const dz of [-1.55,1.55])add(new T.CylinderGeometry(0.07,0.07,3.3,6),0x4a3a2a,tw[0]+dx,H(tw[0],tw[1])+9.75,tw[1]+dz,{hit:false}); /* katto niin korkealla, että vartijan pää näkyy ampujalle */
   for(let x=-40;x<=40;x+=5){add(new T.CylinderGeometry(0.08,0.08,1.6,5),0x3a3a3a,x,H(x,-70)+0.8,-70,{cast:false});}
   add(new T.BoxGeometry(80,0.05,0.05),0x555555,0,H(0,-70)+1.4,-70,{cast:false,hit:false});
   const uni={uni:0xe3e7ea,pants:0xd5dade,vest:0xc0c8ce,helm:0xe8ecef,pack:0xaab2b8};
@@ -2476,6 +2477,8 @@ function fire(force){
     ray.setFromCamera(new T.Vector2(rnd(-spread,spread),rnd(-spread,spread)),camera);ray.far=1200;
     if(M.wind){ray.ray.direction.x+=M.wind*M.windK;ray.ray.direction.normalize();}
     let pen=(isHeavy()&&!mg)?2:0;const xs=ray.intersectObjects(M.hitList,false);let hi=-1;for(let i=0;i<xs.length;i++){const x=xs[i],u=x.object.userData||{};if((u.sol&&!u.sol.alive)||(u.civ&&!u.civ.alive))continue;if(pen>0&&!u.sol&&!u.civ&&!u.barrel&&!u.charge&&!u.water&&!u.tgt&&thinObj(x.object)){pen--;penHit(x);continue;}h=x;hi=i;break;}
+    /* romu ei suojaa liikkuvaa kohdetta: jos luoti osuu pysäytettyyn ajoneuvoon ja heti sen takana on vielä ehjä kohdeajoneuvo, osuma lasketaan sille */
+    if(h&&hi>=0){const v0=(h.object.userData||{}).veh;if(v0&&(v0.dead||v0.disabled)&&!v0.friend)for(let j=hi+1;j<xs.length;j++){const x=xs[j],v=(x.object.userData||{}).veh;if(x.distance-h.distance>7)break;if(v&&v!==v0&&!v.dead&&!v.disabled&&!v.escaped&&!v.friend&&v.hp>0){h=x;hi=j;break;}}}
     h2=pierceTarget(xs,hi,h);
     if(M.zl>1.5&&!(h&&h.object.userData&&h.object.userData.sol))h=assist(h)||h;
     if(!(h&&h.object.userData&&h.object.userData.sol))h=hiddenAssist(h)||h;
@@ -2936,7 +2939,7 @@ function update(dt){
   if(!M.bc){const fov=2*Math.atan(Math.tan(baseFov*Math.PI/360)/M.zl)*180/Math.PI;if(Math.abs(camera.fov-fov)>0.01){camera.fov=fov;camera.updateProjectionMatrix();}}
   rCam.fov=55;
   const scoped=play&&M.zl>1.2;
-  $('scope').style.opacity=scoped?1:0;$('cross').style.opacity=M.zoom>0.3||!play||(M.du&&M.du.st==='end')?0:1;
+  $('scope').style.opacity=scoped?1:0;$('hint').style.visibility=scoped?'hidden':'';$('cross').style.opacity=M.zoom>0.3||!play||(M.du&&M.du.st==='end')?0:1;
   if(scoped){M.distT-=dt;if(M.distT<=0){M.distT=0.15;measure();}}
   const thOn=!!M.therm&&play&&(M.zoom>0.5||(M.def&&M.def.id==='copter'));if(thOn!==!!M.thApplied)setTherm(thOn);
   const nvOn=!!((M.def.id==='night'||M.dark)&&play&&M.zoom>0.5&&!M.thApplied);if(nvOn!==!!M.nvOn){M.nvOn=nvOn;document.body.classList.toggle('nv',nvOn);}
@@ -8983,7 +8986,8 @@ function buildForest(){const lo=0.40;
   /* vartiotorni keskellä */
   const tw=[0,-150];for(const dx of [-1.2,1.2])for(const dz of [-1.2,1.2])add(new T.CylinderGeometry(0.15,0.15,8,6),0x4a3a2a,tw[0]+dx,H(tw[0],tw[1])+4,tw[1]+dz);
   add(new T.BoxGeometry(3.4,0.3,3.4),0x5a4632,tw[0],H(tw[0],tw[1])+8,tw[1]);add(new T.BoxGeometry(3.6,0.9,0.1),0x5a4632,tw[0],H(tw[0],tw[1])+8.6,tw[1]+1.7);
-  add(new T.ConeGeometry(2.8,1.4,4),0x3a2a1a,tw[0],H(tw[0],tw[1])+10.4,tw[1],{ry:Math.PI/4});add(new T.ConeGeometry(2.6,0.6,4),0xf4f7fa,tw[0],H(tw[0],tw[1])+10.9,tw[1],{ry:Math.PI/4,hit:false});
+  add(new T.ConeGeometry(2.8,1.4,4),0x3a2a1a,tw[0],H(tw[0],tw[1])+11.9,tw[1],{ry:Math.PI/4});add(new T.ConeGeometry(2.6,0.6,4),0xf4f7fa,tw[0],H(tw[0],tw[1])+12.4,tw[1],{ry:Math.PI/4,hit:false});
+  for(const dx of [-1.55,1.55])for(const dz of [-1.55,1.55])add(new T.CylinderGeometry(0.07,0.07,3.3,6),0x4a3a2a,tw[0]+dx,H(tw[0],tw[1])+9.75,tw[1]+dz,{hit:false}); /* katto niin korkealla, että vartijan pää näkyy ampujalle */
   makeSoldier(tw[0],tw[1],Object.assign({extra:{wps:[tw],tower:true}},uni));M.soldiers[M.soldiers.length-1].g.position.y=H(tw[0],tw[1])+8.15;
   /* metsästysmaja kentän reunassa */
   add(new T.BoxGeometry(7,3.4,5),0x5a4632,58,H(58,-70)+1.7,-70);add(new T.BoxGeometry(8,0.7,6),0xf4f7fa,58,H(58,-70)+3.75,-70,{hit:false});
@@ -9178,7 +9182,7 @@ function updCopter(dt){const R=M.ride;R.t+=dt;
       const look=8+(v.vx||0)*1.7;let blk=null;for(const q of R.cars){if(q===v||q.dead||q.escaped||!q.started)continue;const dx=q.g.position.x-v.g.position.x;if(dx>0&&dx<look&&Math.abs(q.tz-v.tz)<1&&(!blk||dx<blk))blk=dx;}
       if(blk!=null){const alt=v.tz<-72?-69.8:-74.2;let free=true;
         for(const q of R.cars){if(q===v||q.dead||q.escaped||!q.started)continue;const dx=q.g.position.x-v.g.position.x;if(Math.abs(q.tz-alt)<1&&dx>-11&&dx<look+6)free=false;}
-        if(free)v.tz=alt;else if(blk<7.5)wait=true;}}
+        if(free)v.tz=alt;else if(blk<5.8+v.vx*v.vx/18)wait=true;}} /* jarrutusmatka mukaan: jonoon jäävä auto ei aja romun sisään */
     if(v.go&&!v.disabled&&!wait)v.vx+=clamp(v.vmax-v.vx,-5*dt,4*dt);else v.vx=Math.max(0,(v.vx||0)-9*dt);
     v.g.position.x+=v.vx*dt;v.g.position.z+=clamp(v.tz-v.g.position.z,-3.2*dt,3.2*dt);for(const w of v.wheels)w.rotation.y+=v.vx*dt*2;
     if(!v.disabled&&v.g.position.x>R.xEnd){v.escaped=true;v.go=false;v.g.visible=false;R.esc++;
