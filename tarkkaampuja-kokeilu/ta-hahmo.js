@@ -1,5 +1,6 @@
 /* Oma hahmo: pelaaja valitsee yhden kymmenestä hahmosta ja hiusvärin ja pukee hänet kaupasta ostamillaan vaatteilla.
-   Hahmo näkyy Omaisuus-näytön yläreunassa kalleimman ajoneuvon vieressä, voitetun tehtävän tulosruudussa, päävalikon kulmassa ja tallennuspaikoissa,
+   Hahmo näkyy Omaisuus-näytön yläreunassa kalleimman ajoneuvon vieressä, voitetun tehtävän tulosruudussa ja tallennuspaikoissa,
+   (ei päävalikossa: Tommi ei halua kasvokuvaa jatkuvasti näkyviin, 26.12.2026)
    ja asun hiha näkyy kiväärin vieressä koko tehtävän ajan.
    Ei vaikuta pelaamiseen eikä pakota valitsemaan mitään.
    Kuvat: kuvat/tarkkaampuja/hahmot/<hahmo>-<asu>.webp (410x928, kaikki samassa kehyksessä), <hahmo>-asut.webp (pikkukuvat rivissä FIT-järjestyksessä),
@@ -61,7 +62,6 @@ const CSS=`
 #heroOv .hoD{margin:0 auto}
 @media (orientation:landscape) and (max-height:560px){#heroOv h1{display:none}#heroOv{padding-top:10px}#heroOv .hoW{display:grid;grid-template-columns:minmax(0,1fr) minmax(290px,1.1fr);grid-template-rows:1fr auto auto auto;gap:8px 12px;width:min(860px,100%)}#heroOv .hoS{grid-row:1/5;min-height:0}#heroOv .hoH{align-self:end}#heroOv .hoP{height:93%}}
 @media (max-height:620px) and (orientation:portrait){#heroOv h1{font-size:26px}#heroOv .hoH button{width:36px;height:36px}#heroOv .hoA canvas{width:31px;height:70px}#heroOv .hoA .lk::after{top:26px;font-size:19px}}
-#heroBtn{position:fixed;left:10px;top:max(10px,env(safe-area-inset-top));z-index:5;width:46px;height:46px;min-width:0;margin:0;padding:0;box-sizing:border-box;border:2px solid rgba(255,255,255,.55);border-radius:50%;background:#5d7182 0 0/500% 100% no-repeat;font-size:22px;line-height:1;box-shadow:0 2px 8px rgba(0,0,0,.45)}
 #heroRes{position:absolute;left:0;right:min(340px,50vw);bottom:0;height:94%;overflow:hidden;filter:drop-shadow(0 6px 14px rgba(0,0,0,.55));pointer-events:none;animation:heroIn .5s ease-out}
 #heroRes canvas{position:absolute;left:50%;bottom:0;height:100%;transform:translateX(-50%)}
 body.kats #heroRes{display:none}
@@ -141,7 +141,7 @@ window.TAHahmo=function(G){
   let quiet=false;
   /* ensimmäisellä kerralla valitaan se hahmo, jota rivikuvassa napautettiin */
   function open(e){G.initAudio();G.snd.click();look=null;for(const k in IM)if(IM[k].bad)delete IM[k];if(!who(SAVE.hc)){let c=CH[0];if(e&&e.clientX){const r=hero.getBoundingClientRect(),x=(e.clientX-r.left)/r.width;c=CH.reduce((a,b)=>Math.abs(b.x-x)<Math.abs(a.x-x)?b:a);}SAVE.hc=c.id;SAVE.ha='a1';G.saveSave();}ov.classList.remove('hidden');ov.scrollTop=0;paint();const A=q('.hoA'),b=A.querySelector('.on');A.scrollLeft=b.offsetLeft-A.offsetLeft-(A.clientWidth-b.offsetWidth)/2;}
-  function close(){ov.classList.add('hidden');corner();sleeve();if(!$('prop').classList.contains('hidden'))G.renderProp();}
+  function close(){ov.classList.add('hidden');sleeve();if(!$('prop').classList.contains('hidden'))G.renderProp();}
   hero.addEventListener('click',open);hero.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}});
   q('.hoS').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;G.snd.click();SAVE.hc=b.dataset.c;if(look&&has(who(SAVE.hc),look)){SAVE.ha=look.id;look=null;}G.saveSave();paint();});
   q('.hoA').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;G.snd.click();const c=who(SAVE.hc),f=FIT.find(x=>x.id===b.dataset.a);if(has(c,f)){SAVE.ha=f.id;look=null;G.saveSave();}else look=f;paint();});
@@ -153,10 +153,6 @@ window.TAHahmo=function(G){
   /* kaupasta ostettu vaate puetaan heti päälle ja siitä kerrotaan */
   function bought(k){if(quiet)return;const c=who(SAVE.hc);if(!c)return;const f=FIT.find(x=>need(c,x)===k);if(!f)return;SAVE.ha=f.id;G.saveSave();draw();sleeve();setTimeout(()=>G.toast('👔 '+trF('Uusi asu: {}',f.n),2000),1900);}
   /* ---------- hahmo muualla pelissä ---------- */
-  /* päävalikon kulma: kasvokuva, josta pääsee pukuhuoneeseen */
-  const btn=document.createElement('button');btn.id='heroBtn';btn.type='button';btn.setAttribute('aria-label','Oma hahmo');$('menu').appendChild(btn);btn.addEventListener('click',()=>open());
-  function corner(){const c=who(SAVE.hc);btn.style.cssText=c?face(c):'';btn.textContent=c?'':'👤';}
-  corner();new MutationObserver(()=>{if(!$('menu').classList.contains('hidden'))corner();}).observe($('menu'),{attributes:true,attributeFilter:['class']});
   /* tulosruutu: hahmo tulee paikalle, kun pelaaja voitti tehtävän itse */
   const res=document.createElement('div'),rc=document.createElement('canvas');rc.width=410;rc.height=928;res.id='heroRes';res.className='hidden';res.append(rc);$('result').prepend(res);
   function stand(){const c=who(SAVE.hc),m=c&&fig(c,fit(c).id,hue(c)),g=rc.getContext('2d');g.clearRect(0,0,410,928);if(m)g.drawImage(m,0,0,410,928);}
@@ -168,6 +164,6 @@ window.TAHahmo=function(G){
   function sleeve(){const M_=G.arm();if(!M_||!M_.cloth)return;const m=M_.cloth;if(!cm)cm={c:m.color.getHex(),map:m.map,s:m.shininess};const c=who(SAVE.hc),f=c?fit(c):FIT[0],o=f.h!=null;
     if(o&&!weave&&M_.glove.map){weave=M_.glove.map.clone();weave.repeat.set(7,7);weave.needsUpdate=true;}
     const map=o?weave:cm.map;if(!!map!==!!m.map)m.needsUpdate=true;m.map=map;m.color.setHex(o?f.h:cm.c);m.shininess=o?(f.g||6):cm.s;}
-  return {draw,open,bought,result,slot,corner,sleeve};
+  return {draw,open,bought,result,slot,sleeve};
 };
 })();
