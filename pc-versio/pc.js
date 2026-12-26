@@ -60,7 +60,7 @@
   for(const i of ['tVib','tOne','tAim','tPinch']){const r=$(i)&&$(i).closest('.setrow');if(r)r.style.display='none';}
   const how=document.querySelector('#menu .howto');if(how)how.textContent=HOW;
   const kb=document.createElement('div');kb.className='pcKeys';kb.innerHTML=KEYS.map(k=>'<div><kbd>'+k[0]+'</kbd><span>'+k[1]+'</span></div>').join('');$('pause').appendChild(kb);
-  const v=document.createElement('div');v.id='pcTop';v.innerHTML='<button id="pcQuit" class="alt" type="button"><i>✕</i><span>Lopeta peli</span></button><div id="pcVer"><span>PC-koeversio</span> 3</div>';$('menu').appendChild(v);const q=$('pcQuit');q.addEventListener('click',()=>{try{saveSave();}catch(e){}api.quit();});
+  const v=document.createElement('div');v.id='pcTop';v.innerHTML='<button id="pcQuit" class="alt" type="button"><i>✕</i><span>Lopeta peli</span></button><div id="pcVer"><span>PC-koeversio</span> 4</div>';$('menu').appendChild(v);const q=$('pcQuit');q.addEventListener('click',()=>{try{saveSave();}catch(e){}api.quit();});
   const fr=document.createElement('div');fr.className='setrow';fr.innerHTML='<span>🖥️ Koko näyttö (F11)</span><button id="tFull" class="tog on">Päällä</button>';$('tGfx').closest('.setrow').after(fr);
   const fu=f=>{const b=$('tFull');b.textContent=f?'Päällä':'Pois';b.classList.toggle('on',f);};$('tFull').addEventListener('click',()=>api.full());api.onFull(fu);
 
