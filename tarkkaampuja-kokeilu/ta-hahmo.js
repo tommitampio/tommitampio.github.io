@@ -8,23 +8,23 @@
    Uusi hahmo = nämä kuvat ja yksi rivi CH-listaan. Asu aukeaa, kun pelaaja omistaa FIT-rivin tuotteen (k); ensimmäinen on aina auki.
    Tallennus: SAVE.hc = hahmo, SAVE.ha = asu, SAVE.hh = {hahmo: hiusväri} (puuttuu, jos väri on hahmon oma). */
 (function(){'use strict';
-const DIR='kuvat/tarkkaampuja/hahmot/',V='?v=3';
+const DIR='kuvat/tarkkaampuja/hahmot/',V='?v=4';
 /* s: m = mies, f = nainen; t: oma hiusväri; b: pään alue kuvassa [x,y,leveys,korkeus], sama kuin -tukat-kuvan ruutu. Järjestys on sama kuin rivikuvassa */
 const CH=[
-  {id:'h1',s:'m',t:'r',b:[153,8,100,111]},
-  {id:'h4',s:'f',t:'v',b:[157,9,166,275]},
-  {id:'h2',s:'m',t:'m',b:[158,11,93,92]},
-  {id:'h5',s:'f',t:'m',b:[124,8,188,178]},
-  {id:'h3',s:'m',t:'h',b:[152,9,103,139]},
-  {id:'h6',s:'f',t:'r',b:[157,9,107,123]},
-  {id:'h7',s:'m',t:'m',b:[152,6,102,146]},
-  {id:'h8',s:'f',t:'m',b:[146,10,129,146]},
-  {id:'h9',s:'m',t:'p',b:[173,71,85,79]},
-  {id:'h10',s:'f',t:'h',b:[139,11,146,164]}];
+  {id:'h1',s:'m',t:'r',b:[153,7,100,119]},
+  {id:'h4',s:'f',t:'v',b:[156,8,167,276]},
+  {id:'h2',s:'m',t:'m',b:[157,11,95,98]},
+  {id:'h5',s:'f',t:'m',b:[124,7,188,183]},
+  {id:'h3',s:'m',t:'h',b:[151,9,104,144]},
+  {id:'h6',s:'f',t:'r',b:[157,9,107,130]},
+  {id:'h7',s:'m',t:'m',b:[152,6,102,147]},
+  {id:'h8',s:'f',t:'m',b:[146,10,129,149]},
+  {id:'h9',s:'m',t:'p',b:[173,70,87,88]},
+  {id:'h10',s:'f',t:'h',b:[139,11,146,165]}];
 /* hiusvärit; c = napin sävyt */
 const HAIR=[{k:'v',n:'Vaaleat hiukset',c:'#d9b98a,#a0825a,#6c5133'},{k:'r',n:'Ruskeat hiukset',c:'#7f624c,#523b2b,#342116'},{k:'p',n:'Punaiset hiukset',c:'#b0703f,#7d4820,#512b11'},{k:'m',n:'Mustat hiukset',c:'#4a4c49,#211e1c,#0d0c0b'},{k:'h',n:'Harmaat hiukset',c:'#c9c4bd,#8f8880,#57504a'}];
 /* h: hihan väri kiväärin vieressä tehtävän aikana (arkiasussa pelin oma maastohiha), g: kiilto */
-const FIT=[{id:'a1',n:'Arki'},{id:'a6',n:'Urheilu',k:'bike',h:0x4b586b},{id:'a2',n:'Ranta',k:'s_shades',h:0xc9bb9d},{id:'a3',n:'Työ',k:'s_suit',h:0x222b48},{id:'a4',n:'Ilta',k:{m:'s_cuffs',f:'l_dress'},h:0x17181c,g:26},{id:'a5',n:'Luksus',k:'s_coat',h:0xa87a45},{id:'a11',n:'Kopteri',k:'heli',h:0x3a4038}];
+const FIT=[{id:'a1',n:'Arki'},{id:'a6',n:'Urheilu',k:'bike',h:0x4b586b},{id:'a7',n:'Rock',k:'guitar',h:0x1b1b1d,g:34},{id:'a2',n:'Ranta',k:'s_shades',h:0xc9bb9d},{id:'a3',n:'Työ',k:'s_suit',h:0x222b48},{id:'a4',n:'Ilta',k:{m:'s_cuffs',f:'l_dress'},h:0x17181c,g:26},{id:'a5',n:'Luksus',k:'s_coat',h:0xa87a45},{id:'a8',n:'Kapteeni',k:'yacht',h:0x1a2340},{id:'a11',n:'Kopteri',k:'heli',h:0x3a4038},{id:'a9',n:'Lentäjä',k:'jet',h:0xd3d7dd},{id:'a10',n:'Avaruus',k:'rocket',h:0xcfcfcb}];
 /* pienet kulkupelit oikeassa koossa ihmisen vieressä (pituus metreinä); isommat näkyvät kauempana */
 const LEN={bike:1.8,ebike:1.9,scooter:1.25};
 const CSS=`
@@ -52,7 +52,7 @@ const CSS=`
 #heroOv .hoA::-webkit-scrollbar{display:none}
 #heroOv .hoA button{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;flex:0 0 calc((100% - 24px)/5);box-sizing:border-box;min-width:0;margin:0;padding:6px 2px 7px;border:2px solid transparent;border-radius:10px;background:rgba(255,255,255,.1);font-size:14px;font-weight:700;letter-spacing:0;text-transform:none}
 #heroOv .hoA button.on{border-color:#ff8a1e;background:rgba(255,138,30,.2)}
-#heroOv .hoA.many button{flex-basis:calc((100% - 30px)/5.4)}
+#heroOv .hoA.many button{flex-basis:max(68px,calc((100% - 30px)/5.4))}
 #heroOv .hoA canvas{position:static;display:block;width:40px;height:91px;border-radius:6px;background:rgba(214,224,232,.9)}
 #heroOv .hoA .lk canvas{filter:grayscale(.7) brightness(.62)}
 #heroOv .hoA .lk::after{content:'🔒';position:absolute;left:50%;top:36px;transform:translateX(-50%);font-size:22px}
