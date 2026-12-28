@@ -547,6 +547,7 @@ body.coaching #msg{visibility:hidden}
 
 <script src="ta-people.js?v=6"></script>
 <script src="ta-hahmo.js?v=4"></script>
+<script src="ta-seuraava.js?v=1"></script>
 <script>
 window.addEventListener('error',e=>{if(/ResizeObserver/.test(e.message||''))return;const d=document.createElement('div');d.style.cssText='position:fixed;bottom:0;left:0;right:0;background:#a00;color:#fff;padding:8px;font:13px sans-serif;z-index:99';d.textContent='Virhe: '+e.message+(e.lineno?' (rivi '+e.lineno+')':'');document.body.appendChild(d);});
 (function(){
@@ -2770,6 +2771,7 @@ function startMission(i){
   M.t0=Date.now();if(dailyHeadBonus())setTimeout(()=>{if(M&&M.state==='play')toast('🎯 Päivän kerroin: päänosumat tuplaavat pisteet',2600);},1800);hintShow();
   coachHide();zoomUI();updHud();msg(NATPL[MISSIONS[i].id]?(natOwn()?'👑 ':'🏝️ ')+NATPL[MISSIONS[i].id][0]+' · '+trS(MISSIONS[i].name):(isTR(MISSIONS[i].id)?'':MISSIONS[i].n+'. ')+MISSIONS[i].name+((M.rd||0)?' · '+RDN[M.rd]:''),2200);setTimeout(()=>{if(M&&M.state==='play')sub(M.goal,Math.max(M.guard?6500:2200,(M.goal||'').length*110));},1200);
   try{vocStart();}catch(e){}
+  try{if(NEXT)NEXT.pre();}catch(e){}
 }
 function toMenu(){try{voxStop();}catch(e){}{const a=document.getElementById('mzA');if(a)a.style.opacity=0;}
   try{bankEndless();}catch(e){}
@@ -2832,7 +2834,8 @@ function endMission0(win,reason){
       row('Aika',Math.floor(M.time/60)+':'+String(Math.floor(M.time%60)).padStart(2,'0'))+(win&&!TR?row('Terveysbonus','+'+hb):'')+(M.trb?row('Koulutusbonus','+'+M.trb):'')+(gb?row(M.guard.parade?'Presidentti pelastettu':'Puhuja pelastettu','+'+gb):'')+(pb?row(M.p4?'Osa 4 -bonus':M.p3?'Osa 3 -bonus':'Osa 2 -bonus','+'+pb):'')+(M.civHits?row('Sivullisiin osuttu',M.civHits):'')+(M.hsBest>=3?row('🎯 Pääosumaputki','×'+M.hsBest):'')+(M.dsb?row('🔥 Päivän erikoistehtävä','+'+fmt(M.dsb)):(win&&M.dsSeen?row('🔥 Päivän erikoistehtävä','saatu tänään ✓'):''))+(M.recI&&!M.recI.nw?row('🏆 Ennätys',fmt(M.recI.old)):'')+(M.chest?row('🎁 Uusi laatikko',M.chest):'')+row('Tililläsi nyt','💰 '+fmt(SAVE.pts))+nxRow();
     $('resTotV').textContent=fmt(M.score);
     {const nx=win?nxMission():null;$('bNext').classList.toggle('hidden',nx==null);$('bNext').textContent=trS(nx===-1?'Avaa kartta':'Seuraava');}
-    {const nb=M.def.id==='base'&&win&&M.bs.night<5;$('bRetry').textContent=trS(nb?'Seuraava yö':'Uudelleen');$('bRetry').classList.toggle('alt',!nb);if(nb)$('bNext').classList.add('hidden');}
+    {const nb=M.def.id==='base'&&win&&M.bs.night<5;$('bRetry').textContent=trS(nb?'Seuraava yö':'Uudelleen');$('bRetry').classList.toggle('alt',!nb);if(nb)$('bNext').classList.add('hidden');M.nxNight=nb;}
+    if(NEXT)try{NEXT.result(win);}catch(e){console.warn('seuraava',e);}
     if(HERO)HERO.result(win&&!M.helped);$('result').classList.remove('hidden');
     try{if((M.recI&&M.recI.nw)||M.nxJust){snd.buy&&snd.buy();vib&&vib([30,50,30]);}}catch(e){}
   },win?(M.bc?250:600):(M.failAt?1900:1200));
@@ -2843,12 +2846,15 @@ function bindBtn(id,fn){let last=0,tx=0,ty=0;const el=$(id);el.addEventListener(
 function nxMission(){const D=M.def,n=MISSIONS[M.i+1];if(D.id==='train')return 0;if(D.id==='endless')return null;
   const isl=()=>{if(!natVis())return null;const P=natPins().filter(q=>!q.lock&&natIdx(q.id)>=0),k=P.findIndex(q=>q.id===D.id),u=P.slice(k+1).concat(P.slice(0,Math.max(0,k))).find(q=>!(q.rest?natDone(q.id):dn(q.id)));return u?natIdx(u.id):-1;};
   if(D.part===8)return isl();if(n&&partOpen(n.part||1))return M.i+1;
-  const j=MISSIONS.findIndex(m=>m!==D&&partOpen(m.part||1)&&!dn(m.id));if(j>=0)return j;const k=isl();return k>=0?k:null;}
+  const j=MISSIONS.findIndex(m=>m!==D&&partOpen(m.part||1)&&!dn(m.id));if(j>=0)return j;const k=isl();if(k>=0)return k;
+  /* kaikki tehty: jatketaan tehtävästä, jossa on vähiten tähtiä, jotta seuraava on aina tarjolla (Tommi 28.12.2026) */
+  let w=-1;MISSIONS.forEach((m,q)=>{if(m!==D&&partOpen(m.part||1)&&(w<0||dn(m.id)<dn(MISSIONS[w].id)))w=q;});return w<0?null:w;}
 /* saarella päämajan viesti tulee tulosruudun päälle ennen seuraavaa tehtävää, joten tarina säilyy ilman kierrosta valikon kautta */
 function nxGo(nx){if(nx==null)return;if(nx===-1){toMenu();natMap();return;}
-  if(MISSIONS[nx].part===8){const w=natNewsId();if(w==='story'){toMenu();natNews();return;}if(w===MISSIONS[nx].id&&natNews(1))return;}goMission(nx);}
-bindBtn('bNext',()=>{initAudio();const nx=nxMission();lifeThen(()=>nxGo(nx));});
-bindBtn('bRetry',()=>{initAudio();lifeThen(()=>goMission(M.i));});
+  if(MISSIONS[nx].part===8){const w=natNewsId();if(w==='story'){toMenu();natNews();return;}if(w===MISSIONS[nx].id){if(NEXT&&NEXT.told(w))natMark(w);else if(natNews(1))return;}}goMission(nx);}
+/* vapaa-ajan kohtaus (lifeThen) näytetään vain valikkoon palatessa, jotta se ei katkaise siirtymää seuraavaan tehtävään (Tommi 28.12.2026) */
+bindBtn('bNext',()=>{initAudio();if(M&&M.nxNight)goMission(M.i);else nxGo(nxMission());});
+bindBtn('bRetry',()=>{initAudio();goMission(M.i);});
 bindBtn('bEndless',()=>{initAudio();try{if(!window.__eh){window.__eh=1;history.pushState({e:1},'');}}catch(e){}startMission(MISSIONS.findIndex(m=>m.id==='endless'));setTimeout(()=>{try{simoDemo();}catch(e){}},1800);});
 bindBtn('bMenu',()=>lifeThen(toMenu));
 bindBtn('bResume',resumeGame);
@@ -3411,7 +3417,9 @@ const OWN=[
   {k:'island',ic:'🏝️',n:'Lomasaari',c:250000,d:'Palmusaari lepoon. Tuottaa 5 000 pistettä päivässä, kun avaat pelin'}];
 function worth(){return SAVE.pts+OWN.reduce((a,o)=>a+(SAVE.own[o.k]?o.c:0),0);}
 function nextOwn(){return OWN.find(o=>!SAVE.own[o.k]);}
-function nxRow(){const nx=nextOwn();M.nxJust=false;if(!nx)return '';const got=SAVE.pts>=nx.c,p=Math.min(99,Math.floor(SAVE.pts/nx.c*100)),just=got&&(SAVE.pts-(M.score||0))<nx.c;M.nxJust=just;return '<div'+(just?' class="nxj"':'')+'><span>Seuraava hankinta</span><b>'+nx.ic+(got?' <span>'+(just?'🛒 rahat riittävät nyt!':'rahat riittävät!')+'</span>':'<i class="nxb"><i style="width:'+p+'%"></i></i>puuttuu '+fmt(nx.c-SAVE.pts))+'</b></div>';}
+/* tulosruudun hankintarivi: kallein tavara, johon rahat juuri nyt alkoivat riittää, muuten halvin, johon ne eivät vielä riitä (Tommi 28.12.2026). Laatikoiden palaset käyttävät yhä nextOwn()-funktiota. */
+function nextGoal(){const L=OWN2.filter(o=>!SAVE.own[o.k]&&!o.sec&&islOk(o)).sort((a,b)=>a.c-b.c),was=SAVE.pts-Math.max(0,M.score||0),j=L.filter(o=>o.c<=SAVE.pts&&o.c>was).pop();return j||L.find(o=>o.c>SAVE.pts)||L[0];}
+function nxRow(){const nx=nextGoal();M.nxJust=false;if(!nx)return '';const got=SAVE.pts>=nx.c,p=Math.min(99,Math.floor(SAVE.pts/nx.c*100)),just=got&&(SAVE.pts-(M.score||0))<nx.c;M.nxJust=just;return '<div class="nxr'+(just?' nxj':'')+'"><span>Seuraava hankinta</span><b>'+nx.ic+(got?' <span>'+(just?'🛒 rahat riittävät nyt!':'rahat riittävät!')+'</span>':'<i class="nxb"><i style="width:'+p+'%"></i></i>puuttuu '+fmt(nx.c-SAVE.pts))+'</b></div>';}
 function renderProp(){$('propPts').textContent=fmt(SAVE.pts);const n=OWN.filter(o=>SAVE.own[o.k]).length;
   $('propNW').textContent='Varallisuus '+fmt(worth())+' · '+n+'/'+OWN.length;
   $('propList').innerHTML=OWN.map((o,i)=>{const own=!!SAVE.own[o.k];return '<div class="up"><div class="ic">'+o.ic+'</div><div class="tx"><b>'+o.n+'</b><span>'+o.d+'</span></div><button data-i="'+i+'"'+(own||SAVE.pts<o.c?' disabled':'')+(own?' class="on"':'')+'>'+(own?'Omistat ✓':'Osta '+fmt(o.c))+'</button></div>';}).join('');
@@ -3624,6 +3632,8 @@ function renderProp(){try{natTxt();}catch(e){}$('propPts').textContent=fmt(SAVE.
 window.OWN2=OWN2;/* ta-watch-cards.js tarvitsee tämän (OWN2 on muuten tämän skriptin sisäinen) */
 /* oma hahmo ja asut: ta-hahmo.js */
 var HERO=null;try{if(window.TAHahmo)HERO=TAHahmo({arm:()=>rifle&&rifle.rfm&&rifle.rfm.M_,SAVE,OWN2,$,trF,fmt,saveSave,initAudio,toast,snd,buyOwn:i=>buyOwn(i),renderProp:()=>renderProp()});}catch(e){console.warn('hahmo',e);}
+/* seuraava tehtävä tulosruudussa: ta-seuraava.js */
+var NEXT=null;try{if(window.TASeuraava)NEXT=TASeuraava({SAVE,SET,MISSIONS,TRD,$,fmt,snd,saveSet,get NATMSG(){return NATMSG;},M:()=>M,dn:id=>dn(id),trS:s=>trS(s),nxMission:()=>nxMission(),partOpen:p=>partOpen(p),natPins:()=>natPins(),natDone:id=>natDone(id),natVis:()=>natVis(),natNewsId:()=>natNewsId(),baseAll:()=>baseAll(),thumb:id=>thumb(id)});}catch(e){console.warn('seuraava',e);}
 function sellOwn(o){SAVE.pts+=Math.round(o.c*0.8);SAVE.own[o.k]=0;saveSave();snd.click();refreshShopBtn();renderProp();renderCards();toast(o.ic+' '+trF('{} myyty: +{}',o.n,fmt(Math.round(o.c*0.8))),1800);}
 function buyOwn(i){const o=OWN2[i];initAudio();if(o&&SAVE.own[o.k]){if(M&&M.state==='play'){toast('Myy tauolla tai tulosruudulla',1600);return;}if(confirm(trF('Myydäänkö {} 80 % hinnasta?',o.n)))sellOwn(o);return;}if(!o||!islOk(o)||SAVE.pts<o.c)return;SAVE.pts-=o.c;SAVE.own[o.k]=1;saveSave();snd.buy();refreshShopBtn();renderProp();renderCards();toast(o.ic+' '+trF('{} on nyt sinun!',o.n),1800);if(HERO)HERO.bought(o.k);if(o.k==='i_b_man')setTimeout(()=>{if(!$('bkRd'))islRead('i_b_man');},700);if(o.k==='island')islandRest();if(o.k==='nation')setTimeout(()=>{try{natNews();}catch(e){}},1900);}
 function worth(){return SAVE.pts+OWN2.reduce((a,o)=>a+(SAVE.own[o.k]?o.c:0),0);}
@@ -4811,10 +4821,12 @@ function natNewsId(){if(!(SAVE.own&&SAVE.own.nation)&&!natFree())return null;if(
 const NATMSG={story:['Saari oli ennen rauhallisten ihmisten koti. Simokin asui siellä. Sitten kapinalliset ottivat vallan. Nyt saari vapautetaan paikka kerrallaan.','Avaa kartta'],smug:['Valtiollasi on nyt rannikko. Joku on jo huomannut sen.','Puolusta rannikkoa'],coast:['Punta Blanca on vapaa. Kapinalliset yrittävät seuraavaksi Marennan satamaa.','Puolusta satamaa'],river:['Marenna on vapaa, ja asukkaat palaavat. Nyt kapinalliset yrittävät joen yli.','Puolusta jokea'],raid:['Rio Verde on vapaa. Nyt on meidän vuoro: kapinallisten laiva on ankkurissa.','Lähde vastaiskuun'],boat:['Emälaivan veneet partioivat yhä läntisessä salmessa. Tällä kertaa ohjaat itse.','Nouse veneeseen'],cove:['Laiva on pohjassa. Kartasta löytyi heidän piilopaikkansa.','Iske piilopaikkaan'],rest:['Viimeisetkin kapinalliset ovat poissa, ja asukkaat ovat palanneet koteihinsa. Nyt on lepopäivä.','Lähde rannalle'],beacon:['Viimeinen laiva tuo loput asukkaat kotiin yöllä. Joku yrittää sammuttaa majakan.','Vartioi majakkaa'],base:['Asukkaat rakentavat huipulle tukikohtaa. Kapinalliset yrittävät sinne öisin.','Vartioi tukikohtaa'],duel:['Lago Azulilla on yhä yksi tarkka-ampuja. Kukaan ei ole kertonut hänelle, että sota on ohi.','Lähde järvelle']};
 /* kampanjan läpäisseelle, joka ei omista valtiota */
 const NATSTORYG='Kaikki tehtävät on hoidettu. Jäljellä on yksi saari. Se oli ennen rauhallisten ihmisten koti, ja Simokin asui siellä. Nyt kapinalliset pitävät sitä, ja se vapautetaan paikka kerrallaan.';
+/* viesti merkitään luetuksi: joko viesti-ikkuna tai tulosruudun kortti on näyttänyt sen */
+function natMark(id){natNews.m=M;if(id==='story'){SAVE.natStory=1;SAVE.natNews=1;}else if(id==='smug')SAVE.natNews=1;else if(id==='coast')SAVE.natNews2=1;else if(id==='river')SAVE.natNews3=1;else if(id==='raid')SAVE.natNews4=1;else if(id==='cove')SAVE.natNews5=1;else if(id==='rest')SAVE.natNews6=1;else if(id==='boat')SAVE.natNews8=1;else if(id==='beacon')SAVE.natNews9=1;else if(id==='base')SAVE.natNews10=1;else if(id==='duel')SAVE.natNews11=1;else SAVE.natNews7=1;saveSave();}
 function natNews(res){const id=natNewsId();if(!id||$('natDlg')||$('natMap')||document.querySelector('#finale.on')||(M&&M.state!=='menu'&&M.state!=='over'))return;
   const vis=[...document.querySelectorAll('.ov')].filter(e=>!e.classList.contains('hidden')&&getComputedStyle(e).display!=='none').map(e=>e.id);
   if(!res&&(!vis.length||vis.some(v=>v!=='menu'&&v!=='prop'))||!$('life').classList.contains('hidden')||document.getElementById('shoeDlg'))return;
-  natNews.m=M;if(id==='story'){SAVE.natStory=1;SAVE.natNews=1;}else if(id==='smug')SAVE.natNews=1;else if(id==='coast')SAVE.natNews2=1;else if(id==='river')SAVE.natNews3=1;else if(id==='raid')SAVE.natNews4=1;else if(id==='cove')SAVE.natNews5=1;else if(id==='rest')SAVE.natNews6=1;else if(id==='boat')SAVE.natNews8=1;else if(id==='beacon')SAVE.natNews9=1;else if(id==='base')SAVE.natNews10=1;else if(id==='duel')SAVE.natNews11=1;else SAVE.natNews7=1;saveSave();const e=document.createElement('div');e.id='natDlg';
+  natMark(id);const e=document.createElement('div');e.id='natDlg';
   e.innerHTML='<div class="nb"><div class="nh">🎖️ Päämaja</div><p>'+(id==='story'?(natPeace()?NATSTORYP:natOwn()?NATMSG.story[0]:NATSTORYG):NATMSG[id][0])+'</p><button id="natGo">'+NATMSG[id][1]+'</button><button id="natNo" class="alt">Myöhemmin</button></div>';document.body.appendChild(e);
   try{snd.buy();}catch(x){}
   $('natNo').onclick=()=>{e.remove();renderCards();};
