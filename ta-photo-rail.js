@@ -91,44 +91,81 @@ root.TAPhotoLocomotive=function(T,g,z,y){
   if((o.geometry.type==='BoxGeometry'&&((Math.abs(p.width-11)<.01&&Math.abs(p.height-3.2)<.01)||(Math.abs(p.width-4)<.01&&Math.abs(p.height-1.8)<.01)||(Math.abs(p.width-4.4)<.01&&Math.abs(p.height-.2)<.01)))||
    (o.geometry.type==='CylinderGeometry'&&((Math.abs(x-3.4)<.01&&Math.abs(p.height-1.7)<.01)||Math.abs(x-5.55)<.01)))hide(o);
  }
- let b=root.TACivilSurfaceBatch(T),red=0x9e3028,light=0xb43c30,roof=0x69757a;
- b.round(dark,0,.40,0,10.95,.36,2.88,.07,'metal');
- b.round(red,0,1.10,0,10.8,.87,2.85,.09);
- b.round(red,-1.7,2.40,0,7.25,2.0,2.2,.10);
- b.round(roof,-1.7,3.43,0,7.22,.19,2.28,.07);
- b.round(light,3.57,2.78,0,3.52,2.96,2.92,.13);
- b.round(roof,3.52,4.30,0,3.76,.22,3.04,.10);
- // Sloped front glazing and framed side windows.
- b.quad(dark,[[5.38,2.70,-1.31],[5.38,2.70,1.31],[5.30,3.98,1.31],[5.30,3.98,-1.31]]);
+ /* Konehuoneveturi: ohjaamo takana ja pakoputki edessä, samoilla paikoilla kuin osumalaatikot. */
+ let b=root.TACivilSurfaceBatch(T),red=0x9e3028,light=0xb43c30,roof=0x5b666b,cream=0xe0cfa4;
+ const V=(x,y,z)=>[x,y,z],up=new T.Quaternion(),alongX=new T.Quaternion().setFromEuler(new T.Euler(0,0,Math.PI/2));
+ const cyl=(c,p,r0,r1,h,k='metal',q=up,n=16)=>b.add(new T.CylinderGeometry(r0,r1,h,n),c,k,p,q);
+ /* kaareva katto x0..x1, puoli leveys w, reunan korkeus y ja kaaren nousu h */
+ const arch=(c,x0,x1,w,y,h)=>{const n=12,f=z=>y+h*Math.sqrt(Math.max(0,1-Math.pow(z/w,4)));
+  for(let j=0;j<n;j++){const z0=-w+j*2*w/n,z1=-w+(j+1)*2*w/n;b.quad(c,[V(x0,f(z0),z0),V(x0,f(z1),z1),V(x1,f(z1),z1),V(x1,f(z0),z0)]);
+   for(const x of [x0,x1])b.quad(c,[V(x,y-.02,z0),V(x,y-.02,z1),V(x,f(z1),z1),V(x,f(z0),z0)]);}};
+ /* runko, kävelytaso ja päätypalkit */
+ b.round(dark,0,.33,0,10.9,.34,2.92,.07,'metal');
+ b.box(steel,0,.52,0,10.9,.05,2.94,'metal');
+ for(let s of [-1,1]){b.box(cream,0,.36,s*1.485,10.7,.09,.025);
+  b.box(dark,s*5.47,.30,0,.14,.46,2.86,'metal');
+  for(let z of [-.95,.95]){cyl(steel,[s*5.6,.32,z],.09,.09,.18,'metal',alongX,10);cyl(dark,[s*5.71,.32,z],.20,.20,.05,'metal',alongX,14);}
+  for(let j=0;j<6;j++)b.box(j%2?dark:amber,s*5.55,.53,-1.15+j*.46,.04,.10,.44);}
+ /* konehuone */
+ b.round(red,1.72,1.66,0,6.42,2.24,2.16,.12);
+ arch(roof,-1.49,4.95,1.11,2.76,.34);
  for(let s of [-1,1]){
-  let lo=s<0?-1.22:.07,hi=s<0?-.07:1.22;
-  b.quad(glass,[[5.397,2.81,lo],[5.397,2.81,hi],[5.321,3.88,hi],[5.321,3.88,lo]],'glass');
-  b.box(dark,3.77,3.34,s*1.485,2.35,1.16,.045,'rubber');
-  b.box(glass,3.77,3.34,s*1.515,2.18,1.00,.035,'glass');
-  b.box(dark,3.28,3.34,s*1.54,.06,1.04,.04,'rubber');
-  b.box(roof,1.95,2.68,s*1.48,.055,2.30,.04,'metal');
-  b.box(edge,2.17,2.53,s*1.53,.29,.05,.07,'metal');
-  // Engine access doors and recessed ventilation grilles.
-  for(let x of [-4.25,-2.62,-.99,.64]){
-   b.box(roof,x,2.43,s*1.13,1.48,1.61,.045,'metal');
-   b.box(red,x,2.43,s*1.16,1.40,1.53,.04);
-   b.box(dark,x,2.68,s*1.19,1.15,.85,.045,'rubber');
-   for(let j=0;j<7;j++)b.box(steel,x,2.33+j*.115,s*1.22,1.07,.027,.035,'metal');
-  }
-  // Light livery stripe remains visible from the side at game distance.
-  b.box(0xd9c69e,0,1.23,s*1.446,10.55,.25,.055);
-  b.box(amber,0,1.07,s*1.475,10.55,.055,.035);
-  b.box(steel,-1.7,1.42,s*1.38,7.1,.10,.29,'metal');
-  for(let x of [-5.0,-3.3,-1.6,.1,1.55]){
-   b.rod(steel,[x,1.46,s*1.39],[x,2.19,s*1.39],.035);
-  }
-  b.rod(steel,[-5,2.19,s*1.39],[1.55,2.19,s*1.39],.035);
-  for(let x of [-3.5,-1.2,1.2,3.5])wheel(b,T,x,.05,s*1.10);
-  b.box(dark,0,.22,s*1.19,9.7,.16,.12,'metal');
+  b.box(cream,1.72,1.02,s*1.092,6.36,.20,.02);
+  b.box(amber,1.72,.87,s*1.094,6.36,.05,.02);
+  for(let i=0;i<5;i++){const x=-.80+i*1.18;
+   b.box(dark,x,1.98,s*1.085,1.06,1.34,.012,'rubber');
+   b.box(light,x,1.98,s*1.096,1.01,1.29,.012);
+   b.box(dark,x,2.23,s*1.106,.80,.62,.012,'rubber');
+   for(let j=0;j<5;j++)b.box(steel,x,2.02+j*.105,s*1.118,.76,.03,.018,'metal');
+   b.box(edge,x+.36,1.62,s*1.115,.05,.18,.03,'metal');}
+  /* kaiteet */
+  for(let x of [-1.30,.05,1.40,2.75,4.10,5.34])b.rod(cream,[x,.54,s*1.40],[x,1.50,s*1.40],.028);
+  b.rod(cream,[-1.30,1.50,s*1.40],[5.34,1.50,s*1.40],.032);
+  b.rod(cream,[5.34,1.50,s*1.40],[5.34,1.50,s*.45],.032);
+  b.rod(cream,[5.34,.54,s*.45],[5.34,1.50,s*.45],.028);
  }
- b.box(dark,5.47,1.22,0,.12,.58,2.8,'metal');
- for(let s of [-1,1])b.box(0xdacb9e,5.55,1.85,s*.88,.06,.24,.31,'glass');
- b.round(roof,-2.0,3.61,0,1.0,.22,.78,.06,'metal');
+ /* jäähdytinsäleikkö ja valot keulassa */
+ b.box(dark,4.945,1.62,0,.02,1.66,1.74,'rubber');
+ for(let j=0;j<11;j++)b.box(steel,4.965,.90+j*.145,0,.03,.045,1.66,'metal');
+ b.box(dark,4.95,2.74,0,.06,.26,.72,'metal');
+ for(let z of [-.19,.19])cyl(cream,[5.0,2.74,z],.095,.095,.05,'glass',alongX,14);
+ /* kattotuulettimet, äänitorvi ja pakoputki */
+ for(let x of [.15,1.65]){cyl(dark,[x,3.10,0],.56,.60,.12);cyl(steel,[x,3.17,0],.45,.45,.03);
+  for(let a=0;a<4;a++){const t=a*Math.PI/4;b.rod(dark,[x-Math.cos(t)*.45,3.20,-Math.sin(t)*.45],[x+Math.cos(t)*.45,3.20,Math.sin(t)*.45],.02);}}
+ cyl(dark,[3.4,3.22,0],.55,.62,.24);
+ cyl(roof,[3.4,3.85,0],.30,.40,1.10);
+ cyl(dark,[3.4,4.50,0],.40,.34,.24);
+ for(let z of [-.14,.14])cyl(edge,[-1.05,3.22,z],.10,.04,.42,'metal',alongX,10);
+ /* ohjaamo */
+ b.round(light,-3.45,2.55,0,3.96,4.06,2.90,.14);
+ arch(roof,-5.66,-1.27,1.56,4.55,.42);
+ for(let s of [-1,1]){
+  b.box(cream,-3.45,1.02,s*1.455,3.90,.20,.02);
+  b.box(amber,-3.45,.87,s*1.457,3.90,.05,.02);
+  for(let x of [-4.22,-3.02]){
+   b.box(dark,x,3.58,s*1.452,1.06,1.10,.02,'rubber');
+   b.box(glass,x,3.58,s*1.468,.90,.94,.02,'glass');
+   b.box(edge,x,3.03,s*1.49,1.12,.07,.07,'metal');}
+  b.box(dark,-2.02,2.28,s*1.452,.82,3.34,.015,'rubber');
+  b.box(red,-2.02,2.28,s*1.466,.75,3.27,.015);
+  b.box(glass,-2.02,3.55,s*1.482,.52,.80,.015,'glass');
+  b.box(edge,-1.76,2.35,s*1.50,.06,.24,.04,'metal');
+  for(let x of [-2.50,-1.54])b.rod(cream,[x,.70,s*1.50],[x,2.90,s*1.50],.028);
+  for(let j=0;j<2;j++)b.box(steel,-2.02,.02+j*.24,s*1.46,.72,.05,.22,'metal');
+  /* etu- ja takaikkunat */
+  for(let x of [-1.45,-5.45]){
+   b.box(dark,x,3.72,s*.72,.025,.82,.98,'rubber');
+   b.box(glass,x+(x>-3?.018:-.018),3.72,s*.72,.02,.68,.84,'glass');}
+ }
+ /* telit, akselilaatikot ja polttoainesäiliö */
+ for(let s of [-1,1]){
+  for(let cx of [-2.35,2.35]){
+   b.box(dark,cx,.09,s*1.21,3.30,.17,.10,'metal');
+   for(let x of [cx-1.15,cx+1.15]){wheel(b,T,x,.05,s*1.10);cyl(edge,[x,.05,s*1.30],.10,.10,.08,'metal',new T.Quaternion().setFromEuler(new T.Euler(Math.PI/2,0,0)),12);}
+   for(let x of [cx-.28,cx+.28])cyl(steel,[x,.02,s*1.24],.09,.09,.22,'rubber',up,10);
+  }
+ }
+ cyl(roof,[0,.02,0],.27,.27,1.30,'metal',alongX,18);
  attach(T,g,b,0,y,z);
 };
 root.TAFinishWagon=function(T,g,z,y,x,l,type,col){
