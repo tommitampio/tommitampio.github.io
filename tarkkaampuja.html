@@ -426,7 +426,7 @@ body.coaching #msg{visibility:hidden}
 <script src="ta-air-water-finish.js"></script>
 <script src="ta-scene-craft.js"></script>
 <script src="ta-photo-rail.js?v=7"></script>
-<script src="ta-scenery-v5.js?v=5"></script>
+<script src="ta-scenery-v5.js?v=6"></script>
 <script src="ta-photo-air.js"></script>
 <script src="ta-ships.js?v=2"></script>
 </head>
@@ -3409,6 +3409,7 @@ function setTherm(on){M.thApplied=on;document.body.classList.toggle('therm',on);
       else if(q)m=u.bomb?TH.bomb:u.part==='head'?TH.hot:(q.gun&&o.parent===q.gun)?TH.gun:TH.hot2;
       else if(u.veh)m=u.veh.hot&&!u.cool?TH.hot2:TH.warm;
       else if(o.material&&o.material.side===T.BackSide&&o.material.vertexColors)m=TH.sky;
+      else if(o.material&&o.material.alphaTest>0&&o.material.map){const k='cut'+o.material.map.uuid;m=TH[k]||(TH[k]=new T.MeshLambertMaterial({color:0x56646f,map:o.material.map,alphaTest:o.material.alphaTest,side:o.material.side}));}/* lehvistön reiät säilyvät lämpökuvassakin */
       else m=TH.cold;
       o.m0th=o.material;o.material=m;
       /* yhteinen lämpöpinta: esineryhmän omat värit pois lämpökuvan ajaksi. Muuten kolmiulotteisuuskirjasto kaatuu, kun samaa pintaa käyttää myös väritön ryhmä */

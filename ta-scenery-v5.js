@@ -3,57 +3,114 @@
 'use strict';
 const forests=new WeakMap();
 function rng(seed){return ()=>{seed=(1664525*seed+1013904223)>>>0;return seed/4294967296;};}
-function treeGeometry(T,kind,variant){
- const rand=rng(731+variant*191+(kind==='leaf'?300:0)),v=[],c=[],ix=[];
- function vertex(x,y,z,col,shade=1){let cc=new T.Color(col);v.push(x,y,z);c.push(cc.r*shade,cc.g*shade,cc.b*shade);return v.length/3-1;}
- function face(a,b,d){ix.push(a,b,d);}
- function branch(a,b,r0,r1,col){
-  let A=new T.Vector3(...a),B=new T.Vector3(...b),dir=B.clone().sub(A).normalize();
-  let u=new T.Vector3(1,0,0);if(Math.abs(dir.dot(u))>.9)u.set(0,0,1);
-  u.cross(dir).normalize();let w=dir.clone().cross(u).normalize(),base=v.length/3;
-  for(let k=0;k<2;k++)for(let j=0;j<7;j++){
-   let t=j/7*Math.PI*2,p=(k?B:A).clone().addScaledVector(u,Math.cos(t)*(k?r1:r0)).addScaledVector(w,Math.sin(t)*(k?r1:r0));
-   vertex(p.x,p.y,p.z,col,.72+rand()*.28);
+/* Puiden pintakuva: vasemmalla havuoksa, oikealla ylhäällä lehtiterttu, oikealla alhaalla kaarna. Läpinäkyvät kohdat leikataan pois. */
+let atlas=null;
+function treeAtlas(T){
+ if(atlas)return atlas;
+ const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d'),r=rng(4711);
+ const grey=(l,w)=>'rgb('+Math.round(l*(w||1))+','+Math.round(l)+','+Math.round(l*.93)+')';
+ /* havuoksa: tyvi alhaalla, kärki ylhäällä */
+ g.lineCap='round';
+ g.strokeStyle='rgb(150,125,95)';g.lineWidth=7;g.beginPath();g.moveTo(128,506);g.lineTo(128,40);g.stroke();
+ for(let i=0;i<74;i++){
+  const t=i/74,y=496-t*470,len=(1-t*.82)*112*(.75+r()*.4);
+  for(const sd of [-1,1]){
+   const ex=128+sd*len,ey=y-24-r()*22;
+   g.strokeStyle=grey(150+r()*50);g.lineWidth=4;g.beginPath();g.moveTo(128,y);g.lineTo(ex,ey);g.stroke();
+   for(let k=0;k<11;k++){const u=k/11,px=128+(ex-128)*u,py=y+(ey-y)*u,l=170+r()*85;
+    g.strokeStyle=grey(l,.97);g.lineWidth=3.4;
+    g.beginPath();g.moveTo(px,py);g.lineTo(px+sd*(6+r()*10),py-13-r()*8);g.stroke();
+    g.beginPath();g.moveTo(px,py);g.lineTo(px+sd*(11+r()*10),py+5+r()*9);g.stroke();}
   }
-  for(let j=0;j<7;j++){let a=base+j,b=base+(j+1)%7;face(a,b,a+7);face(b,b+7,a+7);}
  }
- branch([0,0,0],[.04,kind==='leaf'?3.8:6.5,0],.25,.045,0x684d36);
+ /* lehtiterttu */
+ for(let i=0;i<230;i++){
+  const a=r()*6.283,d=Math.pow(r(),.6)*108,x=384+Math.cos(a)*d,y=128+Math.sin(a)*d,l=165+r()*90,rot=r()*6.283,w=10+r()*8;
+  g.save();g.translate(x,y);g.rotate(rot);g.fillStyle=grey(l,.98);
+  g.beginPath();g.moveTo(-w*1.5,0);g.quadraticCurveTo(0,-w,w*1.5,0);g.quadraticCurveTo(0,w,-w*1.5,0);g.fill();
+  g.strokeStyle=grey(l*.72);g.lineWidth=1.6;g.beginPath();g.moveTo(-w*1.3,0);g.lineTo(w*1.2,0);g.stroke();g.restore();
+ }
+ /* kaarna */
+ g.fillStyle='rgb(215,205,195)';g.fillRect(256,256,256,256);
+ for(let i=0;i<240;i++){g.strokeStyle=grey(120+r()*135);g.lineWidth=2+r()*4;const x=262+r()*244,y=258+r()*225;
+  g.beginPath();g.moveTo(x,y);g.lineTo(x+r()*4-2,y+10+r()*24);g.stroke();}
+ /* Pienennetyt tasot itse: alfaa vahvistetaan, ettei puu harvene kaukaa katsottuna. */
+ const levels=[c];let prev=c;
+ while(prev.width>1){
+  const n=document.createElement('canvas');n.width=n.height=prev.width/2;const q=n.getContext('2d');q.drawImage(prev,0,0,n.width,n.height);
+  const im=q.getImageData(0,0,n.width,n.height),d=im.data;for(let i=3;i<d.length;i+=4)d[i]=Math.min(255,d[i]*1.28);q.putImageData(im,0,0);
+  levels.push(n);prev=n;
+ }
+ atlas=new T.CanvasTexture(c);atlas.mipmaps=levels;atlas.generateMipmaps=false;atlas.minFilter=T.LinearMipmapLinearFilter;atlas.anisotropy=4;
+ return atlas;
+}
+function treeGeometry(T,kind,variant){
+ const rand=rng(731+variant*191+(kind==='leaf'?300:0)),v=[],c=[],nr=[],uv=[],ix=[];
+ const V3=T.Vector3,cc=new T.Color(),white=new T.Color(0xe4eef0);
+ function vertex(p,n,u,w,col,shade,frost){cc.set(col);if(frost)cc.lerp(white,frost);v.push(p.x,p.y,p.z);nr.push(n.x,n.y,n.z);uv.push(u,w);c.push(cc.r*shade,cc.g*shade,cc.b*shade);return v.length/3-1;}
+ /* molemmilta puolilta näkyvä kolmio: sama normaali, jottei taustapuoli mustu */
+ function tri(a,b,d){ix.push(a,b,d,a,d,b);}
+ function branch(a,b,r0,r1,col){
+  const A=new V3(...a),B=new V3(...b),dir=B.clone().sub(A).normalize(),u=new V3(1,0,0);if(Math.abs(dir.dot(u))>.9)u.set(0,0,1);
+  u.cross(dir).normalize();const w=dir.clone().cross(u).normalize(),base=v.length/3,N=7;
+  for(let k=0;k<2;k++)for(let j=0;j<=N;j++){
+   const t=j/N*Math.PI*2,n=u.clone().multiplyScalar(Math.cos(t)).addScaledVector(w,Math.sin(t)),p=(k?B:A).clone().addScaledVector(n,k?r1:r0);
+   vertex(p,n,.54+.42*j/N,.04+.42*k,col,.8+rand()*.3);
+  }
+  for(let j=0;j<N;j++){const q=base+j,s=base+N+1+j;ix.push(q,q+1,s,q+1,s+1,s);}
+ }
+ branch([0,0,0],[.04,kind==='leaf'?3.8:6.7,0],.26,.05,0x7a5d42);
  if(kind==='leaf'){
+  const mid=new V3(0,3.9,0);
   for(let i=0;i<11;i++){
-   let a=i*2.399+variant,r=i===10?0:1.05+rand()*.65,y=3.25+rand()*1.4+(i===10?1.1:0);
-   let x=Math.cos(a)*r,z=Math.sin(a)*r;
-   branch([0,1.9+i*.12,0],[x,y,z],.085,.025,0x705238);
-   let geo=new T.IcosahedronGeometry(1,1),p=geo.attributes.position,base=v.length/3;
-   let col=[0x527b36,0x678e43,0x426b34,0x769749][(i+variant)%4];
-   for(let j=0;j<p.count;j++){let px=p.getX(j),py=p.getY(j),pz=p.getZ(j),q=.86+rand()*.18;
-    vertex(x+px*1.10*q,y+py*1.12*q,z+pz*1.10*q,col,.76+rand()*.30);}
-   for(let j=0;j<p.count;j+=3)face(base+j,base+j+1,base+j+2);geo.dispose();
+   const a=i*2.399+variant,r=i===10?0:1.05+rand()*.65,y=3.25+rand()*1.4+(i===10?1.1:0),x=Math.cos(a)*r,z=Math.sin(a)*r;
+   branch([0,1.9+i*.12,0],[x,y,z],.085,.025,0x80634a);
+   const col=[0x628f40,0x7aa64e,0x517f3f,0x8aad56][(i+variant)%4];
+   for(let k=0;k<6;k++){
+    const ctr=new V3(x+(rand()-.5)*.9,y+(rand()-.5)*.8,z+(rand()-.5)*.9);
+    const e=new V3(rand()-.5,rand()-.5,rand()-.5).normalize(),f=new V3(rand()-.5,rand()-.5,rand()-.5).cross(e).normalize();
+    const size=.82+rand()*.3,shade=.82+rand()*.34,ids=[];
+    for(const [s,t] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
+     const p=ctr.clone().addScaledVector(e,s*size).addScaledVector(f,t*size),n=p.clone().sub(mid).normalize();n.y+=.55;n.normalize();
+     ids.push(vertex(p,n,.75+s*.235,.75+t*.235,col,shade*(.86+.14*(t+1))));
+    }
+    tri(ids[0],ids[1],ids[2]);tri(ids[0],ids[2],ids[3]);
+   }
   }
  }else{
-  let snow=kind==='snow',palette=[0x305239,0x416548,0x375d3e];
-  // Small overlapping sprays break up the outline of each canopy.
-  for(let k=0;k<8;k++){
-   let y=1.35+k*.69,rad=(2.0-k*.235)*(.91+rand()*.16),count=7-(k>4?2:0);
-   for(let j=0;j<count;j++){
-    let a=j/count*Math.PI*2+k*.79+rand()*.16,dx=Math.cos(a),dz=Math.sin(a);
-    let len=rad*(.82+rand()*.26),base=v.length/3,wide=len*.38;
-    for(let ring=0;ring<4;ring++)for(let n=0;n<6;n++){
-     let t=[0,.37,.73,1][ring],ang=n/6*Math.PI*2;
-     let width=[.08,1,.75,.03][ring]*wide,thick=[.07,.23,.16,.025][ring]*Math.min(1,len);
-     let along=len*t,side=Math.cos(ang)*width;
-     let h=y+.27*(1-t)-.19*t*t+Math.sin(ang)*thick;
-     let col=snow&&Math.sin(ang)>.35&&ring>0&&ring<3&&rand()>.32?0xb7c9c7:palette[(k+j+variant)%3];
-     vertex(dx*along-dz*side,h,dz*along+dx*side,col,.78+rand()*.24);
+  const snow=kind==='snow',palette=[0x3f6a42,0x548052,0x46744a];
+  /* oksa: taipunut kolmisarakkeinen kaistale, jonka muoto tulee pintakuvasta */
+  const bough=(y,a,len,col,lift)=>{
+   const d=new V3(Math.cos(a),0,Math.sin(a)),side=new V3(-d.z,0,d.x),rows=[];
+   for(const t of [0,.55,1]){
+    const row=[],h=y+lift*(1-t)-.55*t*t*Math.min(1,len/1.6),n=new V3(d.x*.6,.8,d.z*.6).normalize();
+    for(const s of [-1,0,1]){
+     const p=d.clone().multiplyScalar(len*t).addScaledVector(side,s*len*.46);p.y=h+(s?-.06:.14)*len*.5;
+     row.push(vertex(p,n,.25+s*.235,.015+.97*t,col,.62+.55*t+rand()*.14,snow&&!s?.55:snow?.2*t:0));
     }
-    for(let ring=0;ring<3;ring++)for(let n=0;n<6;n++){
-     let u=base+ring*6+n,w=base+ring*6+(n+1)%6;face(u,w,u+6);face(w,w+6,u+6);
+    rows.push(row);
+   }
+   for(let i=0;i<2;i++)for(let j=0;j<2;j++){tri(rows[i][j],rows[i][j+1],rows[i+1][j+1]);tri(rows[i][j],rows[i+1][j+1],rows[i+1][j]);}
+  };
+  for(let k=0;k<9;k++){
+   const y=1.25+k*.64,rad=(2.25-k*.205)*(.9+rand()*.2),count=k>5?5:6;
+   for(let j=0;j<count;j++)bough(y+(rand()-.5)*.25,j/count*Math.PI*2+k*.83+rand()*.3,rad*(.8+rand()*.34),palette[(k+j+variant)%3],.35);
+  }
+  /* latvus ja rungon ympärys: pystyt kaistaleet ristikkäin, ettei puusta näe läpi */
+  for(let j=0;j<3;j++){
+   const a=j*Math.PI/3+variant,d=new V3(Math.cos(a),0,Math.sin(a));
+   for(const [y0,y1,w] of [[1.5,5.4,1.0],[5.4,7.9,.72]]){
+    const ids=[];for(const [s,t] of [[-1,0],[1,0],[1,1],[-1,1]]){
+     const p=d.clone().multiplyScalar(s*w);p.y=y0+(y1-y0)*t;const n=new V3(-d.z,.6,d.x).normalize();
+     ids.push(vertex(p,n,.25+s*.235,.015+.97*t,palette[(j+variant)%3],.66+.3*t,snow&&t?.25:0));
     }
-    if(k<3&&j%2===0)branch([0,y+.24,0],[dx*len*.8,y-.12,dz*len*.8],.038,.009,0x65503a);
+    tri(ids[0],ids[1],ids[2]);tri(ids[0],ids[2],ids[3]);
    }
   }
  }
- let geo=new T.BufferGeometry();geo.setIndex(ix);geo.setAttribute('position',new T.Float32BufferAttribute(v,3));
- geo.setAttribute('color',new T.Float32BufferAttribute(c,3));geo.computeVertexNormals();geo.computeBoundingSphere();return geo;
+ const geo=new T.BufferGeometry();geo.setIndex(ix);geo.setAttribute('position',new T.Float32BufferAttribute(v,3));
+ geo.setAttribute('normal',new T.Float32BufferAttribute(nr,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+ geo.setAttribute('color',new T.Float32BufferAttribute(c,3));geo.computeBoundingSphere();return geo;
 }
 // Menu-only styling leaves the game canvas and controls unchanged.
 function polishMenu(){
@@ -74,7 +131,7 @@ root.TAPlant=function(T,scene,x,y,z,s,kind){
  let variant=Math.abs(Math.floor(x*13+z*7))%3,key=kind+variant;
  let bin=bins[key];
  if(!bin){
-  let geo=treeGeometry(T,kind,variant),mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
+  let geo=treeGeometry(T,kind,variant),mat=new T.MeshLambertMaterial({vertexColors:true,map:treeAtlas(T),alphaTest:.45});
   let mesh=new T.InstancedMesh(geo,mat,1024);mesh.count=0;mesh.receiveShadow=true;scene.add(mesh);bin=bins[key]=mesh;
  }
  if(bin.count>=1024)return;
