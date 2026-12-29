@@ -1475,7 +1475,7 @@ function heliNick(v){const b=M.boss;if(v.nick||!b||!b.alive||!b.inside||b.ride!=
   if(v.st!=='lift'&&v.st!=='fly')return;v.nick=true;
   let pr;if(v.st==='lift'){pr=0.5*clamp((v.g.position.y-v.y0)/15,0,1);}
   else{const cp=camera.position,l=Math.hypot(v.g.position.x-cp.x,v.g.position.z-cp.z);pr=0.5+0.5*clamp(l/430,0,1);}
-  const p=Math.round((300+700*pr)/50)*50*(M.mult||1);M.score+=p;pop('+'+p,'#ffd84a');msg('VIIMEINEN HETKI!',1800);M.slow=Math.max(M.slow||0,1.2);updHud();}
+  const p=Math.round((300+700*pr)/50)*50*(M.mult||1);M.score+=p;pop('+'+p,'#ffd84a');msg('VIIMEINEN HETKI!',2600);sub('🚁 +'+p,3200);v.killMsg=null;/* bonusteksti ei saa jäädä heti toisen tekstin alle */M.slow=Math.max(M.slow||0,1.2);updHud();}
 function makeHeli(x,z,ry,big){const v={type:'heli',dead:false,hp:5,size:6,wheels:[],smokeT:0,st:'idle',rs:0,vy:0,spd:0,pts:600,hitTxt:'Osuma kopteriin',killMsg:'Kopteri tuhottu!'};
   const g=new T.Group();v.g=g;const ud={veh:v},P=(geo,m,px,py,pz,o)=>vpart(g,ud,geo,m,px,py,pz,o);
   const body=phong(0x5c6240,30),dark=phong(0x2c2e24,20);
@@ -1506,7 +1506,7 @@ function makeHeli(x,z,ry,big){const v={type:'heli',dead:false,hp:5,size:6,wheels
   v.blur=new T.Mesh(new T.CircleGeometry(2.85,28),new T.MeshBasicMaterial({color:0x1a1a14,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide}));v.blur.rotation.x=-Math.PI/2;v.blur.position.y=-0.02;v.rot.add(v.blur);
   v.bc=new T.Mesh(new T.SphereGeometry(0.14,8,6),new T.MeshBasicMaterial({color:0xff2a1a}));v.bc.position.set(-7.2,3.25,0);g.add(v.bc);
   TAPhotoAir(T,g);g.position.set(x,H(x,z)+0.3,z);g.rotation.y=ry||0;scene.add(g);v.pos=g.position;v.y0=g.position.y;M.vehicles.push(v);
-  v.onDisable=()=>{const b=M.boss;if(v.st==='lift'||v.st==='fly'||v.st==='app'){heliNick(v);v.st='crash';v.vy=Math.min(v.vy,0);msg('Kopteri syöksyy!',1600);}
+  v.onDisable=()=>{const b=M.boss;if(v.st==='lift'||v.st==='fly'||v.st==='app'){heliNick(v);v.st='crash';v.vy=Math.min(v.vy,0);if(!v.nick)msg('Kopteri syöksyy!',1600);}
     else{v.st='broken';if(b&&b.alive&&b.inside&&b.ride===v)bossOut(b,v);msg('Kopteri vaurioitui!',1400);}};
   v.onDestroy=()=>{const b=M.boss;if(v.st==='lift'||v.st==='fly'||v.st==='app'||v.st==='crash'){heliNick(v);v.st='crash';v.vy=Math.min(v.vy||0,0);}
     else{if(b&&b.alive&&b.inside&&b.ride===v)killSoldier(b,false,null,v.pos.clone());v.st='wreck';}};
