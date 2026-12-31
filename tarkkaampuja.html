@@ -2884,13 +2884,12 @@ function nxGo(nx){if(nx==null)return;if(nx===-1){toMenu();natMap();return;}
 /* vapaa-ajan kohtaus (lifeThen) näytetään vain valikkoon palatessa, jotta se ei katkaise siirtymää seuraavaan tehtävään (Tommi 28.12.2026) */
 bindBtn('bNext',()=>{initAudio();if(M&&M.nxNight)goMission(M.i);else nxGo(nxMission());});
 bindBtn('bRetry',()=>{initAudio();goMission(M.i);});
-bindBtn('bEndless',()=>{initAudio();try{if(!window.__eh){window.__eh=1;history.pushState({e:1},'');}}catch(e){}startMission(MISSIONS.findIndex(m=>m.id==='endless'));setTimeout(()=>{try{simoDemo();}catch(e){}},1800);});
+bindBtn('bEndless',()=>{initAudio();startMission(MISSIONS.findIndex(m=>m.id==='endless'));setTimeout(()=>{try{simoDemo();}catch(e){}},1800);});
 bindBtn('bMenu',()=>lifeThen(toMenu));
 bindBtn('bResume',resumeGame);
 bindBtn('bPBank',()=>{if(!M||M.def.id!=='endless')return;M.paused=false;$('pause').classList.add('hidden');if(ac)ac.resume();lastT=performance.now();endMission(false,'Lopetit');});
 function bankEndless(){try{if(M&&M.def&&M.def.id==='endless'&&M.state==='play'&&M.score>(M.banked||0)){SAVE.pts=Math.max(0,SAVE.pts+M.score-(M.banked||0));M.banked=M.score;saveSave();refreshShopBtn();}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){bankEndless();if(!(window.__kats&&window.__kats.on))pauseGame();}});window.addEventListener('pagehide',bankEndless);
-window.addEventListener('popstate',()=>{if(M&&M.def&&M.def.id==='endless'&&M.state==='play'){bankEndless();if(!M.paused)pauseGame();try{history.pushState({e:1},'');}catch(e){}}});
 bindBtn('bPRetry',()=>{initAudio();goMission(M.i);});
 bindBtn('bPMenu',toMenu);
 
@@ -10291,6 +10290,33 @@ setInterval(()=>{if(!M||M.state!=='play'||M.paused||!M.vehicles)return;for(const
 /* ===== KATSELUTILA LOPPUU ===== */
 /* Omaisuus: Lainaa-nappi (oli ennen src-skriptin sisällä, jolloin selain ei koskaan ajanut sitä) */
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button.lend');if(!b)return;e.stopPropagation();const o=OWN2[+b.dataset.l];if(!o)return;SAVE.lent=SAVE.lent===o.k?null:o.k;saveSave();renderProp();toast(SAVE.lent?o.ic+' '+o.n+' · lainassa oppipojalle':'Auto on takaisin',1800);},true);
+/* ===== Puhelimen takaisin-nappi: yksi askel taaksepäin, ei suoraan ulos pelistä (Tommi 1.1.2027) ===== */
+(function(){
+ Object.assign(TRD,{'Paina takaisin uudelleen, niin peli sulkeutuu':['Press back again to close the game','Tryck bakåt igen för att stänga spelet','Noch einmal zurück drücken, um das Spiel zu schließen','Appuie encore sur retour pour quitter le jeu','Pulsa atrás otra vez para cerrar el juego']});
+ const vis=e=>!!e&&!e.classList.contains('hidden')&&getComputedStyle(e).display!=='none';
+ const hide=e=>e.classList.add('hidden');
+ /* päällimmäisestä alimpaan: [ikkunan tunnus, miten se suljetaan] */
+ const STEPS=[
+  ['shoeDlg',()=>shoeClose()],['chOpen','self'],
+  ['finale',o=>{const b=o.querySelector('button.ready');if(b)b.click();}],
+  ['natDlg','natNo'],['poRd','poX'],['bkRd','bkX'],['codeBox','codeNo'],['loanBox',hide],['langOv',hide],['hintBox','hintOk'],
+  ['trailer','trDone'],['badges','bgDone'],['daily','dClose'],['settings','bSetDone'],['slots','bSlotsDone'],
+  ['katsO','kNo'],['katsC','kX'],['show','srClose'],['heroOv','.hoD'],['shop','bShopDone'],['prop','bPropDone'],['biz','bzBack'],
+  ['life',o=>{if(o.onclick)o.onclick();}],['natMap','natX']];
+ function step(){
+  for(const [id,how] of STEPS){const o=$(id);if(!o||(id==='finale'?!o.classList.contains('on'):!vis(o)))continue;
+   if(typeof how==='function')how(o);else{const b=how==='self'?o:how[0]==='.'?o.querySelector(how):$(how);if(b)b.click();else o.remove();}
+   return true;}
+  if(M&&M.state==='play'){if(M.paused)resumeGame();else{bankEndless();pauseGame();}return true;}
+  if(vis($('result'))){$('bMenu').click();return true;}
+  return !vis($('menu')); /* luotikamera ja lataus: ei tehdä mitään, mutta pysytään pelissä */
+ }
+ const arm=()=>{try{if(!(history.state&&history.state.ta))history.pushState({ta:1},'');}catch(e){}};
+ for(const ev of ['pointerup','touchend','keyup'])addEventListener(ev,arm,true);
+ addEventListener('popstate',()=>{let stay=true;try{stay=step();}catch(e){console.warn('takaisin',e);}
+  if(stay)arm();else toast('Paina takaisin uudelleen, niin peli sulkeutuu',2200);});
+ window.__back=step;
+})();
 })();
 </script>
 <script></script>
