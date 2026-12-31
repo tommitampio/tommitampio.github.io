@@ -2736,7 +2736,7 @@ function updBcam(dt){
   if(b.ph===1){
     $('bcFx').querySelector('.lines').style.opacity=0;
     if(b.mini){if(b.t>1.5)endMiniBc();return 0.35;}
-    if(b.t>2.3&&(M.bs||M.lh||M.du)){b.mini=true;endMiniBc();}
+    if(b.t>2.3&&(M.bs||M.lh||M.du||M.hst||M.def.id==='maze2')){b.mini=true;endMiniBc();}
     else if(b.t>2.3){b.ph=2;b.t=0;b.from=camera.position.clone();$('bcFx').style.opacity=0;M.state='play';endMission(true);}
     return 0.35;}
   return 1;
@@ -2855,7 +2855,7 @@ function checkWin(){
   else if(id==='maze'||id==='maze2')win=aliveCount()===0&&!!(M.mz&&M.mz.s>=M.mz.len-0.05);
   else if(id!=='snow')win=aliveCount()===0;
   else win=aliveCount()===0&&M.barrels.filter(b=>b.power>=3).every(b=>b.done);
-  if(win){M.endT=0;M.slow=1.8;msg('Tehtävä suoritettu!',2000);}
+  if(win){M.endT=0;M.slow=1.8;msg('Tehtävä suoritettu!',2000);if(id==='hostage')cheerStart();else if(id==='maze2')M.endHold=3.4;}
 }
 function endMission0(win,reason){
   if(M&&M.gig){GIGS.end(win,reason);return;}
@@ -3103,7 +3103,8 @@ function update(dt){
   for(const p of M.pools){if(p.t>3)continue;p.t+=wdt;const r=p.r*Math.sqrt(Math.min(1,p.t/3));p.m.scale.set(r,r,1);}
   if(M.snow){const a=M.snow.geometry.attributes.position;for(let i=0;i<a.count;i++){let y=a.getY(i)-wdt*rnd(1.5,2.5);if(y<-10)y=50;a.setY(i,y);a.setX(i,a.getX(i)+Math.sin(time+i)*0.01*(wdt/dt||0));}a.needsUpdate=true;M.snow.position.set(camera.position.x,camera.position.y-20,camera.position.z);}
   if(M.mg>0&&play){M.mgCd=Math.max(0,M.mgCd-dt);if(M.fireHeld||(SET.one&&M.mgAuto!==false)){M.mg-=dt;fire();}if(M.mg<=0){M.mg=0;M.fireHeld=false;msg('Konekivääri loppui',1200);}const q=Math.ceil(M.mg);if(q!==M.mgQ){M.mgQ=q;updHud();}}
-  if(play){checkWin();if(M.endT>=0){M.endT+=dt;if(M.endT>1.8)endMission(true);}}
+  if(play&&M.look){const k=1-Math.exp(-dt*5);yaw+=Math.atan2(Math.sin(M.look.yaw-yaw),Math.cos(M.look.yaw-yaw))*k;pitch+=(M.look.pitch-pitch)*k;}
+  if(play){checkWin();if(M.endT>=0){M.endT+=dt;if(M.endT>(M.endHold||1.8))endMission(true);}}
   // oma kivääri
   const pis=!!M.pistol;rifle.visible=play&&M.zoom<0.85&&!pis;if(pis&&!pistolG)pistolBuild();if(pistolG)pistolG.visible=play&&M.zoom<0.85&&pis;
   const z=M.zoom;let px=0.2*(1-z),py=-0.23+0.12*z,pz=-0.46+0.1*z,rx=0,rz=0;
@@ -7956,7 +7957,49 @@ function skUpd(s,dt){
     s.gun.position.copy(lo.gun.p).lerp(ai.gun.p,w);s.gun.quaternion.copy(lo.gun.q).slerp(ai.gun.q,w);
     if(s.rec>0){C.qa.setFromAxisAngle(C.XV,-0.15*s.rec);s.gun.quaternion.multiply(C.qa);}}
   else if(s.prop==='phone'){if(!(k.ppl&&TAPeople.phone(k)))for(let i=0;i<4;i++)B[11+i].quaternion.copy(C.phone.arm[i]);}
+  if(s.cheer)cheerPose(s,k);
 }
+/* vapautettu juhlii: kädet ylös, vilkutus ja pieni hyppy. Käsivarren luut käännetään suoraan haluttuun maailmansuuntaan. */
+function cheerPose(s,k){
+  const B=k.b,t=time*7+s.ph0;
+  k.root.position.y=Math.max(0,Math.sin(t*0.9))*0.16;
+  s.g.updateMatrixWorld(true);
+  const fwd=new T.Vector3(0,0,1).applyQuaternion(s.g.quaternion),side=new T.Vector3(fwd.z,0,-fwd.x);
+  const P=o=>o.getWorldPosition(new T.Vector3());
+  const point=(bone,child,dir)=>{const cur=P(child).sub(P(bone)).normalize(),q=new T.Quaternion().setFromUnitVectors(cur,dir.normalize()),
+    pq=bone.parent.getWorldQuaternion(new T.Quaternion()),wq=bone.getWorldQuaternion(new T.Quaternion());
+    bone.quaternion.copy(pq.invert().multiply(q.multiply(wq)));bone.updateMatrixWorld(true);};
+  for(const i of [8,12]){const out=side.clone().multiplyScalar(Math.sign(P(B[i]).sub(P(B[3])).dot(side))||1),w=Math.sin(t*1.4)*0.3;
+    point(B[i],B[i+1],out.clone().multiplyScalar(0.55).add(new T.Vector3(0,0.85,0)));
+    point(B[i+1],B[i+2],out.clone().multiplyScalar(0.15+w).add(new T.Vector3(0,1,0)));}
+}
+/* voiton hetki: vapautetut kääntyvät ampujaan päin ja juhlivat; tulosruutu odottaa sen ajan */
+function cheerStart(){
+  if(!M.hst)return;hostFree();
+  for(const e of M.hst.list){const h=e.h;if(!h.alive)continue;h.mode='cheer';h.cheer=true;h.dst=null;h.v=0;h.crouch=0;
+    h.g.rotation.y=Math.atan2(camera.position.x-h.g.position.x,camera.position.z-h.g.position.z);}
+  M.endHold=3.6;
+  /* kiikari kääntyy vapautettuun, joka näkyy ampujalle (mieluiten juuri vapautunut) */
+  const cp=camera.position,ray=new T.Raycaster();scene.updateMatrixWorld(true);
+  const seen=h=>{const p=h.g.position.clone();p.y+=1.4;const d=p.clone().sub(cp),L=d.length();ray.set(cp,d.normalize());ray.camera=camera;
+    return !ray.intersectObjects(M.hitList,false).some(x=>x.distance<L-1.2&&x.object.visible);};
+  const free=M.hst.list.map(e=>e.h).filter(h=>h.alive),ang=h=>{const d=h.g.position.clone().sub(cp);return Math.abs(Math.atan2(Math.sin(Math.atan2(-d.x,-d.z)-yaw),Math.cos(Math.atan2(-d.x,-d.z)-yaw)));};
+  const vis=free.filter(seen).sort((a,b)=>ang(a)-ang(b)),h=vis[0]||free[0];
+  if(h){const d=h.g.position.clone();d.y+=1.3;d.sub(cp);M.look={yaw:Math.atan2(-d.x,-d.z),pitch:Math.atan2(d.y,Math.hypot(d.x,d.z))};setZt(Math.min(6,maxZ()));}}
+/* rauhankyyhkyt katakombien suulla */
+function dovesStart(x,z){
+  const mat=new T.MeshBasicMaterial({color:0xffffff,side:T.DoubleSide,fog:false});
+  const wing=d=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([0,0,-0.14, 0,0,0.12, d*0.56,0,0.04],3));return new T.Mesh(g,mat);};
+  M.doves=[];
+  for(let i=0;i<7;i++){const g=new T.Group(),l=wing(-1),r=wing(1),b=new T.Mesh(new T.SphereGeometry(0.1,8,6),mat);b.scale.set(0.8,0.8,2.1);
+    const head=new T.Mesh(new T.SphereGeometry(0.065,8,6),mat);head.position.set(0,0.05,-0.24);g.add(l,r,b,head);
+    const vx=rnd(-1.6,1.6),vz=-rnd(1.2,3),vy=rnd(1.1,2.1),px=x+rnd(-2.2,2.2),pz=z-rnd(0,5);
+    g.position.set(px,H(px,pz)+rnd(0.3,1.2),pz);g.rotation.y=Math.atan2(-vx,-vz);g.visible=false;scene.add(g);
+    M.doves.push({g,l,r,vx,vy,vz,t:-i*0.18,ph:rnd(0,6)});}
+  try{snd.bird();}catch(e){}}
+function dovesUpd(dt){
+  for(const d of M.doves){d.t+=dt;if(d.t<0)continue;d.g.visible=true;d.g.position.x+=d.vx*dt;d.g.position.y+=d.vy*dt;d.g.position.z+=d.vz*dt;
+    const a=Math.sin(d.t*13+d.ph)*0.8;d.l.rotation.z=-a;d.r.rotation.z=a;}}
 /* kaatuminen oikealle hahmolle: animaatio hoitaa kaatumisen, ryhmää ei kallisteta */
 function deadSoldier(s,dt){
   const g=s.g,sk=!!s.sk;
@@ -9191,7 +9234,9 @@ function updMaze(dt){
     E.gm.opacity=0.95*gl;E.dsky.material.opacity=o;
     if(scene.fog){scene.fog.color.copy(E.f0).lerp(E.f1,o);scene.fog.near=6+o*60;scene.fog.far=44+o*380;}
     if(E.hemi){E.hemi.color.copy(E.h0).lerp(E.h1,o);E.hemi.groundColor.copy(E.g0).lerp(E.g1,o);E.hemi.intensity=0.85+0.25*o;}
-    if(E.dir)E.dir.intensity=0.9*o;if(M.mzLight)M.mzLight.intensity=2.3*(1-o);}
+    if(E.dir)E.dir.intensity=0.9*o;if(M.mzLight)M.mzLight.intensity=2.3*(1-o);
+    if(!M.doves&&o>0.15&&aliveCount()===0){const e=Z.pts[Z.pts.length-1];dovesStart(e.x,e.z-6);M.look={yaw:Z.h,pitch:0.2};setZt(1);}
+    if(M.doves)dovesUpd(dt);}
   if(M.mzTorch)for(const t of M.mzTorch)t.l.intensity=1.05+0.25*Math.sin(time*11+t.ph)+0.1*Math.sin(time*23+t.ph*2);
   /* pienet vilahtavat nuolet: mihin suuntaan matka jatkuu */
   if(play&&!M.bc&&!(M.zoom>0.5)){const a2=mzAt(Z,Math.min(Z.len,Z.s+6.5)),d2=Math.hypot(a2.dx,a2.dz)||1,da=angDiff(Math.atan2(-a2.dx/d2,-a2.dz/d2),Z.h);
