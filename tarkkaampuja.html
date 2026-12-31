@@ -552,7 +552,7 @@ body.coaching #msg{visibility:hidden}
   <div id="slotList"></div>
   <div style="margin-top:8px"><button id="bSlotsDone">Valmis</button></div>
 </div>
-<audio id="bgm" src="tarkka-ampuja-musiikki.mp3" loop preload="none"></audio>
+<audio id="bgm" src="tarkka-ampuja-musiikki-pro.mp3" loop preload="none"></audio>
 <div id="result" class="ov hidden cf"><div class="rp">
   <div id="resTitle">Tehtävä<br>suoritettu</div>
   <div id="resName"></div>
@@ -7563,7 +7563,7 @@ let bgm=$('bgm'),bgmOn=false,bgmVol=0;
 function musicLevel(){if(!SET.music||!bgmOn||document.hidden)return 0;if(!M||M.state==='menu'||M.state==='over')return voxBusy()?0.3:0.55;if(M.paused)return 0.4;return voxBusy()?0.16:0.32;}
 /* Kappale alkaa alusta samassa pulssissa: alun hiljaisuus ohitetaan, ja uusi kierros lähtee toisella soittimella, kun lopun sointu on vaimentunut.
    MUSL: [sekunti, josta uusi kierros alkaa, sekuntia ennen loppua]. Jos toinen soitin ei käynnisty, kappale toistuu kuten ennen. */
-const MUSL={'tarkka-ampuja-musiikki.mp3':[2.4,.75],'tarkka-ampuja-musiikki-2.mp3':[.05,1.55],'sharpshooter-saga.mp3':[1.5,.9]};
+const MUSL={'tarkka-ampuja-musiikki-pro.mp3':[1.6,.9],'tarkka-ampuja-musiikki-2-pro.mp3':[.05,.7]};
 let bgmN=null,bgmO=null,bgmB=false,bgmX=0;
 function musLoop(){
   if(bgmO){if(bgmO.ended||bgmO.paused){const o=bgmO;bgmO=null;if(o.id!=='bgm'){o.removeAttribute('src');try{o.load();}catch(e){}}}else try{bgmO.volume=clamp(bgmVol,0,1);}catch(e){}}
@@ -7582,7 +7582,7 @@ function setUI(){const rk=$('rKats');if(rk)rk.classList.toggle('hidden',!(SAVE.g
 const openSet=()=>{setUI();$('settings').classList.remove('hidden');};
 bindBtn('bSet',openSet);bindBtn('bPSet',openSet);bindBtn('bSetDone',()=>$('settings').classList.add('hidden'));
 bindBtn('tGfx',()=>{SET.gfx=SET.gfx==='auto'?'high':SET.gfx==='high'?'low':'auto';if(SET.gfx==='auto'){SET.autoLow=0;window.__autoLow=false;}saveSet();setUI();if(renderer){renderer.setPixelRatio(gfxPR());onResize();}PP.on=PP.ok&&gfxHigh();PP.bloomOn=true;toast(SET.gfx==='low'?'Kevyt grafiikka – sujuvampi heikommalla puhelimella':SET.gfx==='high'?'Korkea grafiikka':'Automaattinen grafiikka – kevenee itse, jos peli nykii',2200);});
-const MUS_FILES=['tarkka-ampuja-musiikki.mp3','tarkka-ampuja-musiikki-2.mp3'];
+const MUS_FILES=['tarkka-ampuja-musiikki-pro.mp3','tarkka-ampuja-musiikki-2-pro.mp3'];
 function musTrackSrc(){const t=MUS_FILES[SET.mtrack||0];if(bgm.getAttribute('src')!==t){bgm.setAttribute('src',t);try{bgm.load();}catch(e){}}}
 bindBtn('tMusic',()=>{let st=SET.music?(SET.mtrack||0):2;st=(st+1)%3;SET.music=st!==2;if(st!==2)SET.mtrack=st;saveSet();setUI();musTrackSrc();startMusic();});
 bindBtn('tSfx',()=>{SET.sfx=!SET.sfx;saveSet();setUI();initAudio();applySfx();if(SET.sfx)snd.click();});
