@@ -9849,7 +9849,8 @@ function botBuy(fromPause){
   saveSave();refreshShopBtn();
   BOT.on=true;BOT.mi=M.i;BOT.cur=null;BOT.idle=0;M.helped=true;BOT.lim=false;if(endl4){BOT.lim=true;BOT.cl=0;BOT.sp=0;BOT.s0=M.score;M.simoUsed=1;}
   toast('<img src="'+simoImg()+'" alt="" style="display:block;width:72px;height:72px;object-fit:cover;border-radius:12px;margin:0 auto 6px">🤫 Simo ottaa kiväärin<br><small>Hän ei sano mitään. Hän vain hoitaa sen.</small>',3400);
-  if(fromPause){$('pause').classList.add('hidden');resumeGame();}else $('bRetry').click();}
+  /* Uusi yritys käynnistyy vasta hetken päästä (latausverho). Simo odottaa sitä, eikä tulkitse vanhaa häviöruutua omaksi epäonnistumisekseen. */
+  if(fromPause){BOT.old=null;$('pause').classList.add('hidden');resumeGame();}else{BOT.old=M;BOT.oldT=performance.now();$('bRetry').click();}}
 bindBtn('bBot',()=>botBuy(false));bindBtn('bPBot',()=>botBuy(true));
 setInterval(()=>{const fail=botVis('result')&&$('resTitle').classList.contains('fail');
   const a=$('bBot'),p=$('bPBot'),n=SAVE.simo||0,gf=giftSimo(),dl=!gf&&nationDly(),t=gf?'🎖️ Päämaja lähettää Simon · ilmainen':dl?'👑 Simo palvelee valtiotasi · päivän ilmainen':'🤫 Simo hoitaa · '+(n>0?'varastossa '+n:fmt(BOT.cost)),ok=gf||dl||SAVE.god||n>0||SAVE.pts>=BOT.cost;
@@ -9932,7 +9933,8 @@ function botFlow(){
 }
 setInterval(()=>{if(!BOT.on||!M||!M.def)return;
   const now=performance.now(),dt=Math.min(0.1,(now-BOT.last)/1000);BOT.last=now;
-  try{if(M.state==='play'&&!botVis('result')&&!botVis('menu'))botCombat(dt);else botFlow();}
+  try{if(BOT.old){if(M===BOT.old){if(now-BOT.oldT>30000){BOT.old=null;botStop('🤫 Tehtävä ei käynnistynyt. Maksu palautettiin.',true);}return;}BOT.old=null;}
+    if(M.state==='play'&&!botVis('result')&&!botVis('menu'))botCombat(dt);else botFlow();}
   catch(e){console.warn('hiljainen',e);}},33);
 /* Simo ampumaradalla: hoitaa pelin 100 % varmuudella (1 Simo varastosta tai 6 000, kestää kunnes poistut radalta) */
 function simoBar(){const B=$('bzBody');if(!B||$('bzSimo'))return;
