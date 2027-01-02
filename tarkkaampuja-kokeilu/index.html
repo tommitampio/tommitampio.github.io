@@ -638,6 +638,7 @@ const MISSIONS=[
   {id:'duel',n:'👑',part:8,bonus:true,icon:'🎩',name:'Viimeinen vartija',tgt:'Viimeinen vartija',desc:'Järvellä on mies, joka ei tiedä sodan loppuneen. Etsi hänet veden heijastuksesta ja ammu häneltä hattu, kiikari ja kivääri.'},
   {id:'rest',n:'👑',part:8,bonus:true,icon:'🏖️',name:'Rantapäivä',tgt:'Lepo',desc:'Rauhan palkinto: ei vihollisia eikä kelloa. Soita hehkuvilla levyillä sävelmä, kun aurinko laskee.'},
   {id:'patrol',n:'👑',part:8,bonus:true,icon:'❔',name:'Varmistusretki',tgt:'Salakuljettajat',desc:'Tuntemattomia veneitä lähestyy. Katso kiikarilla, kuka on kuka, ennen kuin ammut.'},
+  {id:'cave',n:'25',part:8,bonus:true,icon:'🕳️',name:'Kalteva silta',tgt:'Maailman portti',desc:'Luolan suulta näkee jyrkän sillan. Joku tulee sitä alas saareen. Pysäytä heidät.'},
   /* keikat (ta-keikat.js): paikka ja ehto vaihtuvat, ei näy tehtävälistassa. Koodissa M.gig = keikka on käynnissä. */
   {id:'gig',n:'',part:9,bonus:true,icon:'🎒',name:'Keikka',tgt:'Kohteet',desc:''},
 ];
@@ -1808,11 +1809,11 @@ function newM(i){
 /* Paluu valikkoon: kenttää ei rakenneta uudelleen näkymättömiin, joten valikko aukeaa heti. Vanha kenttä vapautetaan, kun seuraava rakennetaan. */
 function menuM(i){const o=M,y=yaw,p=pitch,c=camera.position.clone();newM(i);M.state='menu';M.yaw0=y;M.pitch0=p;M.camPos=c;M.goal='';M.flashL=o.flashL;M.sunDir=o.sunDir;}
 function buildMission(i,preview){
-  newM(i);if(preview)M.state='menu';
+  newM(i);caveClean();if(preview)M.state='menu';
   const id=MISSIONS[i].id==='gig'&&GIGS?GIGS.prep():MISSIONS[i].id;
-  const pt=MISSIONS[i].part||1;M.hard=pt>=2;M.p3=pt===3;M.mult=pt>=3?4:pt===2?2:1;M.p4=pt===4||pt===6;if(MISSIONS[i].bonus){M.hard=false;M.mult=id==='smug'||id==='coast'||id==='river'||id==='raid'||id==='cove'||id==='patrol'||id==='boat'||id==='beacon'||id==='base'||id==='duel'?4:1;}
+  const pt=MISSIONS[i].part||1;M.hard=pt>=2;M.p3=pt===3;M.mult=pt>=3?4:pt===2?2:1;M.p4=pt===4||pt===6;if(MISSIONS[i].bonus){M.hard=false;M.mult=id==='cave'||id==='smug'||id==='coast'||id==='river'||id==='raid'||id==='cove'||id==='patrol'||id==='boat'||id==='beacon'||id==='base'||id==='duel'?4:1;}
   M.rd=isTR(id)?0:(SAVE.rnd||0);M.mult*=RDM[M.rd];
-  if(id==='chopper'||id==='chase'||id==='convoy'||id==='armored'||id==='copter'||id==='prison'||id==='bomb'||id==='rescue')buildCity(id);else if(id==='maze'||id==='maze2')buildMaze(id);else if(id==='forest')buildForest();else if(id==='rail')buildRail();else if(id==='city')buildCity();else if(id==='field')buildField();else if(id==='guard')buildCity('guard');else if(id==='harbor')buildHarbor();else if(id==='night')buildCity('night');else if(id==='parade')buildCity('parade');else if(id==='heli')buildDesert();else if(id==='bank')buildCity('bank');else if(id==='storm'){buildSnow();stormExtras();}else if(id==='harbor2'){buildHarbor();harborNight();}else if(id==='hostage'){buildHarbor();hostageSetup();}else if(id==='summit')buildCity('summit');else if(id==='train')buildTrain();else if(id==='police')buildPolice();else if(id==='bridge')buildBridge();else if(id==='smug')buildSmug();else if(id==='coast')buildCoast();else if(id==='river')buildRiver();else if(id==='raid')buildRaid();else if(id==='cove')buildCove();else if(id==='beacon')buildBeacon();else if(id==='base')buildBase();else if(id==='duel')buildDuel();else if(id==='rest')buildRest();else if(id==='patrol')buildPatrol();else if(id==='boat')buildVf();else if(id==='endless')buildEndless();else buildSnow();
+  if(id==='cave')buildCave();else if(id==='chopper'||id==='chase'||id==='convoy'||id==='armored'||id==='copter'||id==='prison'||id==='bomb'||id==='rescue')buildCity(id);else if(id==='maze'||id==='maze2')buildMaze(id);else if(id==='forest')buildForest();else if(id==='rail')buildRail();else if(id==='city')buildCity();else if(id==='field')buildField();else if(id==='guard')buildCity('guard');else if(id==='harbor')buildHarbor();else if(id==='night')buildCity('night');else if(id==='parade')buildCity('parade');else if(id==='heli')buildDesert();else if(id==='bank')buildCity('bank');else if(id==='storm'){buildSnow();stormExtras();}else if(id==='harbor2'){buildHarbor();harborNight();}else if(id==='hostage'){buildHarbor();hostageSetup();}else if(id==='summit')buildCity('summit');else if(id==='train')buildTrain();else if(id==='police')buildPolice();else if(id==='bridge')buildBridge();else if(id==='smug')buildSmug();else if(id==='coast')buildCoast();else if(id==='river')buildRiver();else if(id==='raid')buildRaid();else if(id==='cove')buildCove();else if(id==='beacon')buildBeacon();else if(id==='base')buildBase();else if(id==='duel')buildDuel();else if(id==='rest')buildRest();else if(id==='patrol')buildPatrol();else if(id==='boat')buildVf();else if(id==='endless')buildEndless();else buildSnow();
   if(id==='field')grass(5000,[0x93b04e,0xa6c05a,0x82a044,0xb8bc62],0.50,(x,z)=>Math.hypot(x,z+85)>30);
   if(id==='rail')grass(3200,[0x93b04e,0xa6c05a,0x82a044,0xb8bc62],0.30,(x,z)=>Math.abs(z+70)>6&&z<-12);if(id==='endless')grass(3200,[0x9aa84e,0xb0b45a,0x88983f,0xc4b060],0.32,(x,z)=>Math.hypot(x,z+85)>34&&z<-12);
   if(id==='heli')grass(1100,[0xc4ad74,0xb09a62,0xd2bd86],0.40,(x,z)=>Math.hypot(x-8,z+92)>14&&Math.hypot(x,z+92)>25);
@@ -1987,6 +1988,184 @@ function updBridge(dt){const B=BRG,R=M.br,hv=M.heli;
   if(!R.over&&hv.st==='fly'&&R.pass.some(s=>s.alive)){const cp=camera.position,dx=hv.g.position.x-cp.x,dz=hv.g.position.z-cp.z;
     if(Math.hypot(dx,dz)>300){R.over=true;endMission(false,'Kopteri pakeni vihollisten kanssa');return;}}
   if(!R.over&&aliveCount()===0){R.done=true;checkWin();}}
+/* ======================= 25. KALTEVA SILTA – luolan suu, saaren ulkopuolinen maailma (Tommi 2.1.2027) =======================
+   Platonin luola: ensin nähdään vain varjot, sitten jyrkkä silta, ja voiton jälkeen paljastuu, että saari ei ole koko maailma. */
+const LC={ax:-34,az:-158,ay:36,bx:6,bz:-36,by:5,sag:3.5,max:3};
+function lcY(u){return LC.ay+(LC.by-LC.ay)*u-LC.sag*Math.sin(Math.PI*u);}
+function lcP(u,off){const dx=LC.bx-LC.ax,dz=LC.bz-LC.az,d=Math.hypot(dx,dz);return new T.Vector3(LC.ax+dx*u-dz/d*(off||0),lcY(u),LC.az+dz*u+dx/d*(off||0));}
+const LCLEN=Math.hypot(LC.bx-LC.ax,LC.bz-LC.az);
+function buildCave(){
+  const sm=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
+  const H0=(x,z)=>{const n=Math.sin(x*0.07)*Math.cos(z*0.09)+0.5*Math.sin(x*0.19+z*0.13);
+    let h=-4;
+    h=Math.max(h,-4+(17+0.4*n)*sm(-13,6,z));                                                   /* luolan kieleke */
+    h=Math.max(h,-4+(8.6+0.3*n)*(1-sm(9,16,Math.hypot(x-LC.bx,z-LC.bz))));                     /* sillan alapää */
+    const far=(1-sm(-178,-160,z))*sm(-250,-212,z)*(1-sm(70,130,Math.abs(x-LC.ax)+n*9));         /* vastakkainen kallio */
+    h=Math.max(h,-4+far*(39.5+2.5*n));
+    return h;};
+  const deck=(x,z,h)=>{const dx=LC.bx-LC.ax,dz=LC.bz-LC.az,u=((x-LC.ax)*dx+(z-LC.az)*dz)/(LCLEN*LCLEN);
+    if(u<-0.03||u>1.03)return h;return Math.abs((x-LC.ax)*dz-(z-LC.az)*dx)/LCLEN<3.4?Math.max(h,lcY(clamp(u,0,1))):h;};
+  M.lc={esc:0,rolls:[],far:null,rev:0};const R=M.lc;
+  H=H0;
+  baseScene({fog:0xd9a88c,fogN:170,fogF:620,top:0x2a4272,bot:0xf2b084,sun:[-0.5,0.34,0.55],sunCol:0xffd0a0,hemiS:0xe6dcf2,hemiG:0x6a5a4a,hemiI:0.80,dirC:0xffcc98,dirI:0.98,focusZ:-96});
+  clouds(9,0xffc8a8,240);H=H0;
+  terrain(H0,(c,x,y,z)=>{const n=Math.sin(x*0.31+z*0.17)*0.5+Math.sin(z*0.53-x*0.23)*0.5;
+    if(y<-2)c.setRGB(0.20,0.22,0.24);else if(z>-12&&Math.abs(x)<60)c.setRGB(0.27+n*0.03,0.23+n*0.03,0.20+n*0.02);
+    else if(y>33)c.setRGB(0.36+n*0.04,0.42+n*0.04,0.24);else c.setRGB(0.48+n*0.07,0.40+n*0.06,0.33+n*0.05);},720,190,tile(noiseTex(256,[238,236,232],30),70,70));
+  H=(x,z)=>deck(x,z,H0(x,z));
+  const wt=tile(noiseTex(256,[50,86,120],32),70,70);M.water=wt;
+  const sea=new T.Mesh(new T.PlaneGeometry(2600,2600),new T.MeshPhongMaterial({color:0x6a90b0,map:wt,shininess:80,specular:0xd8a080}));
+  sea.rotation.x=-Math.PI/2;sea.position.set(0,0.2,-700);sea.userData={water:true};scene.add(sea);M.hitList.push(sea);M.sea=sea;
+  /* jyrkkä riippusilta: lankut osuvat luoteihin, köydet eivät, joten jokainen vihollinen on aina ammuttavissa */
+  const yaw0=Math.atan2(LC.bx-LC.ax,LC.bz-LC.az),N=70,wood=[0x8a6440,0x7a5636,0x96704a];
+  for(let i=0;i<=N;i++){const u=i/N,p=lcP(u),q=lcP(Math.min(1,u+1/N)),o=lcP(Math.max(0,u-1/N));
+    const m=add(new T.BoxGeometry(6.2,0.3,LCLEN/N*0.86),wood[i%3],p.x,p.y-0.18,p.z,{cast:false});
+    m.rotation.order='YXZ';m.rotation.y=yaw0;m.rotation.x=-Math.atan2(q.y-o.y,LCLEN*(Math.min(1,u+1/N)-Math.max(0,u-1/N)));
+    if(i%5===0)for(const s of [-3.2,3.2]){const a=lcP(u,s);add(new T.BoxGeometry(0.16,1.5,0.16),0x4a3422,a.x,a.y+0.6,a.z,{cast:false,hit:false});}}
+  const rope=new T.LineBasicMaterial({color:0x2c2018});
+  for(const s of [-3.2,3.2])for(const hh of [1.35,0.7]){const pts=[];for(let i=0;i<=40;i++){const a=lcP(i/40,s);a.y+=hh;pts.push(a);}scene.add(new T.Line(new T.BufferGeometry().setFromPoints(pts),rope));}
+  for(const u of [0,1])for(const s of [-3.9,3.9]){const a=lcP(u,s);add(new T.BoxGeometry(1.1,5.2,1.1),0x6a5648,a.x,a.y+1.6,a.z,{cast:true,hit:false});}
+  for(let i=0;i<46;i++){const x=rnd(-120,60),z=-rnd(178,215);if(Math.abs(x-LC.ax)<12)continue;pine(x,z,rnd(1.6,3.2),false);}
+  for(let i=0;i<34;i++){const x=pick([-1,1])*rnd(16,90),z=-rnd(14,170);if(H0(x,z)<-2)rock(x,z,rnd(1.5,5),pick([0x6a5a4c,0x58493e,0x7a6858]));}
+  /* tynnyrit: laukaus irrottaa, ja tynnyri vyöryy alas siltaa */
+  for(const [u,s] of [[0.20,-2.1],[0.45,2.1],[0.68,-2.1]]){const p=lcP(u,s),g=new T.Group();g.position.set(p.x,p.y+0.85,p.z);g.rotation.y=yaw0;scene.add(g);
+    const b={g,u,off:s,v:0,go:false,done:false},ud={roll:b},drum=new T.Group();g.add(drum);b.drum=drum;
+    const P=(geo,col,x)=>{const m=new T.Mesh(geo,mat(col));m.position.x=x;m.rotation.z=Math.PI/2;m.userData=ud;drum.add(m);M.hitList.push(m);return m;};
+    P(new T.CylinderGeometry(0.8,0.8,1.6,14),0xc03020,0);for(const x of [-0.5,0.5])P(new T.CylinderGeometry(0.84,0.84,0.14,14),0xe8c021,x);
+    const hb=new T.Mesh(new T.BoxGeometry(1.7,1.7,1.7),new T.MeshBasicMaterial({visible:false}));hb.userData=ud;g.add(hb);M.hitList.push(hb);
+    b.ar=rideArrow();b.ar.material.color.set(0xffc020);R.rolls.push(b);}
+  /* viholliset: neljä aaltoa sillan yläpäästä */
+  const uni={vest:0x2c2c30,helm:0x1e1e22,pack:0x2a2a2e};
+  for(let i=0;i<18;i++){const w=i<4?0:i<8?1:i<13?2:3,ix=i-[0,4,8,13][w],s=makeSoldier(LC.ax,LC.az,Object.assign({extra:{wps:[[LC.ax,LC.az]],noAlert:true}},uni));
+    s.custom=lcRun;s.lcGo=2.5+w*10+ix*1.3+rnd(0,0.5);s.u=0.02;s.off=(ix%3-1)*1.7+rnd(-0.3,0.3);s.spd=(w>1&&ix===0)?7.2:rnd(3.5,4.6);
+    s.stopU=(i%4===2)?rnd(0.3,0.6):null;s.stopT=0;s.noArrow=true;s.g.visible=false;s.g.position.y=-300;}
+  /* saaren ulkopuolinen maailma: rakennetaan valmiiksi piiloon ja paljastetaan voiton jälkeen */
+  {const W=new T.Group();W.visible=false;scene.add(W);R.far=W;
+    const put=(geo,col,x,y,z,basic)=>{const m=new T.Mesh(geo,basic?new T.MeshBasicMaterial({color:col}):mat(col));m.position.set(x,y,z);W.add(m);return m;};
+    for(const [x,z,r,h] of [[-430,-640,170,70],[-120,-780,260,55],[300,-690,190,95],[560,-520,140,60],[-620,-380,150,80],[120,-980,300,130]]){const geo=new T.ConeGeometry(r,h,26,7),a=geo.attributes.position,ph=rnd(0,TAU);
+      for(let i=0;i<a.count;i++){const X=a.getX(i),Y=a.getY(i),Z=a.getZ(i),t=(Y+h/2)/h,an=Math.atan2(Z,X),k=1+(1-t*0.5)*(0.22*Math.sin(an*3+ph+t*5)+0.12*Math.sin(an*7-t*11));a.setX(i,X*k);a.setZ(i,Z*k);if(t>0.05&&t<0.98)a.setY(i,Y+h*0.07*Math.sin(an*5+ph+t*9));}
+      geo.computeVertexNormals();put(geo,pick([0x3a4a3c,0x44503e,0x4a4454]),x,h/2-3,z);}
+    for(let i=0;i<70;i++){const x=rnd(-190,40),z=-rnd(520,600),h=rnd(10,48);put(new T.BoxGeometry(rnd(7,14),h,8),0x283048,x,h/2,z);
+      for(let y=4;y<h-3;y+=6)if(Math.random()<0.75)put(new T.BoxGeometry(2.2,1.8,0.5),pick([0xffd878,0xffefb0,0xffb860]),x+rnd(-2,2),y,z+4.4,true);}
+    for(const [x,z] of [[60,-380],[170,-470],[-250,-420]]){put(new T.BoxGeometry(30,6,9),0x2a2a34,x,3,z);put(new T.BoxGeometry(9,7,7),0xe8e4da,x+6,9,z);put(new T.BoxGeometry(2,2,0.5),0xffd878,x+6,9,z+4,true);}
+    put(new T.SphereGeometry(17,14,10),0xd8482c,190,120,-520,true);put(new T.BoxGeometry(5,5,5),0x5a4030,190,94,-520);
+    put(new T.CylinderGeometry(4,6,46,10),0xf2ece0,330,116,-690);put(new T.SphereGeometry(6,8,6),0xfff0a0,330,142,-690,true);
+    for(let i=0;i<12;i++){const m=put(new T.SphereGeometry(6+i*1.6,8,6),0x8a8088,-430+i*7,76+i*12,-640);m.material=new T.MeshBasicMaterial({color:0x8a8088,transparent:true,opacity:0.55-i*0.03,depthWrite:false});}}
+  M.alert=true;
+  M.camPos=new T.Vector3(0,H0(0,8)+1.7,8);M.yaw0=0.12;M.pitch0=-0.04;M.yawLim=0.9;
+  M.goal='Pysäytä viholliset ennen kuin he pääsevät siltaa alas saareen. Tynnyri vyöryy, kun ammut sitä.';
+  M.upd=updCave;}
+function lcPlace(s,u){const p=lcP(u,s.off);s.g.position.set(p.x,p.y,p.z);}
+function lcShot(s){if(!s.alive||M.state!=='play'||M.endT>=0)return;const q=new T.Vector3();(s.gun||s.g).getWorldPosition(q);muzzleFlash(q,1.2);snd.enemyShot(q);
+  M.lastShooter=s;const d=q.distanceTo(camera.position);if(Math.random()<0.4)M.timers.push({t:d/800+0.1,fn:()=>damage(Math.round(rnd(5,8)))});else M.timers.push({t:d/800,fn:()=>snd.crack()});}
+function lcRun(s,dt){const g=s.g,R=M.lc;s.moving=0;
+  if(s.bst===undefined){if(M.time<s.lcGo){g.visible=false;g.position.y=-300;return true;}
+    s.bst='run';g.visible=true;s.noArrow=false;lcPlace(s,s.u);g.rotation.y=Math.atan2(LC.bx-LC.ax,LC.bz-LC.az);}
+  if(s.bst==='run'){
+    if(s.stopU!=null&&s.u>=s.stopU){s.bst='aim';s.stopT=0;s.shotAt=1.6;s.stopU=null;s.v=0;s.mode='snipe';s.up=false;}
+    else{s.v+=(s.spd-s.v)*Math.min(1,dt*4);s.u+=s.v*dt/LCLEN;s.moving=1;lcPlace(s,s.u);turnTo(s,Math.atan2(LC.bx-LC.ax,LC.bz-LC.az),6,dt);
+      if(s.u>=0.97){s.alive=false;g.visible=false;g.position.y=-300;s.arrow.visible=false;s.fall=1;s.landed=true;s.gone=true;R.esc++;updHud();
+        if(M.state==='play'){if(R.esc>=LC.max){endMission(false,'Viholliset pääsivät saareen');}else msg('Yksi pääsi saareen! '+R.esc+'/'+LC.max,1800);}return true;}}}
+  else if(s.bst==='aim'){s.stopT+=dt;turnTo(s,Math.atan2(camera.position.x-g.position.x,camera.position.z-g.position.z),5,dt);s.up=s.stopT>0.9;
+    s.shotAt-=dt;if(s.shotAt<=0){s.shotAt=2.4;lcShot(s);}
+    if(s.stopT>5.5){s.bst='run';s.mode='patrol';}}
+  animSoldier(s,dt,s.bst==='aim'&&s.up);return true;}
+function caveRoll(b){if(!b||b.go||M.state!=='play')return;b.go=true;b.v=7;b.ar.visible=false;msg('Tynnyri vyöryy!',1200);snd.boom(0.25,b.g.position);}
+function updCave(dt){const R=M.lc;
+  if(M.water){M.water.offset.x+=dt*0.004;M.water.offset.y+=dt*0.01;}
+  const sc=0.045*Math.tan(camera.fov*Math.PI/360)/Math.tan(30*Math.PI/180)*1.3;
+  for(const b of R.rolls){if(b.done)continue;
+    if(!b.go){b.ar.position.set(b.g.position.x,b.g.position.y+3+Math.sin(time*4)*0.25,b.g.position.z);b.ar.scale.set(sc,sc,1);continue;}
+    b.v=Math.min(26,b.v+12*dt);b.u+=b.v*dt/LCLEN;b.off*=Math.max(0,1-dt*0.8);const p=lcP(b.u,b.off);b.g.position.set(p.x,p.y+0.85,p.z);b.drum.rotation.x+=b.v*dt/0.8;
+    for(const s of M.soldiers)if(s.alive&&s.bst&&Math.abs(s.u-b.u)*LCLEN<2&&Math.abs(s.off-b.off)<2.6){R.mowed=(R.mowed||0)+1;killSoldier(s,false,null,{x:p.x-2*Math.sin(time*9),z:p.z-2});}
+    if(b.u>=0.97){b.done=true;b.g.visible=false;explode(p.clone().setY(p.y+1),7,1.6);}}
+  /* kaatuneet liukuvat jyrkkää siltaa alas ja voivat kaataa alempana tulevan */
+  for(const s of M.soldiers){if(s.alive||s.gone||!s.bst||!s.landed||s.vel)continue;s.slide=s.slide==null?1.5:s.slide+dt*5;if(s.run>=7)continue;
+    s.run=(s.run||0)+s.slide*dt;s.u=Math.min(0.97,s.u+s.slide*dt/LCLEN);const p=lcP(s.u,s.off);s.g.position.set(p.x,p.y+0.2,p.z);
+    if(!s.bumped)for(const o of M.soldiers)if(o.alive&&o.bst&&o.u>s.u&&(o.u-s.u)*LCLEN<1.3&&Math.abs(o.off-s.off)<1){s.bumped=true;killSoldier(o,false,null,{x:p.x,z:p.z});pop('Vyöry!');break;}}
+  if(M.endT>=0&&M.state==='play')caveReveal(dt);}
+function caveReveal(dt){const R=M.lc;
+  if(!R.rev){R.far.visible=true;for(const b of R.rolls)b.ar.visible=false;const v=$('caveV');if(v)v.style.opacity=0;if(M.zt>1)setZt(1);
+    ['btnFire','btnZoom','hint','zoomBar','btnReload','btnMG','btnRkt','btnTh','vfPad'].forEach(id=>$(id).classList.add('hidden'));}
+  R.rev+=dt;
+  if(R.rev>1.2&&!R.m1){R.m1=1;msg('Saari ei ollutkaan koko maailma.',3400);}
+  if(R.rev>4.8&&!R.m2){R.m2=1;sub('Meren takana palaa valoja. Siellä on muita.',3600);}
+  const k=clamp((R.rev-0.6)/5,0,1),e=k*k*(3-2*k);
+  camera.position.set(M.camPos.x,M.camPos.y+110*e,M.camPos.z-40*e);
+  const f=1-Math.exp(-dt*2);yaw+=(0.04*Math.sin(R.rev*0.4)-yaw)*f;pitch+=(-0.13-pitch)*f;
+  scene.fog.near=170+330*e;scene.fog.far=620+1300*e;}
+/* luolan suu: tumma kallioreunus ja alun varjonäytelmä */
+function caveClean(){for(const id of ['caveV','caveI','worldM']){const e=$(id);if(e)e.remove();}}
+function caveIntro(){caveClean();const v=document.createElement('div');v.id='caveV';
+  v.style.cssText='position:fixed;inset:0;z-index:2;pointer-events:none;transition:opacity 2s';
+  v.innerHTML='<svg viewBox="0 0 100 100" preserveAspectRatio="none" style="width:100%;height:100%;display:block"><path fill="#140c08" fill-opacity=".93" fill-rule="evenodd" d="M0 0H100V100H0Z M0 38L3 27 2 19 9 14 14 7 24 8 31 3 43 6 52 2 63 5 70 3 79 9 88 8 92 16 98 22 97 33 100 44 100 100 84 100 72 96 58 99 40 97 27 100 12 97 0 100Z"/></svg>';
+  document.body.appendChild(v);
+  const e=document.createElement('div');e.id='caveI';e.style.cssText='position:fixed;inset:0;z-index:60;background:#0d0805;touch-action:none';
+  e.innerHTML='<canvas style="width:100%;height:100%;display:block"></canvas><div style="position:absolute;left:0;right:0;bottom:11%;text-align:center;color:#f3dcc0;font:600 19px/1.4 system-ui,sans-serif;padding:0 20px;text-shadow:0 2px 8px #000"></div>';
+  document.body.appendChild(e);const c=e.firstChild,tx=e.lastChild,w=c.width=Math.round(innerWidth),h=c.height=Math.round(innerHeight),g=c.getContext('2d'),mine=M,t0=performance.now();let dead=false;
+  mine.paused=true;
+  const end=()=>{if(dead)return;dead=true;e.remove();if(M!==mine)return;lastT=performance.now();M.paused=false;msg('25. '+trS('Kalteva silta'),1800);sub(M.goal,6500);};
+  e.addEventListener('pointerdown',ev=>{ev.preventDefault();ev.stopPropagation();if(performance.now()-t0>900)end();});
+  const man=(x,y,s,ph)=>{g.beginPath();g.arc(x,y-62*s,11*s,0,TAU);g.fill();g.fillRect(x-9*s,y-52*s,18*s,30*s);g.lineWidth=8*s;g.beginPath();g.moveTo(x-3*s,y-24*s);g.lineTo(x-3*s+Math.sin(ph)*13*s,y);g.moveTo(x+3*s,y-24*s);g.lineTo(x+3*s-Math.sin(ph)*13*s,y);g.stroke();g.lineWidth=4*s;g.beginPath();g.moveTo(x-14*s,y-30*s);g.lineTo(x+22*s,y-48*s);g.stroke();};
+  (function frame(now){if(dead)return;if(M!==mine){dead=true;e.remove();return;}
+    const t=(now-t0)/1000,fl=1+0.06*Math.sin(t*13)+0.05*Math.sin(t*7.3);
+    const gr=g.createRadialGradient(w*0.5,h*0.82,10,w*0.5,h*0.6,Math.max(w,h)*0.62*fl);gr.addColorStop(0,'#f0a050');gr.addColorStop(0.45,'#8a4a24');gr.addColorStop(1,'#0d0805');g.fillStyle=gr;g.fillRect(0,0,w,h);
+    g.fillStyle=g.strokeStyle='rgba(14,8,5,.82)';const s=Math.min(w,h)/330;
+    for(let i=0;i<4;i++){const x=(t*w*0.09+i*w*0.27)%(w*1.3)-w*0.15,y=h*0.66-(x/w)*h*0.2;man(x,y,s*(1+0.12*Math.sin(i*3)),t*6+i*2);}
+    g.lineWidth=3*s;g.beginPath();g.moveTo(0,h*0.665);g.lineTo(w,h*0.465);g.stroke();
+    if(t>3.2){const bx=w*1.1-(t-3.2)*w*0.16,by=h*0.2+Math.sin(t*3)*6;g.beginPath();g.moveTo(bx-26*s,by);g.quadraticCurveTo(bx-10*s,by-16*s*Math.sin(t*8),bx,by);g.quadraticCurveTo(bx+10*s,by-16*s*Math.sin(t*8),bx+26*s,by);g.stroke();}
+    tx.textContent=trS(t<3.2?'Luulit, että saari on koko maailma.':'Mutta seinällä liikkuu vieraita varjoja.');
+    if(t>6.5)end();else requestAnimationFrame(frame);})(t0);}
+/* maailman kartta: saari on pieni piste, muut paikat ovat tulevia tasoja */
+function worldMap(){const old=$('worldM');if(old)old.remove();const e=document.createElement('div');e.id='worldM';
+  e.style.cssText='position:fixed;inset:0;z-index:80;background:#050a16;display:flex;align-items:center;justify-content:center;touch-action:none';
+  e.innerHTML='<canvas style="max-width:100%;max-height:100%"></canvas><button style="position:absolute;right:12px;top:12px;min-height:44px;padding:0 18px;border:0;border-radius:12px;background:#1d3f63;color:#fff;font:700 15px system-ui,sans-serif"></button>';
+  document.body.appendChild(e);const c=e.firstChild,S=720,W=1000;c.width=W;c.height=S;c.style.cssText='position:static;width:min(100vw,138.8vh);height:auto';const g=c.getContext('2d');let sd=11;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  for(let i=0;i<160;i++){g.fillStyle='rgba(255,255,255,'+(0.2+r()*0.6)+')';g.fillRect(r()*W,r()*S,2,2);}
+  const cx=500,cy=372,R=318,gr=g.createRadialGradient(cx-110,cy-120,40,cx,cy,R);gr.addColorStop(0,'#3f8ecb');gr.addColorStop(1,'#0c2c55');g.fillStyle=gr;g.beginPath();g.arc(cx,cy,R,0,TAU);g.fill();g.save();g.clip();
+  for(const [x,y,s] of [[300,215,105],[690,230,90],[735,480,115],[330,545,90],[520,90,70]]){g.fillStyle='#3d5346';g.beginPath();for(let i=0;i<=22;i++){const a=i/22*TAU,q=s*(0.62+r()*0.55);g[i?'lineTo':'moveTo'](x+Math.cos(a)*q,y+Math.sin(a)*q*0.72);}g.fill();}
+  g.restore();g.textAlign='center';g.textBaseline='middle';
+  g.fillStyle='#ffd878';g.font='800 34px system-ui,sans-serif';g.fillText(trS('Maailma'),cx,30);
+  g.fillStyle='#7ccf6a';g.beginPath();g.ellipse(cx,cy,25,17,0.3,0,TAU);g.fill();g.lineWidth=3;g.strokeStyle='#fff';g.stroke();
+  const lab=(t,x,y,col,f)=>{g.font=f||'700 22px system-ui,sans-serif';const m=g.measureText(t).width+20;g.fillStyle='rgba(4,12,30,.82)';g.fillRect(x-m/2,y-16,m,32);g.fillStyle=col;g.fillText(t,x,y+1);};
+  lab(trS(natOwn()?'Oma pieni valtio':'Kotisaari'),cx,cy+40,'#fff');
+  for(const [n,x,y] of [['Valojen kaupunki',300,215],['Savun maa',690,230],['Kaukainen satama',735,480],['Vuorten kylä',330,545]]){
+    g.setLineDash([6,9]);g.strokeStyle='rgba(255,216,120,.55)';g.beginPath();g.moveTo(cx,cy);g.lineTo(x,y);g.stroke();g.setLineDash([]);
+    g.fillStyle='#ff9a2a';g.beginPath();g.arc(x,y,21,0,TAU);g.fill();g.fillStyle='#fff';g.font='900 26px system-ui,sans-serif';g.fillText('?',x,y+1);lab(trS(n),x,y+44,'#fff');lab(trS('Tulossa'),x,y+74,'#ffcf8a','600 17px system-ui,sans-serif');}
+  const b=e.lastChild;b.textContent=trS('Takaisin');b.addEventListener('click',ev=>{ev.stopPropagation();e.remove();});}
+function caveOpen(){return !!SAVE.god||(natVis()&&natPeace());}
+function caveCol(box){if(!caveOpen())return;const i=natIdx('cave'),m=MISSIONS[i],st=dn('cave'),col=document.createElement('div');col.className='part';
+  col.innerHTML='<div class="ph"><span class="pn">MAAILMA</span><span class="pl">luolan ulkopuolella</span><span class="pr">'+(st?'1':'0')+' / 1</span></div>';
+  const card=(art,no,title,text,fn)=>{const d=document.createElement('div');d.className='card mc';d.innerHTML='<div class="art" '+art+'></div><div class="tx"><div class="no">'+no+'</div><b>'+title+'</b><span>'+text+'</span></div>';natTap(d,fn);col.appendChild(d);};
+  card(thA('cave'),'25',m.name,m.desc,()=>{initAudio();goMission(i);});
+  if(st)card('style="background:radial-gradient(circle at 45% 40%,#3f8ecb,#0c2c55 55%,#050a16 57%)"','🌍','Maailman kartta','Katso, mitä saaren takana on.',()=>{initAudio();worldMap();});
+  box.appendChild(col);}
+Object.assign(TRD,{
+'Kalteva silta':['The Sloping Bridge','Den lutande bron','Die steile Brücke','Le pont incliné','El puente inclinado'],
+'Maailman portti':['Gateway to the world','Porten till världen','Tor zur Welt','La porte du monde','La puerta al mundo'],
+'Luolan suulta näkee jyrkän sillan. Joku tulee sitä alas saareen. Pysäytä heidät.':['From the cave mouth you see a steep bridge. Someone is coming down to the island. Stop them.','Från grottans mynning syns en brant bro. Någon kommer ner mot ön. Stoppa dem.','Vom Höhleneingang sieht man eine steile Brücke. Jemand kommt zur Insel herunter. Stoppe sie.',"De l'entrée de la grotte, on voit un pont raide. Quelqu'un descend vers l'île. Arrête-les.",'Desde la boca de la cueva se ve un puente empinado. Alguien baja hacia la isla. Detenlos.'],
+'Pysäytä viholliset ennen kuin he pääsevät siltaa alas saareen. Tynnyri vyöryy, kun ammut sitä.':['Stop the enemies before they get down the bridge to the island. A barrel rolls when you shoot it.','Stoppa fienderna innan de kommer ner till ön. En tunna rullar när du skjuter den.','Stoppe die Feinde, bevor sie die Insel erreichen. Ein Fass rollt los, wenn du darauf schießt.',"Arrête les ennemis avant qu'ils n'atteignent l'île. Un baril roule quand tu tires dessus.",'Detén a los enemigos antes de que bajen a la isla. Un barril rueda cuando le disparas.'],
+'luola ja kalteva silta':['cave and sloping bridge','grotta och lutande bro','Höhle und steile Brücke','grotte et pont incliné','cueva y puente inclinado'],
+'Luulit, että saari on koko maailma.':['You thought the island was the whole world.','Du trodde att ön var hela världen.','Du dachtest, die Insel sei die ganze Welt.',"Tu croyais que l'île était le monde entier.",'Creías que la isla era todo el mundo.'],
+'Mutta seinällä liikkuu vieraita varjoja.':['But strange shadows move on the wall.','Men främmande skuggor rör sig på väggen.','Doch an der Wand bewegen sich fremde Schatten.','Mais des ombres inconnues bougent sur la paroi.','Pero sombras extrañas se mueven en la pared.'],
+'Saari ei ollutkaan koko maailma.':['The island was not the whole world after all.','Ön var inte hela världen.','Die Insel war gar nicht die ganze Welt.',"L'île n'était pas le monde entier.",'La isla no era todo el mundo.'],
+'Meren takana palaa valoja. Siellä on muita.':['Lights burn across the sea. There are others out there.','Det lyser på andra sidan havet. Det finns andra där.','Hinter dem Meer brennen Lichter. Dort sind andere.','Des lumières brillent au-delà de la mer. Il y a d’autres gens.','Hay luces al otro lado del mar. Allí hay otros.'],
+'Yksi pääsi saareen! #/#':['One got onto the island! #/#','En kom in på ön! #/#','Einer ist auf der Insel! #/#',"Un ennemi a atteint l'île ! #/#",'¡Uno llegó a la isla! #/#'],
+'Viholliset pääsivät saareen':['The enemies reached the island','Fienderna nådde ön','Die Feinde haben die Insel erreicht',"Les ennemis ont atteint l'île",'Los enemigos llegaron a la isla'],
+'Tynnyri vyöryy!':['The barrel is rolling!','Tunnan rullar!','Das Fass rollt!','Le baril roule !','¡El barril rueda!'],
+'Vyöry!':['Pile-up!','Ras!','Lawine!','Éboulement !','¡Avalancha!'],
+'Maailma':['The World','Världen','Die Welt','Le monde','El mundo'],'MAAILMA':['WORLD','VÄRLDEN','WELT','MONDE','MUNDO'],
+'Maailman kartta':['World map','Världskarta','Weltkarte','Carte du monde','Mapa del mundo'],
+'Katso maailma':['See the world','Se världen','Die Welt ansehen','Voir le monde','Ver el mundo'],
+'Katso, mitä saaren takana on.':['See what lies beyond the island.','Se vad som finns bortom ön.','Sieh, was hinter der Insel liegt.',"Vois ce qu'il y a au-delà de l'île.",'Mira lo que hay más allá de la isla.'],
+'luolan ulkopuolella':['outside the cave','utanför grottan','außerhalb der Höhle','hors de la grotte','fuera de la cueva'],
+'Luolan ulkopuolella':['Outside the cave','Utanför grottan','Außerhalb der Höhle','Hors de la grotte','Fuera de la cueva'],
+'Kotisaari':['Home island','Hemön','Heimatinsel','Île natale','Isla natal'],
+'Valojen kaupunki':['City of Lights','Ljusens stad','Stadt der Lichter','La ville des lumières','La ciudad de las luces'],
+'Savun maa':['Land of Smoke','Rökens land','Land des Rauchs','Le pays de la fumée','La tierra del humo'],
+'Kaukainen satama':['Distant Harbour','Den fjärran hamnen','Der ferne Hafen','Le port lointain','El puerto lejano'],
+'Vuorten kylä':['Mountain Village','Bergsbyn','Das Bergdorf','Le village des montagnes','El pueblo de las montañas'],
+'Tulossa':['Coming soon','Kommer snart','Bald verfügbar','Bientôt','Próximamente']});
 function buildMountainRoad(){
   H=g7MtnH;
   baseScene({fog:0xe9c4a2,fogN:170,fogF:980,top:0x4a6cae,bot:0xf8cfa0,sun:[-0.55,0.36,0.50],sunCol:0xffcf96,hemiS:0xe8e0f0,hemiG:0x8a7a58,hemiI:0.74,dirC:0xffd09a,dirI:1.02,focusZ:-72});
@@ -2654,6 +2833,7 @@ function resolveShot(h,dir){
     else if(u.medkit){M.hitsN++;M.health=Math.min(100,M.health+10);endlessMedGone();updHud();marker('#44ff77');msg('🩹 +10 terveyttä',1500);snd.ping&&snd.ping();}
     else if(u.barrel){M.hitsN++;explodeBarrel(u.barrel);marker('#ffb030');}
     else if(u.charge){M.hitsN++;bridgeCharge(u.charge);marker('#ffb030');}
+    else if(u.roll){M.hitsN++;caveRoll(u.roll);marker('#ffb030');}
     else if(u.cbar){M.hitsN++;marker('#ffb030');coastBoom(u.cbar);}
     else if(u.rvl){M.hitsN++;rvCut(h.point);}
     else if(u.rlm){raLamp(u.rlm,h.point);}
@@ -2690,7 +2870,7 @@ function wouldWin(s){
   if(M.gig)return GIGS.last(s);
   if(s.duel)return !!(M.du&&M.du.k===2&&M.du.st!=='stun'&&M.du.st!=='move'&&!(M.mg>0));
   if(M.soldiers.some(x=>x.alive&&x!==s))return false;
-  const id=M.def.id;if(id==='chopper'||id==='bridge'||id==='endless'||id==='raid'||id==='boat')return false;if(id==='patrol')return ptLast(s);if(M.guard)return !!(M.guard.vip.alive&&!M.boomed);if(id==='field')return !!(M.tank&&M.tank.dead);if(id==='snow')return M.barrels.filter(b=>b.power>=3).every(b=>b.done);return true;}
+  const id=M.def.id;if(id==='chopper'||id==='bridge'||id==='cave'||id==='endless'||id==='raid'||id==='boat')return false;if(id==='patrol')return ptLast(s);if(M.guard)return !!(M.guard.vip.alive&&!M.boomed);if(id==='field')return !!(M.tank&&M.tank.dead);if(id==='snow')return M.barrels.filter(b=>b.power>=3).every(b=>b.done);return true;}
 function startBcam(s,head,pt,dir,mini){
   const st=camera.position.clone().addScaledVector(dir,1.2);st.y-=0.05;
   const L=Math.max(2,st.distanceTo(pt));
@@ -2816,9 +2996,10 @@ function startMission(i){
   M.t0=Date.now();if(dailyHeadBonus())setTimeout(()=>{if(M&&M.state==='play')toast('🎯 Päivän kerroin: päänosumat tuplaavat pisteet',2600);},1800);hintShow();
   coachHide();zoomUI();updHud();msg(M.gig?GIGS.title():NATPL[MISSIONS[i].id]?(natOwn()?'👑 ':'🏝️ ')+NATPL[MISSIONS[i].id][0]+' · '+trS(MISSIONS[i].name):(isTR(MISSIONS[i].id)?'':MISSIONS[i].n+'. ')+MISSIONS[i].name+((M.rd||0)?' · '+RDN[M.rd]:''),2200);setTimeout(()=>{if(M&&M.state==='play')sub(M.goal,Math.max(M.guard?6500:2200,(M.goal||'').length*110));},1200);
   try{vocStart();}catch(e){}
+  if(MISSIONS[i].id==='cave')try{caveIntro();}catch(e){console.warn(e);M.paused=false;}
   try{if(NEXT)NEXT.pre();}catch(e){}
 }
-function toMenu(){try{voxStop();}catch(e){}{const a=document.getElementById('mzA');if(a)a.style.opacity=0;}
+function toMenu(){try{caveClean();}catch(e){}try{voxStop();}catch(e){}{const a=document.getElementById('mzA');if(a)a.style.opacity=0;}
   try{bankEndless();}catch(e){}
   coachHide();try{bombHudHide();}catch(e){}
   ['result','pause'].forEach(id=>$(id).classList.add('hidden'));
@@ -2855,7 +3036,7 @@ function checkWin(){
   else if(id==='maze'||id==='maze2')win=aliveCount()===0&&!!(M.mz&&M.mz.s>=M.mz.len-0.05);
   else if(id!=='snow')win=aliveCount()===0;
   else win=aliveCount()===0&&M.barrels.filter(b=>b.power>=3).every(b=>b.done);
-  if(win){M.endT=0;M.slow=1.8;msg('Tehtävä suoritettu!',2000);if(id==='hostage')cheerStart();else if(id==='maze2')M.endHold=3.4;}
+  if(win){M.endT=0;M.slow=1.8;msg('Tehtävä suoritettu!',2000);if(id==='hostage')cheerStart();else if(id==='maze2')M.endHold=3.4;else if(id==='cave'){M.endHold=8.6;M.slow=0.8;}}
 }
 function endMission0(win,reason){
   if(M&&M.gig){GIGS.end(win,reason);return;}
@@ -2876,13 +3057,14 @@ function endMission0(win,reason){
     $('resName').textContent=M.def.name;{const p=typeof NATPL!=='undefined'&&NATPL[M.def.id];if(p){$('resName').textContent=p[0]+' · '+trS(M.def.name);}}
     $('stars').textContent=win?'★'.repeat(stars)+'☆'.repeat(3-stars):'';
     const row=(a,b)=>'<div><span>'+a+'</span><b>'+b+'</b></div>';
-    $('resStats').innerHTML=(win&&NATPL[M.def.id]?'<div class="natSec">'+natFlag()+'<b>'+NATPL[M.def.id][0]+'</b><span>'+(M.def.id==='base'?'Tukikohta pitää':M.def.id==='duel'?'Rauha on täälläkin':'Vapautettu')+'</span></div>'+(M.def.id==='beacon'?lhPay():M.def.id==='base'?bsRes():'')+camNews(M.def.id):'')+(win&&M.def.id==='rescue'?shoeThanks():win&&M.def.id==='city'?rescueNew():'')+(reason?'<div style="color:#ff8a7a;font-weight:700;justify-content:center">'+reason+'</div>':'')+(!win&&M.bomb&&M.bomb.bad?row('Katkaisit',bombPill(M.bomb.bad[0]))+row('Vuorossa oli',bombPill(M.bomb.bad[1])):'')+(!win&&failTip(reason)?'<div class="ftip">💡 '+failTip(reason)+'</div>':'')+(!win&&M.def.id==='base'&&bsNext()?bsRow():'')+(M.recI&&M.recI.nw?'<div class="rrec">🏆 UUSI ENNÄTYS!</div>':'')+(M.recI&&!M.recI.nw&&M.recI.old===M.recI.sc?'<div class="rnear">🏆 Tasoitit ennätyksesi!</div>':M.recI&&!M.recI.nw&&M.recI.old-M.recI.sc<=M.recI.old*0.15?'<div class="rnear">Vain '+fmt(M.recI.old-M.recI.sc)+' ennätyksestä!</div>':'')+(M.unlocked?'<div style="color:#7dff9a;font-weight:800;justify-content:center">🔓 OSA '+(M.unlocked==='3'?'3':'2')+' AUKESI!</div>':'')+
+    $('resStats').innerHTML=(win&&NATPL[M.def.id]?'<div class="natSec">'+natFlag()+'<b>'+NATPL[M.def.id][0]+'</b><span>'+(M.def.id==='cave'?'Luolan ulkopuolella':M.def.id==='base'?'Tukikohta pitää':M.def.id==='duel'?'Rauha on täälläkin':'Vapautettu')+'</span></div>'+(M.def.id==='beacon'?lhPay():M.def.id==='base'?bsRes():'')+camNews(M.def.id):'')+(win&&M.def.id==='cave'?'<button id="bWorld" style="min-height:46px;border:0;border-radius:12px;background:#1d3f63;color:#fff;font:700 16px system-ui,sans-serif;justify-content:center">🌍 Katso maailma</button>':'')+(win&&M.def.id==='rescue'?shoeThanks():win&&M.def.id==='city'?rescueNew():'')+(reason?'<div style="color:#ff8a7a;font-weight:700;justify-content:center">'+reason+'</div>':'')+(!win&&M.bomb&&M.bomb.bad?row('Katkaisit',bombPill(M.bomb.bad[0]))+row('Vuorossa oli',bombPill(M.bomb.bad[1])):'')+(!win&&failTip(reason)?'<div class="ftip">💡 '+failTip(reason)+'</div>':'')+(!win&&M.def.id==='base'&&bsNext()?bsRow():'')+(M.recI&&M.recI.nw?'<div class="rrec">🏆 UUSI ENNÄTYS!</div>':'')+(M.recI&&!M.recI.nw&&M.recI.old===M.recI.sc?'<div class="rnear">🏆 Tasoitit ennätyksesi!</div>':M.recI&&!M.recI.nw&&M.recI.old-M.recI.sc<=M.recI.old*0.15?'<div class="rnear">Vain '+fmt(M.recI.old-M.recI.sc)+' ennätyksestä!</div>':'')+(M.unlocked?'<div style="color:#7dff9a;font-weight:800;justify-content:center">🔓 OSA '+(M.unlocked==='3'?'3':'2')+' AUKESI!</div>':'')+
       (TR?row('Osuttuja tauluja',M.kills):M.def.id==='bomb'?row('Puretut pommit',M.kills+' / '+M.total):M.def.id==='rescue'?row('Pelastetut kauppiaat',M.kills+' / '+M.total):(M.def.id==='coast'&&M.co)?row('Torjutut veneet',M.co.boats.filter(b=>b.st!=='gone'&&b.crew.every(x=>!x.alive)).length+' / '+M.co.N):(M.def.id==='beacon'&&M.lh)?row('Kaadetut',M.kills+' / '+M.total)+row('Valo sammui',M.lh.esc+' / '+LH.MAXE):(M.def.id==='base'&&M.bs)?row('Kaadetut',M.kills+' / '+M.total)+row('Portti',M.bs.hp+' / '+M.bs.hp0):(M.def.id==='duel'&&M.du)?row('Hattu, kiikari ja kivääri',M.du.k+' / 3')+row('Vedestä luetut',M.du.rd+' / 3'):(M.def.id==='raid'&&M.raid)?row('Kiinnitetyt panokset',M.raid.planted+' / '+M.raid.ch.length)+row('Kaadetut',M.kills+' / '+M.total):(M.def.id==='boat'&&M.vf)?row('Pysäytetyt vartioveneet',M.vf.boats.filter(b=>!b.crew[0].alive&&b.crew[0].ovb!==9||b.v.disabled||b.v.dead).length+' / '+M.vf.boats.length)+row('Kolhut',M.vf.col):(M.def.id==='patrol'&&M.pt)?row('Tarkistetut veneet',M.pt.b.filter(b=>b.id).length+' / '+M.pt.b.length)+row('Pysäytetyt salakuljettajat',M.pt.b.filter(b=>b.en&&!b.esc&&b.crew.every(x=>!x.alive)).length+' / '+M.pt.b.filter(b=>b.en).length):(M.def.id==='smug'&&M.sm)?row('Pysäytetyt veneet',M.sm.boats.filter(b=>!b.esc&&b.crew.every(x=>!x.alive)).length+' / '+M.sm.N):(M.def.id==='copter'&&M.ride&&M.ride.cars)?row('Pysäytetyt autot',M.ride.cars.filter(v=>v.disabled||v.dead).length+' / '+M.ride.N):row('Kaadetut',M.kills+' / '+M.total))+(M.def.id==='duel'?'':row('Pääosumat',M.heads))+row('Tarkkuus',acc+' %')+
       row('Aika',Math.floor(M.time/60)+':'+String(Math.floor(M.time%60)).padStart(2,'0'))+(win&&!TR?row('Terveysbonus','+'+hb):'')+(M.trb?row('Koulutusbonus','+'+M.trb):'')+(gb?row(M.guard.parade?'Presidentti pelastettu':'Puhuja pelastettu','+'+gb):'')+(pb?row(M.p4?'Osa 4 -bonus':M.p3?'Osa 3 -bonus':'Osa 2 -bonus','+'+pb):'')+(M.civHits?row('Sivullisiin osuttu',M.civHits):'')+(M.hsBest>=3?row('🎯 Pääosumaputki','×'+M.hsBest):'')+(M.dsb?row('🔥 Päivän erikoistehtävä','+'+fmt(M.dsb)):(win&&M.dsSeen?row('🔥 Päivän erikoistehtävä','saatu tänään ✓'):''))+(M.recI&&!M.recI.nw?row('🏆 Ennätys',fmt(M.recI.old)):'')+(M.chest?row('🎁 Uusi laatikko',M.chest):'')+row('Tililläsi nyt','💰 '+fmt(SAVE.pts))+nxRow();
     $('resTotV').textContent=fmt(M.score);
     {const nx=win?nxMission():null;$('bNext').classList.toggle('hidden',nx==null);$('bNext').textContent=trS(nx===-1?'Avaa kartta':'Seuraava');}
     {const nb=M.def.id==='base'&&win&&M.bs.night<5;$('bRetry').textContent=trS(nb?'Seuraava yö':'Uudelleen');$('bRetry').classList.toggle('alt',!nb);if(nb)$('bNext').classList.add('hidden');M.nxNight=nb;}
     if(NEXT)try{NEXT.result(win);}catch(e){console.warn('seuraava',e);}
+    {const bw=$('bWorld');if(bw)natTap(bw,worldMap);}
     if(HERO)HERO.result(win&&!M.helped);$('result').classList.remove('hidden');
     try{if((M.recI&&M.recI.nw)||M.nxJust){snd.buy&&snd.buy();vib&&vib([30,50,30]);}}catch(e){}
   },win?(M.bc?250:600):(M.failAt?1900:1200));
@@ -4848,14 +5030,14 @@ function natTease(box){if(natVis())return;const B=MISSIONS.filter(m=>!isTR(m.id)
   d.innerHTML='<div class="art" style="background-image:url(kuvat/tarkkaampuja/valtio-kartta-pieni.webp)"></div><div class="tx"><div class="no">🏝️</div><b>Vapauta saari</b><span>'+t+'</span></div><div class="lk">🔒</div>';
   natTap(d,()=>toast('🔒 '+t,2600));col.appendChild(d);box.appendChild(col);}
 /* tehtävien paikat valtion kartalla (prosentteina kuvasta). Uusi kenttä = uusi rivi */
-function natPins(){return [{id:'smug',x:92.6,y:58.5,ic:'🚤'},{id:'coast',x:47.5,y:83,ic:'⚓'},{id:'river',x:38.6,y:61.5,ic:'🛶'},{id:'raid',x:88.5,y:85.5,ic:'💥',atk:1,lock:!natHeld(),lt:'Aukeaa, kun olet torjunut hyökkäykset rannikolla, satamassa ja joella.'},{id:'boat',x:7.6,y:19,ic:'🛥️',atk:1,lock:!SAVE.god&&!natDone('raid'),lt:'Aukeaa, kun emälaiva on upotettu.'},{id:'cove',x:57.4,y:15,ic:'🤫',atk:1,lock:!SAVE.god&&!natDone('raid'),lt:'Aukeaa, kun emälaiva on upotettu.'},{id:'rest',x:63.4,y:83.5,ic:'🏖️',rest:1,lock:!SAVE.god&&!natPeace(),lt:'Aukeaa, kun saarella on rauha.'},{id:'beacon',x:14.2,y:81.5,ic:'🗼',opt:1,lock:!SAVE.god&&!natDone('boat'),lt:'Aukeaa, kun Los Dientes on vapautettu.'},{id:'base',x:19.2,y:31.5,ic:'⛺',opt:1,lock:!natHeld(),lt:'Aukeaa, kun rannikko, satama ja joki on vapautettu.'},{id:'duel',x:33.9,y:27,ic:'🎩',opt:1,lock:!SAVE.god&&!natPeace(),lt:'Aukeaa, kun saarella on rauha.'}];}
+function natPins(){return [{id:'smug',x:92.6,y:58.5,ic:'🚤'},{id:'coast',x:47.5,y:83,ic:'⚓'},{id:'river',x:38.6,y:61.5,ic:'🛶'},{id:'raid',x:88.5,y:85.5,ic:'💥',atk:1,lock:!natHeld(),lt:'Aukeaa, kun olet torjunut hyökkäykset rannikolla, satamassa ja joella.'},{id:'boat',x:7.6,y:19,ic:'🛥️',atk:1,lock:!SAVE.god&&!natDone('raid'),lt:'Aukeaa, kun emälaiva on upotettu.'},{id:'cove',x:57.4,y:15,ic:'🤫',atk:1,lock:!SAVE.god&&!natDone('raid'),lt:'Aukeaa, kun emälaiva on upotettu.'},{id:'rest',x:63.4,y:83.5,ic:'🏖️',rest:1,lock:!SAVE.god&&!natPeace(),lt:'Aukeaa, kun saarella on rauha.'},{id:'beacon',x:14.2,y:81.5,ic:'🗼',opt:1,lock:!SAVE.god&&!natDone('boat'),lt:'Aukeaa, kun Los Dientes on vapautettu.'},{id:'base',x:19.2,y:31.5,ic:'⛺',opt:1,lock:!natHeld(),lt:'Aukeaa, kun rannikko, satama ja joki on vapautettu.'},{id:'cave',x:58,y:37,ic:'🕳️',opt:1,lock:!caveOpen(),lt:'Aukeaa, kun saarella on rauha.'},{id:'duel',x:33.9,y:27,ic:'🎩',opt:1,lock:!SAVE.god&&!natPeace(),lt:'Aukeaa, kun saarella on rauha.'}];}
 /* rauha: kaikki kuusi paikkaa on turvattu. Jos rauha oli saavutettu jo ennen venekenttää (natV<2), se säilyy (natP) */
 function natPeace(){const a=['smug','coast','river','raid','cove'].every(natDone);if(SAVE.natV!==2){SAVE.natV=2;if(a)SAVE.natP=1;saveSave();}return a&&(natDone('boat')||!!SAVE.natP);}
 /* puolustus on pitänyt: kolme ensimmäistä kenttää on läpäisty, ja vastaiskut aukeavat */
 function natDone(id){return (SAVE.done[id]||0)>0||dn(id)>0;}
 function natHeld(){return !!SAVE.god||['smug','coast','river'].every(natDone);}
 /* valtion paikat: taistelupaikat (kentän tunnus) ja kylät, joissa ei taistella. Nimet ovat samat kaikilla kielillä */
-const NATPL={smug:['Punta Blanca','itäranta'],coast:['Marenna','satamakaupunki'],river:['Rio Verde','joki ja silta'],raid:['Mar Abierto','ulappa saaren edustalla'],boat:['Los Dientes','karikkoinen salmi länsirannikolla'],cove:['Cala Negra','poukama pohjoisrannalla'],rest:['Playa Serena','hiljainen ranta'],beacon:['San Lumo','länsirannikon kylä'],base:['Montalta','valtion korkein huippu'],duel:['Lago Azul','vuorijärvi']};
+const NATPL={cave:['Boca Cueva','luola ja kalteva silta'],smug:['Punta Blanca','itäranta'],coast:['Marenna','satamakaupunki'],river:['Rio Verde','joki ja silta'],raid:['Mar Abierto','ulappa saaren edustalla'],boat:['Los Dientes','karikkoinen salmi länsirannikolla'],cove:['Cala Negra','poukama pohjoisrannalla'],rest:['Playa Serena','hiljainen ranta'],beacon:['San Lumo','länsirannikon kylä'],base:['Montalta','valtion korkein huippu'],duel:['Lago Azul','vuorijärvi']};
 const NATTOWN=[
  {k:'coralla',n:'Coralla',s:'kalastajakylä',x:87.6,y:24.5,a:'Kalastajat pysyvät rannassa, kunnes meri on taas turvallinen.',b:'Kalastajat ovat palanneet merelle.'},
  {k:'vela',n:'Vela Norte',s:'pohjoisrannikon kylä',x:43.4,y:13.2,a:'Purjeveneet odottavat laiturissa parempia aikoja.',b:'Purjeveneet ovat taas vesillä.'}];
@@ -8360,6 +8542,8 @@ function thumb(id){if(!THUMB)THUMB={};if(THUMB[id])return THUMB[id];
    case 'bomb':sky('#7aa0c8','#e8d8b8');skyline(110,'#7a7468',30,80,0,6);g.fillStyle='#3a4048';g.fillRect(190,100,100,60);g.fillStyle='#ff5030';g.fillRect(215,108,50,14);['#d8281c','#2a62d8','#e8c818','#2eae48'].forEach((c,k)=>{g.fillStyle=c;g.fillRect(208+k*20,126,6,28);});scope(240,120,34);break;
    case 'forest':sky('#9db4c8','#e8eef2');ridge(120,34,'#9aa8b4',1.1,10);g.fillStyle='#e6edf2';g.fillRect(0,150,W,50);for(let i=0;i<14;i++)pine(20+i*24+(i%3)*5,152+(i%2)*8,28+(i%4)*6,i%2?'#3a4a44':'#2e3e3a',true);scope(W*0.62,126,26);snowf(80);break;
    case 'bridge':sky('#6a9ad0','#e6eef4');ridge(120,30,'#7a8a6a',1.1,10);g.fillStyle='#6a7a58';g.fillRect(0,150,W,50);g.fillStyle='#4a6a8a';g.fillRect(190,150,230,50);g.fillStyle='#9a9a94';g.fillRect(0,112,W,8);g.strokeStyle='#6f8294';g.lineWidth=3;for(let i=0;i<10;i++){g.beginPath();g.moveTo(40+i*54,120);g.lineTo(67+i*54,150);g.lineTo(94+i*54,120);g.stroke();}scope(440,112,20);break;
+   case 'cave':sky('#2a4272','#f2b084');g.fillStyle='#3a5878';g.fillRect(0,140,W,60);g.fillStyle='#5a4638';g.beginPath();g.moveTo(0,H);g.lineTo(0,40);g.lineTo(130,52);g.lineTo(120,H);g.fill();g.strokeStyle='#2c2018';g.lineWidth=10;g.beginPath();g.moveTo(110,58);g.quadraticCurveTo(240,150,390,166);g.stroke();g.lineWidth=3;g.beginPath();g.moveTo(110,40);g.quadraticCurveTo(240,132,390,148);g.stroke();
+     for(const [x,y] of [[170,92],[225,122],[292,146]]){g.fillStyle='#17110d';g.fillRect(x-4,y-20,8,20);disc(x,y-25,6,'#17110d');}g.strokeStyle='#0d0805';g.lineWidth=46;g.beginPath();g.ellipse(W/2,H/2+10,W*0.56,H*0.72,0,0,TAU);g.stroke();scope(225,105,20);break;
    case 'rail':sky('#6a9ad0','#f0e6c8');ridge(125,26,'#7a9a68',1.1,10);g.fillStyle='#6a8a52';g.fillRect(0,140,W,60);g.fillStyle='#6e685e';g.fillRect(0,152,W,12);
      ['#7a1e1a','#3a4a6a','#6a3a2a','#4a4a54','#6a5a3a'].forEach((c,k)=>{g.fillStyle=c;g.fillRect(30+k*72,122,66,28);g.fillStyle='#2a2a2e';g.fillRect(30+k*72,148,66,5);});scope(W*0.6,132,26);break;
    case 'coast':sky('#3f69b4','#f0a878','#ffcf98');glow(110,96,90,'rgba(255,226,170,.75)');disc(110,96,15,'#fff3d2');g.fillStyle=lg(g,0,112,0,H,[[0,'#d99a72'],[0.25,'#4d7ea0'],[1,'#163c58']]);g.fillRect(0,112,W,88);for(let i=0;i<20;i++){g.fillStyle='rgba(255,232,190,'+(0.5-i*0.02)+')';const w=9+i*1.8;g.fillRect(110-w/2+Math.sin(i*2.1)*6,114+i*2.6,w,1.6);}
@@ -8478,6 +8662,7 @@ function renderCards(){syncAvatarButton();islandIncome();try{const eb=$('bEndles
       d.addEventListener('click',go);d.addEventListener('touchend',go,{passive:false});col.appendChild(d);});
     if(part===1)try{rescueCards(col);}catch(e){console.warn(e);}
     box.appendChild(col);}
+  try{caveCol(box);}catch(e){console.warn(e);}
   try{natTease(box);}catch(e){console.warn(e);}
   try{renderRounds();}catch(e){console.warn(e);}
   try{thLazy();}catch(e){console.warn(e);}
@@ -10264,7 +10449,7 @@ setInterval(()=>{if(!M||M.state!=='play'||M.paused||!M.vehicles)return;for(const
  const K='ta_katselu',BASE=['smug','coast','river','raid','boat','cove','beacon','base','duel','rest'];
  const LIST=MISSIONS.filter(m=>!isTR(m.id)&&m.id!=='endless'&&!m.bonus).sort((a,b)=>a.part-b.part).map(m=>m.id).concat('rescue',BASE).filter(id=>MISSIONS.some(m=>m.id===id));
  /* kentät, joissa kello tai liikkuva kohde ei odota: Simo ampuu omaa tahtiaan ja alkukatselu on lyhyt */
- const QUICK=['prison','bomb','rescue','copter','bridge','raid','boat','cove','beacon','base','duel','smug','coast','river'];
+ const QUICK=['cave','prison','bomb','rescue','copter','bridge','raid','boat','cove','beacon','base','duel','smug','coast','river'];
  const S=window.__kats={on:false,i:0,look:0,gap:0,pz:false,fast:false,re:false,rT:0,st:0,z:1,LIST};
  const def=id=>MISSIONS.find(m=>m.id===id),nm=i=>{const d=def(LIST[i]);return (/^\d/.test(d.n)?d.n+'. ':'')+trS(d.name);};
  const seen=()=>{try{const v=+localStorage.getItem(K);return v>0&&v<LIST.length?v:0;}catch(e){return 0;}};
@@ -10324,6 +10509,7 @@ setInterval(()=>{if(!M||M.state!=='play'||M.paused||!M.vehicles)return;for(const
    yaw+=botWrap(y-yaw)*k;pitch+=(M.pitch0+(S.lookT>5?0.05*Math.sin(u*Math.PI*w):0)-pitch)*k;if(M.zt>1)setZt(1);if(S.look<=0&&M.def.id==='rest')go(1);}
   else if(S.gap>0){S.gap-=dt;const p=mp();if(p&&S.gap<1.9)botAim(p,dt*0.55,false);}}
  const b=$('bKats');if(b)b.addEventListener('click',()=>{$('settings').classList.add('hidden');open();});
+ if(/[?&]luola\b/.test(location.search)){const w=setInterval(()=>{if(!M||!renderer||!camera||!window.THREE)return;clearInterval(w);initAudio();goMission(MISSIONS.findIndex(m=>m.id==='cave'));},200);}
  if(/[?&]katselu\b/.test(location.search)){const w=setInterval(()=>{if(!M||!renderer||!camera)return;clearInterval(w);open();},200);}
 })();
 /* ===== KATSELUTILA LOPPUU ===== */
