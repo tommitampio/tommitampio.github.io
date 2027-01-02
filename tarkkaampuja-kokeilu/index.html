@@ -2855,10 +2855,24 @@ function aimOff(center,pt,dir){try{const d=pt.clone().sub(center);if(dir&&dir.le
 function hitSoldier(s,head,pt,dir){if(s.duel){duHit(s,pt);return;}
   /* napakymppi: osuma keskelle kasvoja, silmien väliin */
   let bonus=0;if(head&&s.hm&&pt&&pt.isVector3){const c=new T.Vector3();s.hm.getWorldPosition(c);if(aimOff(c,pt,dir)<0.035)bonus=100;}
-  killSoldier(s,head,dir);marker(head&&!SET.noHeadFx?'#ff4040':'#ffffff');if(head&&(bonus||!SET.noHeadFx))sub(bonus?'Napakymppi!':'Pääosuma!',bonus?1300:900);snd[head?'head':'hit']();if(!(head&&SET.noHeadFx))blood(pt,dir);
+  killSoldier(s,head,dir);hitReact(s,head,pt,dir);marker(head&&!SET.noHeadFx?'#ff4040':'#ffffff');if(head&&(bonus||!SET.noHeadFx))sub(bonus?'Napakymppi!':'Pääosuma!',bonus?1300:900);snd[head?'head':'hit']();if(!(head&&SET.noHeadFx))blood(pt,dir);
   const mu=M.mult||1;if(bonus){M.score+=bonus*mu;updHud();}
   pop('+'+((head?150:100)+bonus)*mu,bonus?'#ffd84a':head?'#ff6a4a':'#ffd84a');
 }
+/* osuman tunne: ruumis kiertyy osumapuolen mukaan ja tönäistyy luodin suuntaan, pääosumassa kypärä tai lippis lentää */
+function hitReact(s,head,pt,dir){try{if(s.alive||!dir||!pt)return;
+  const f=new T.Vector3(dir.x,0,dir.z).normalize(),r=new T.Vector3(-f.z,0,f.x);
+  const off=(pt.x-s.g.position.x)*r.x+(pt.z-s.g.position.z)*r.z;
+  s.twist=clamp(off*5,-1,1)*(head?0.5:1.1)+rnd(-0.25,0.25);
+  s.dspd=head?rnd(1.5,1.75):rnd(1.05,1.35);
+  if(!s.tower&&!s.vel)s.kb=f.clone().multiplyScalar(head?1.1:rnd(0.5,0.9));
+  if(head&&!SET.noHeadFx&&s.head)hatOff(s,f,r);}catch(e){console.warn('osuma',e);}}
+function hatOff(s,f,r){const hats=[];s.head.traverse(o=>{if(o.userData&&o.userData.hat)hats.push(o);});if(!hats.length)return;
+  scene.updateMatrixWorld(true);const box=new T.Box3();for(const h of hats)box.expandByObject(h);
+  const g=new T.Group();box.getCenter(g.position);scene.add(g);for(const h of hats)g.attach(h);
+  const side=rnd(-1.6,1.6);
+  M.drops.push({o:g,floor:H(g.position.x,g.position.z)+(s.baseY||0),lift:0.07,v:new T.Vector3(f.x*rnd(2,3.5)+r.x*side,rnd(3.2,4.6),f.z*rnd(2,3.5)+r.z*side),sp:new T.Vector3(rnd(-11,11),rnd(-5,5),rnd(-11,11)),rest:false});
+  snd.ping&&snd.ping(g.position);}
 function startReload(){if(!M||M.state!=='play'||M.reloadT>0||M.mag>=magSize()||(M.gig&&M.gig.one))return;M.reloadT=relT();M.cycleT=0;setTimeout(()=>{if(M&&M.reloadT>0)snd.mag(relT()/1.8);},300*relT()/1.8);updHud();}
 /* etäisyys tähtäyspisteeseen kiikarissa */
 function measure(){if(M.bomb){bombScope();return;}ray.setFromCamera(new T.Vector2(0,0),camera);ray.far=1200;let d=null;
@@ -3280,7 +3294,7 @@ function update(dt){
   if(play&&(M.def.id==='harbor'||M.def.id==='hostage')&&Math.random()<dt*0.1)snd.gull();
   if(play&&M.guard&&!M.guard.vip.alive){M.vipT=(M.vipT||0)+dt;if(M.vipT>1.6)endMission(false,'Suojeltava kuoli');}
   for(const d of M.drops){if(d.rest)continue;const o=d.o;d.v.y-=20*wdt;o.position.addScaledVector(d.v,wdt);o.rotateX(d.sp.x*wdt);o.rotateY(d.sp.y*wdt);o.rotateZ(d.sp.z*wdt);
-    const gh=H(o.position.x,o.position.z)+0.05;if(o.position.y<gh){o.position.y=gh;d.v.y=Math.abs(d.v.y)*0.25;d.v.x*=0.5;d.v.z*=0.5;d.sp.multiplyScalar(0.4);if(d.v.lengthSq()<0.2)d.rest=true;}}
+    const gh=(d.floor!=null?d.floor:H(o.position.x,o.position.z))+(d.lift||0.05);if(o.position.y<gh){o.position.y=gh;d.v.y=Math.abs(d.v.y)*0.25;d.v.x*=0.5;d.v.z*=0.5;d.sp.multiplyScalar(0.4);if(d.v.lengthSq()<0.2)d.rest=true;}}
   for(const p of M.pools){if(p.t>3)continue;p.t+=wdt;const r=p.r*Math.sqrt(Math.min(1,p.t/3));p.m.scale.set(r,r,1);}
   if(M.snow){const a=M.snow.geometry.attributes.position;for(let i=0;i<a.count;i++){let y=a.getY(i)-wdt*rnd(1.5,2.5);if(y<-10)y=50;a.setY(i,y);a.setX(i,a.getX(i)+Math.sin(time+i)*0.01*(wdt/dt||0));}a.needsUpdate=true;M.snow.position.set(camera.position.x,camera.position.y-20,camera.position.z);}
   if(M.mg>0&&play){M.mgCd=Math.max(0,M.mgCd-dt);if(M.fireHeld||(SET.one&&M.mgAuto!==false)){M.mg-=dt;fire();}if(M.mg<=0){M.mg=0;M.fireHeld=false;msg('Konekivääri loppui',1200);}const q=Math.ceil(M.mg);if(q!==M.mgQ){M.mgQ=q;updHud();}}
@@ -8062,7 +8076,8 @@ function sbDress(s,mesh,bones,look,st){
   const own=s.civ?{civ:s,vis:1,keep:'v'}:{sol:s,vis:1,keep:'v'},R=(g,m,p,part)=>{const e=new T.Mesh(g,m);e.castShadow=true;e.receiveShadow=false;e.userData=Object.assign({part},own);p.add(e);return e;};
   s.head.traverse(o=>{if(o.isMesh){o.material=hid;o.castShadow=false;}});const HV=new T.Group();HV.scale.set(rnd(0.97,1.05),rnd(0.97,1.02),rnd(0.98,1.03));s.head.add(HV);
   let own2=false;if(st.tro)try{TAPeople.trooper({T,HV,tro:st.tro,hat:st.hg==='helm'?'helm':st.hg==='cap'?'cap':'bare',col:st.helm,own,low:!gfxHigh(),helm:st.hg==='helm'?sbHat('helm',st.hair,st.hv,true):null,mats:st.hg==='helm'?[sbMat('cloth',st.helm),sbMat('dark',0)]:null});own2=true;}catch(e){console.warn('sotilaan pää',e);while(HV.children.length)HV.remove(HV.children[0]);}
-  if(!own2){const hg=sbHat(st.hg==='none'?'bare':st.hg,st.hair,st.hv);R(sbHeadGeo(),sbFace(st.skin,st.hair,st.beard),HV,'head');if(hg[0])R(hg[0],sbMat('cloth',st.helm),HV,'head');if(hg[1])R(hg[1],sbMat('dark',0),HV,'head');}
+  if(!own2){const hg=sbHat(st.hg==='none'?'bare':st.hg,st.hair,st.hv);R(sbHeadGeo(),sbFace(st.skin,st.hair,st.beard),HV,'head');const hz=st.hg==='helm'||st.hg==='cap';if(hg[0]){const e=R(hg[0],sbMat('cloth',st.helm),HV,'head');if(hz)e.userData.hat=1;}if(hg[1]){const e=R(hg[1],sbMat('dark',0),HV,'head');if(st.hg==='helm')e.userData.hat=1;}}
+  else{const h=st.hg==='helm'?HV.children.find(c=>c.isGroup):st.hg==='cap'?HV.children[1]:null;if(h)h.userData.hat=1;}
   if(s.gun){s.gun.traverse(o=>{if(o.isMesh){o.material=hid;o.castShadow=false;}});R(sbGun(),sbMat('dark',0),s.gun,'body');}
   for(const o of st.gone||[]){o.material=hid;o.castShadow=false;}
   const HI=(g,p,part)=>{const e=new T.Mesh(g,hid);e.userData=Object.assign({part},own);p.add(e);M.hitList.push(e);return e;};
@@ -8120,12 +8135,12 @@ function skUpd(s,dt){
     const a=k.mx.clipAction(C.clips[want]);a.reset();
     if(want==='death'){a.setLoop(T.LoopOnce,1);a.clampWhenFinished=true;a.time=0.45;
       // malli kaatuu selälleen: käännetään niin, että se kaatuu luodin suuntaan
-      k.yawTo=(s.fallDir||-1)>0?Math.PI:0;}
+      k.yawTo=((s.fallDir||-1)>0?Math.PI:0)+(s.twist||0);}
     else if(k.cur==null)a.time=Math.random()*C.clips[want].duration;
     a.play();if(k.act)k.act.crossFadeTo(a,want==='death'?0.12:0.25,false);
     k.act=a;k.cur=want;}
   const c=C.clips[want];
-  k.act.timeScale=want==='death'?1.3:c.sp>0?clamp(s.v/c.sp,0.55,1.9):1;
+  k.act.timeScale=want==='death'?(s.dspd||1.3):c.sp>0?clamp(s.v/c.sp,0.55,1.9):1;
   if(k.yawTo!=null){k.yaw+=(k.yawTo-k.yaw)*Math.min(1,dt*9);k.root.rotation.y=k.yaw;}
   k.mx.update(dt);if(k.ppl)TAPeople.stance(s,k,dt,want);
   if(!s.alive)return;
@@ -8189,6 +8204,7 @@ function deadSoldier(s,dt){
     return;}
   if(s.fall<1){
     s.fall=Math.min(1,s.fall+dt*1.25);const f=s.fall,e2=f*f;
+    if(s.kb&&!s.tower){g.position.x+=s.kb.x*(1-f)*dt;g.position.z+=s.kb.z*(1-f)*dt;}
     collapse(s,Math.min(1,f*2.2));
     if(!sk){g.rotation.x=s.fallDir*Math.PI/2*e2;g.rotation.z=s.roll*e2;}
     if(!s.tower)g.position.y=H(g.position.x,g.position.z)+(s.baseY||0)+(sk?0:(s.fallDir<0?0.22:0.16)*e2);
