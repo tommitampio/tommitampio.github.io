@@ -51,7 +51,9 @@ const UI={
  'Kaksi tähteä puuttuu':['Two stars missing','Två stjärnor saknas','Zwei Sterne fehlen noch','Il manque deux étoiles','Faltan dos estrellas'],
  'Ennätyksesi on #':['Your record is #','Ditt rekord är #','Dein Rekord ist #','Ton record est de #','Tu récord es #']};
 const CSS=`
-#result .rp.nx #stars,#result .rp.nx #resTotal,#result .rp.nx #bHint,#result .rp.nn #bHint,#result .rp.nn #bRetry{display:none!important}
+#result .rp.nx #stars,#result .rp.nx #resTotal,#result .rp.nx #bHint,#result .rp.nn #bHint,#result .rp.nn #bRetry,#result .rp.gg #bRetry{display:none!important}
+#resStats .nsW{margin:2px 0 1px;text-align:center;font-weight:700;font-size:17px;color:#ff8a7a}
+#result .rp.gl .gkR{margin:8px 0 6px}
 #result .rp.nx #resName{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 12px}
 .nsS{color:#ffcc33;letter-spacing:3px;white-space:nowrap}
 #result .rp.nx #resStats{display:flex;flex-direction:column;gap:9px;padding:11px 14px 13px;font-size:15px;line-height:1.35}
@@ -84,9 +86,10 @@ const CSS=`
 .nsG .nsS{font-size:16px;letter-spacing:2px}
 body.kats .nsC{pointer-events:none}
 @keyframes nsIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
-@media (orientation:portrait){#result .rp.nx{max-height:88%}}
-@media (orientation:portrait) and (max-height:760px){#result .rp.nx #resTitle{font-size:25px;padding:11px 14px 9px}#result .rp.nx #resStats{padding-top:9px;gap:7px}}
+@media (orientation:portrait){#result .rp.nx,#result .rp.gl{max-height:88%}}
+@media (orientation:portrait) and (max-height:760px){#result .rp.nx #resTitle{font-size:25px;padding:11px 14px 9px}#result .rp.nx #resStats{padding-top:9px;gap:7px}.nsI{height:82px}.nsH{font-size:15.5px;line-height:1.3;padding:8px 14px 2px}.nsG{font-size:13.5px;gap:8px;padding:5px 14px 10px}.nsG .nxb{width:44px}#resStats .nsI b{font-size:22px}}
 @media (max-height:460px){#result .rp.nx #resStats{padding:7px 12px 9px;gap:6px;font-size:14px}#resStats .nsP{font-size:23px}#resStats .nsR{display:none}.nsI{height:78px}.nsI::after{background:linear-gradient(rgba(10,12,15,.3),rgba(10,12,15,.72) 50%,rgba(10,12,15,.94))}#resStats .nsI b{font-size:20px}.nsI small{font-size:11px;margin-bottom:1px}.nsH{font-size:14px;padding:7px 12px 9px}.nsG{display:none}}
+@media (max-height:370px){.nsI{height:56px}}
 /* vaakaruudussa kuva täyttää vapaan tilan */
 @media (orientation:landscape){#result .rp.nx{display:flex;flex-direction:column}#result .rp.nx>*{flex:none}#result .rp.nx #resStats{flex:1 0 auto}#resStats .nsC{flex:1 0 auto;display:flex;flex-direction:column;max-height:560px}.nsI{flex:1 0 auto}}
 @media (max-width:385px),(orientation:landscape){#resStats .nsM .rrec,#resStats .nsM .rnear{font-size:13px}#resStats .nsTop{gap:7px}}
@@ -127,15 +130,30 @@ window.TASeuraava=function(G){
     i.style.backgroundImage='url('+art(m)+')'+back;
     t.append(el('small','','Seuraavaksi'),el('b','',opening(m)?'Saari':m.name));i.append(t);c.append(i,el('span','nsH',line(m)));if(p)c.append(progEl(p));
     /* kuvan napautus vie samaan paikkaan kuin Pelaa; heti ilmestyttyään kortti ei reagoi, jos sormi on vielä laukaisimella */
-    const t0=performance.now();c.addEventListener('click',()=>{if(performance.now()-t0>800)$('bNext').click();});return c;}
+    const t0=performance.now();c.addEventListener('click',()=>{if(performance.now()-t0>800){G.initAudio();G.go(nx);}});return c;}
 
   /* pisteet juoksevat nollasta summaan */
   function count(e,v){const id=++run,t0=performance.now(),T=650;if(!(v>0)||matchMedia('(prefers-reduced-motion: reduce)').matches){e.textContent=v>0?'+'+fmt(v):'';return;}
     e.textContent='+0';setTimeout(()=>{if(id===run)e.textContent='+'+fmt(v);},T+400);/* summa on oikein, vaikka piirto pysähtyisi */
     const f=()=>{if(id!==run)return;const u=Math.min(1,(performance.now()-t0)/T);e.textContent='+'+fmt(Math.round(v*(1-Math.pow(1-u,3))));if(u<1)requestAnimationFrame(f);};requestAnimationFrame(f);}
 
+  /* kaksi keikkaa valittavaksi (ta-keikat.js) */
+  const gigs=()=>{const K=G.gigs&&G.gigs();if(!K||kats())return null;try{return K.row();}catch(e){console.warn('keikat',e);return null;}};
+
+  /* keikan tulosruutu: samat osat kuin tehtävässä, mutta palkkio on kiinteä eikä tähtiä ole. Epäonnistumisen jälkeen iso nappi yrittää samaa keikkaa uudelleen */
+  function gig(win,o){run++;shown=null;const M=G.M(),bn=$('bNext'),t=$('resTitle'),nx=next(),s=(SAVE.gigs||{}).s||0;rp.classList.remove('nn','gl');rp.classList.add('nx','gg');
+    t.textContent='';t.append('Keikka',innerHeight<=760?' ':el('br'),win?'hoidettu':'meni pieleen');t.classList.toggle('fail',!win);
+    $('resName').textContent=o.name+' · '+o.place;$('stars').textContent='';st.textContent='';
+    if(win){const top=el('div','nsTop'),mid=el('span','nsM'),pts=el('b','nsP'),row=el('div','nsR');if(s>1)mid.append(el('span','rrec','🔥 Putki '+s));top.append(pts,mid);row.innerHTML=G.nxRow();st.append(top);if(row.children.length)st.append(row);count(pts,M.score);}
+    else st.append(el('p','nsW',o.why));
+    if(nx!=null&&nx>=0)st.append(card(nx));const r=gigs();if(r)st.append(r);
+    M.again=!win;bn.classList.toggle('hidden',win&&nx==null);bn.textContent=trS(!win?'▶ Uudelleen':nx===-1||(nx!=null&&opening(MISSIONS[nx]))?'Avaa kartta':'▶ Pelaa');
+    if(nx!=null&&nx>=0&&!opening(MISSIONS[nx]))shown=MISSIONS[nx].id;rp.scrollTop=0;}
+
   /* kutsutaan, kun entinen tulosruutu on täytetty: rivit siirretään uuteen järjestykseen */
-  function result(win){run++;shown=null;rp.classList.remove('nx','nn');const M=G.M(),bn=$('bNext');if(!win||!M)return;
+  function result(win){run++;shown=null;rp.classList.remove('nx','nn','gg','gl');const M=G.M(),bn=$('bNext');if(!M)return;
+    if(!win){/* häviö: entinen ruutu, mutta vinkin alla on kaksi keikkaa, jotta pelattavaa on, vaikka tehtävä ei mene läpi */
+      if(M.def.id==='endless'||M.def.part===5)return;const r=gigs();if(r){const f=st.querySelector('.ftip');if(f)f.after(r);else st.prepend(r);rp.classList.add('gl');}return;}
     /* tukikohdassa seuraava yö on iso nappi, koska se jatkaa peliä */
     if(M.nxNight&&!kats()){bn.classList.remove('hidden');bn.textContent='▶ '+trS('Seuraava yö');rp.classList.add('nn');return;}
     if(bn.classList.contains('hidden')&&!kats())return;const nx=next();if(nx==null||nx<0)return;
@@ -147,7 +165,7 @@ window.TASeuraava=function(G){
         if(k.startsWith('🎁')){row.prepend(el('b','','🎁 '+b.textContent));r.remove();}else if(!(k.startsWith('🔥')&&M.dsb))stat.append(r);}}
     const bt=el('button','nsB');bt.type='button';bt.append(el('span','','Tilastot'),' ',el('i','','▾'));bt.setAttribute('aria-expanded',String(!!SET.tilastot));
     bt.addEventListener('click',()=>{SET.tilastot=!SET.tilastot;G.saveSet();G.snd.click();stat.classList.toggle('hidden',!SET.tilastot);bt.setAttribute('aria-expanded',String(!!SET.tilastot));});
-    top.append(pts,mid,bt);st.append(top,stat);if(row.children.length)st.append(row);st.append(card(nx));count(pts,M.score);
+    top.append(pts,mid,bt);st.append(top,stat);if(row.children.length)st.append(row);st.append(card(nx));{const r=gigs();if(r)st.append(r);}count(pts,M.score);
     const sr=$('stars').textContent;if(sr)$('resName').append(el('span','nsS',sr));
     const br=$('resTitle').querySelector('br');if(br&&innerHeight<=760)br.replaceWith(' ');
     bn.textContent=trS(opening(m)?'Avaa kartta':'▶ Pelaa');shown=opening(m)?null:m.id;rp.classList.add('nx');rp.scrollTop=0;}
@@ -155,6 +173,6 @@ window.TASeuraava=function(G){
   /* kuva haetaan jo tehtävän aikana, jotta se on valmiina tulosruudussa */
   const got=new Set();
   function pre(){const nx=next();if(nx==null||nx<0)return;const u=art(MISSIONS[nx]);if(got.has(u))return;got.add(u);new Image().src=u;}
-  return {result,pre,told:id=>shown===id};
+  return {result,gig,pre,told:id=>shown===id};
 };
 })();
